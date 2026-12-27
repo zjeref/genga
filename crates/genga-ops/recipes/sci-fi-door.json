@@ -1,0 +1,171 @@
+{
+ "recipe": "Sci-fi Door",
+ "about": "A game-ready door for a space station: two leaves that slide apart, frame with lights",
+ "tags": ["entrance", "space", "station", "game", "prop"],
+ "inputs": {
+  "width": {"value": 1.6, "min": 0.9, "max": 4, "unit": "m"},
+  "height": {"value": 2.3, "min": 1.9, "max": 4, "unit": "m"},
+  "color": {"value": "#a3a8ad", "unit": "color"},
+  "accent": {"value": "#c8642a", "unit": "color"},
+  "glow": {"value": "#5fd0ff", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"}
+ },
+ "vars": {"w2": "width/2"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Gate Paint", "preset": "paint", "color": "=color"}},
+  {"op": "material.add", "params": {"name": "Gate Frame", "preset": "metal", "color": "=mix(color, '#2b2e33', 0.8)", "roughness": 0.45}},
+  {"op": "material.add", "params": {"name": "Gate Dark", "preset": "matte", "color": "#17191c"}},
+  {"op": "material.add", "params": {"name": "Gate Mark", "preset": "paint", "color": "=accent"}},
+  {"op": "material.add", "params": {"name": "Gate Light", "preset": "glow", "color": "=glow", "emission_strength": 2}},
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Frame",
+    "sections": [[-0.16, 1], [-0.13, 1], [0.13, 1], [0.16, 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 0],
+    "material": "Gate Frame",
+    "hard": 15,
+    "outline": [
+     ["=-w2 - 0.24", 0],
+     ["=-w2", 0],
+     ["=-w2", "=height - 0.22"],
+     ["=-w2 + 0.22", "=height"],
+     ["=w2 - 0.22", "=height"],
+     ["=w2", "=height - 0.22"],
+     ["=w2", 0],
+     ["=w2 + 0.24", 0],
+     ["=w2 + 0.24", "=height - 0.05"],
+     ["=w2 - 0.05", "=height + 0.24"],
+     ["=-w2 + 0.05", "=height + 0.24"],
+     ["=-w2 - 0.24", "=height - 0.05"]
+    ]
+   }
+  },
+  {"op": "object.add", "params": {"type": "cube", "name": "Threshold", "size": ["=width", 0.3, 0.03], "location": [0, 0, 0.015], "material": "Gate Frame"}},
+  {
+   "$repeat": {"s": 2, "f": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Cheek {s}{f}", "size": [0.13, 0.06, "=height*0.42"], "location": ["=(s*2 - 1)*(w2 + 0.12)", "=(f*2 - 1)*0.165", "=height*0.52"], "material": "Gate Paint"}
+  },
+  {
+   "$repeat": {"s": 2, "f": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Lamp {s}{f}", "size": [0.03, 0.02, "=height*0.34"], "location": ["=(s*2 - 1)*(w2 + 0.12)", "=(f*2 - 1)*0.198", "=height*0.52"], "material": "Gate Light"}
+  },
+  {
+   "$repeat": {"f": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Crown {f}", "size": ["=width*0.42", 0.05, 0.13], "location": [0, "=(f*2 - 1)*0.165", "=height + 0.12"], "material": "Gate Paint"}
+  },
+  {
+   "$repeat": {"f": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Crown Lamp {f}", "size": ["=width*0.3", 0.02, 0.03], "location": [0, "=(f*2 - 1)*0.195", "=height + 0.12"], "material": "Gate Light"}
+  },
+  {
+   "$repeat": {"f": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Pad {f}", "size": [0.09, 0.03, 0.14], "location": ["=w2 + 0.12", "=(f*2 - 1)*0.16", "=height*0.22 + 0.32"], "material": "Gate Dark"}
+  },
+  {
+   "$repeat": {"f": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Pad Light {f}", "size": [0.05, 0.012, 0.03], "location": ["=w2 + 0.12", "=(f*2 - 1)*0.178", "=height*0.22 + 0.345"], "material": "Gate Light"}
+  },
+  {"op": "object.add", "params": {"type": "empty", "name": "Leaf L", "location": ["=-1*w2/2", 0, 0.03]}},
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Leaf L Plate",
+    "sections": [[-0.05, 1], [0.05, 1]],
+    "location": [0, 0, 0.03],
+    "rotation": [90, 0, 0],
+    "material": "Gate Paint",
+    "parent": "Leaf L",
+    "hard": 0,
+    "outline": [["=-1*0.002", 0], ["=-1*w2", 0], ["=-1*w2", "=height - 0.25"], ["=-1*(w2 - 0.22)", "=height - 0.03"], ["=-1*0.002", "=height - 0.03"]]
+   }
+  },
+  {
+   "$repeat": {"f": 2, "i": 3},
+   "$let": {"hh": "=height*pick(i, 0.13, 0.12, 0.1)"},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Leaf L Panel {f}{i}",
+    "sections": [[0, 1], [0.022, 0.93]],
+    "location": ["=-1*(w2/2 + 0.02)", "=(f*2 - 1)*0.05", "=height*pick(i, 0.2, 0.5, 0.78)"],
+    "rotation": [90, 0, "=f*180"],
+    "material": "=if(i == 1, 'Gate Mark', 'Gate Paint')",
+    "parent": "Leaf L",
+    "hard": 0,
+    "outline": [["=-w2*0.36", "=-hh"], ["=w2*0.36", "=-hh"], ["=w2*0.36", "=hh"], ["=-w2*0.36", "=hh"]]
+   }
+  },
+  {
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Leaf L Edge", "size": [0.05, 0.13, "=height - 0.034"], "location": ["=-1*0.027", 0, "=height/2 + 0.0"], "material": "Gate Frame", "parent": "Leaf L"}
+  },
+  {"op": "asset.part", "params": {"objects": "Leaf L", "joint": "slide", "axis": "-x", "max": "=w2*0.94", "name": "door_L"}},
+  {"op": "object.add", "params": {"type": "empty", "name": "Leaf R", "location": ["=1*w2/2", 0, 0.03]}},
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Leaf R Plate",
+    "sections": [[-0.05, 1], [0.05, 1]],
+    "location": [0, 0, 0.03],
+    "rotation": [90, 0, 0],
+    "material": "Gate Paint",
+    "parent": "Leaf R",
+    "hard": 0,
+    "outline": [["=1*0.002", 0], ["=1*w2", 0], ["=1*w2", "=height - 0.25"], ["=1*(w2 - 0.22)", "=height - 0.03"], ["=1*0.002", "=height - 0.03"]]
+   }
+  },
+  {
+   "$repeat": {"f": 2, "i": 3},
+   "$let": {"hh": "=height*pick(i, 0.13, 0.12, 0.1)"},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Leaf R Panel {f}{i}",
+    "sections": [[0, 1], [0.022, 0.93]],
+    "location": ["=1*(w2/2 + 0.02)", "=(f*2 - 1)*0.05", "=height*pick(i, 0.2, 0.5, 0.78)"],
+    "rotation": [90, 0, "=f*180"],
+    "material": "=if(i == 1, 'Gate Mark', 'Gate Paint')",
+    "parent": "Leaf R",
+    "hard": 0,
+    "outline": [["=-w2*0.36", "=-hh"], ["=w2*0.36", "=-hh"], ["=w2*0.36", "=hh"], ["=-w2*0.36", "=hh"]]
+   }
+  },
+  {
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Leaf R Edge", "size": [0.05, 0.13, "=height - 0.034"], "location": ["=1*0.027", 0, "=height/2 + 0.0"], "material": "Gate Frame", "parent": "Leaf R"}
+  },
+  {"op": "asset.part", "params": {"objects": "Leaf R", "joint": "slide", "axis": "x", "max": "=w2*0.94", "name": "door_R"}},
+  {
+   "$repeat": {"s": 2, "f": 2, "i": 4},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Stripe {s}{f}{i}",
+    "size": [0.03, 0.014, 0.16],
+    "location": ["=(s*2 - 1)*(w2*0.2 + i*w2*0.2)", "=(f*2 - 1)*0.072", "=height*0.5"],
+    "rotation": [0, 35, 0],
+    "material": "Gate Dark"
+   }
+  },
+  {"op": "asset.part", "params": {"objects": "Stripe *", "painted": true}},
+  {"op": "object.parent", "params": {"objects": "Stripe 0*", "parent": "Leaf L"}},
+  {"op": "object.parent", "params": {"objects": "Stripe 1*", "parent": "Leaf R"}},
+  {"$repeat": {"s": 2}, "op": "object.add", "params": {"type": "cube", "name": "Bump Post {s}", "size": [0.24, 0.34, "=height + 0.24"], "location": ["=(s*2 - 1)*(w2 + 0.12)", 0, "=(height + 0.24)/2"]}},
+  {"op": "object.add", "params": {"type": "cube", "name": "Bump Head", "size": ["=width", 0.34, 0.24], "location": [0, 0, "=height + 0.12"]}},
+  {"op": "object.add", "params": {"type": "cube", "name": "Bump Threshold", "size": ["=width", 0.3, 0.03], "location": [0, 0, 0.015]}},
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Bump Leaf {s}", "size": ["=w2", 0.13, "=height - 0.034"], "location": ["=(s*2 - 1)*w2/2", 0, "=height/2 + 0.013"], "parent": "=if(s, 'Leaf R', 'Leaf L')"}
+  },
+  {"op": "asset.part", "params": {"objects": "Bump *", "collision": true}},
+  {"op": "material.wear", "params": {"material": ["Gate Paint", "Gate Mark"], "amount": "=age", "like": "paint", "under": "metal", "rust": 0}},
+  {"op": "material.wear", "params": {"material": "Gate Frame", "amount": "=age", "like": "metal", "rust": 0}}
+ ]
+}

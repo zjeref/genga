@@ -1,0 +1,99 @@
+{
+ "recipe": "Tree",
+ "about": "A stylised leafy tree; every seed grows another one",
+ "tags": ["plant", "nature", "forest", "outdoor", "leaves"],
+ "inputs": {
+  "height": {"value": 4.5, "min": 1, "max": 14, "unit": "m"},
+  "crown": {"value": 1, "min": 0.5, "max": 1.6, "about": "width of the crown"},
+  "trunk": {"value": 0.32, "min": 0.08, "max": 1.4, "unit": "m", "about": "thickness"},
+  "branches": {"value": 5, "min": 2, "max": 9, "unit": "count"},
+  "puffs": {"value": 3, "min": 1, "max": 6, "unit": "count", "about": "clumps of leaves per branch"},
+  "leaves": {"value": "#5f9a3d", "unit": "color"},
+  "bark": {"value": "#7a5638", "unit": "color"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another arrangement"}
+ },
+ "vars": {"spread": "height*0.3*crown", "wob": "height*0.05*(rand(7) - 0.3)*2"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Bark", "preset": "wood", "color": "=bark", "scale": 1.4, "roughness": 0.9}},
+  {"op": "material.add", "params": {"name": "Bark Upright", "preset": "wood", "color": "=bark", "scale": 1.4, "roughness": 0.9}},
+  {"op": "node.set", "params": {"owner": "Bark Upright", "node": "Stretch", "inputs": {"Scale": [4.2, 4.2, 0.49], "Rotation": [0, 1.5708, 0]}}},
+  {"op": "node.set", "params": {"owner": "Bark Upright", "node": "Fibre Stretch", "inputs": {"Scale": [182.0, 182.0, 5.6], "Rotation": [0, 1.5708, 0]}}},
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Trunk",
+    "shapes": [
+     {
+      "name": "Trunk",
+      "shape": "tube",
+      "points": [
+       [0, 0, -0.05, "=trunk*0.62"],
+       ["=wob*0.3", 0, "=height*0.16", "=trunk*0.42"],
+       ["=-wob*0.5", "=wob*0.4", "=height*0.4", "=trunk*0.34"],
+       ["=wob*0.4", 0, "=height*0.68", "=trunk*0.18"]
+      ],
+      "color": "=bark"
+     },
+     {
+      "name": "Root",
+      "shape": "capsule",
+      "from": [0, 0, "=trunk*0.5"],
+      "to": ["=trunk*1.5", 0, "=-trunk*0.1"],
+      "radius": "=trunk*0.34",
+      "end": "=trunk*0.1",
+      "count": 5,
+      "turn": 72,
+      "blend": "=trunk*0.4",
+      "color": "=bark"
+     },
+     {
+      "$repeat": {"i": "=branches"},
+      "$let": {"a": "=i*360/branches + rand(i)*40", "z": "=height*(0.34 + 0.26*rand(i + 20))"},
+      "name": "Branch {i + 1}",
+      "shape": "capsule",
+      "from": [0, 0, "=z"],
+      "to": ["=cos(a)*spread*0.62", "=sin(a)*spread*0.62", "=z + height*0.16"],
+      "radius": "=trunk*0.2",
+      "end": "=trunk*0.08",
+      "blend": "=trunk*0.25",
+      "color": "=bark"
+     }
+    ],
+    "location": [0, 0, 0],
+    "material": "Bark Upright"
+   }
+  },
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Leaves",
+    "shapes": [
+     {
+      "name": "Top",
+      "shape": "sphere",
+      "size": ["=spread*1.35", "=spread*1.3", "=height*0.36"],
+      "location": [0, 0, "=height*0.81"],
+      "color": "=mix(leaves, '#f4f59a', 0.16)"
+     },
+     {
+      "$repeat": {"i": "=branches", "k": "=puffs"},
+      "$let": {
+       "q": "=i*10 + k",
+       "a": "=i*360/branches + rand(i)*40 + (rand(q + 50) - 0.5)*70",
+       "d": "=spread*(0.42 + 0.34*rand(q + 100))",
+       "s": "=spread*(0.5 + 0.35*rand(q + 150))"
+      },
+      "name": "Puff {i + 1}.{k + 1}",
+      "shape": "sphere",
+      "size": ["=s", "=s", "=s*0.8"],
+      "location": ["=cos(a)*d", "=sin(a)*d", "=height*(0.52 + 0.3*rand(q + 200))"],
+      "blend": "=spread*0.07",
+      "color": "=mix(mix(leaves, '#20502c', 0.35), mix(leaves, '#f4f59a', 0.3), rand(q + 250))"
+     }
+    ],
+    "location": [0, 0, 0],
+    "roughness": 0.85
+   }
+  }
+ ]
+}

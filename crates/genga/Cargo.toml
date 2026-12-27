@@ -1,0 +1,32 @@
+[package]
+name = "genga"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Genga: a fast 3D suite for people and agents"
+
+[features]
+default = ["gui"]
+# the window; without it the program is smaller and needs no graphics libraries
+gui = ["dep:genga-gui"]
+
+[dependencies]
+genga-core.workspace = true
+genga-ops.workspace = true
+genga-render.workspace = true
+genga-py.workspace = true
+genga-agent.workspace = true
+genga-gui = { workspace = true, optional = true }
+serde_json.workspace = true
+image.workspace = true
+log.workspace = true
+clap = { version = "4.6.1", features = ["derive", "wrap_help"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+base64.workspace = true
+
+[lints]
+workspace = true

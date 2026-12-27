@@ -1,0 +1,18 @@
+[
+{"op": "scene.set", "width": 1920, "height": 1080, "fps": 24, "frame_start": 1, "frame_end": 96},
+{"op": "text.add", "name": "Letter K", "text": "K", "size": 1.4, "extrude": 0.12, "bevel": 0.02, "align": "center", "location": [-1.35, 0, 0]},
+{"op": "text.add", "name": "Letter I", "text": "I", "size": 1.4, "extrude": 0.12, "bevel": 0.02, "align": "center", "location": [-0.45, 0, 0]},
+{"op": "text.add", "name": "Letter L", "text": "L", "size": 1.4, "extrude": 0.12, "bevel": 0.02, "align": "center", "location": [0.35, 0, 0]},
+{"op": "text.add", "name": "Letter N", "text": "N", "size": 1.4, "extrude": 0.12, "bevel": 0.02, "align": "center", "location": [1.35, 0, 0]},
+{"op": "object.transform", "objects": "Letter*", "rotation": [90, 0, 0]},
+{"op": "material.add", "name": "Hot Metal", "preset": "copper", "color": "#e8703a", "roughness": 0.25, "objects": "Letter*"},
+{"op": "object.add", "type": "plane", "name": "Floor", "size": 30},
+{"op": "material.add", "name": "Black Gloss", "color": "#101216", "roughness": 0.18, "objects": "Floor"},
+{"op": "anim.keys", "object": "Letter K", "path": "location.z", "keys": [[1, 5], [14, 0], [19, 0.3], [24, 0]]},
+{"op": "anim.keys", "object": "Letter I", "path": "location.z", "keys": [[7, 5], [20, 0], [25, 0.3], [30, 0]]},
+{"op": "anim.keys", "object": "Letter L", "path": "location.z", "keys": [[13, 5], [26, 0], [31, 0.3], [36, 0]]},
+{"op": "anim.keys", "object": "Letter N", "path": "location.z", "keys": [[19, 5], [32, 0], [37, 0.3], [42, 0]]},
+{"op": "light.rig", "preset": "dramatic", "target": "Letter*"},
+{"op": "camera.add", "name": "Cam", "location": [0.9, -7.5, 1.2], "target": [0, 0, 0.55], "lens": 45},
+{"op": "anim.keys", "object": "Cam", "path": "location", "keys": [[1, 1.5, -8, 1.5], [96, 0, -6.8, 0.9]]}
+]

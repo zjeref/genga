@@ -1,0 +1,41 @@
+[package]
+name = "genga-gui"
+description = "Genga's window: 3D view, editors, properties, timeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rayon.workspace = true
+genga-kernel.workspace = true
+genga-core.workspace = true
+genga-geo.workspace = true
+genga-eval.workspace = true
+genga-render.workspace = true
+genga-ops.workspace = true
+genga-io.workspace = true
+genga-py.workspace = true
+genga-agent.workspace = true
+genga-fonts.workspace = true
+egui = "0.38.1"
+egui-wgpu = { version = "0.38.1", default-features = false }
+eframe = { version = "0.38.1", default-features = false, features = ["wgpu", "x11", "wayland", "system_fonts"] }
+wgpu = { version = "30", default-features = false, features = ["std", "gles", "vulkan", "wgsl"] }
+base64.workspace = true
+bytemuck.workspace = true
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+image.workspace = true
+genga-video.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+pollster = "1"
+pulseaudio = "0.3.2"
+
+[dev-dependencies]
+egui_kittest = { version = "0.38.1", features = ["wgpu", "eframe"] }
+genga-gen.workspace = true
+
+[lints]
+workspace = true

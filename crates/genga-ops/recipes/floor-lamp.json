@@ -1,0 +1,72 @@
+{
+ "recipe": "Floor Lamp",
+ "about": "A lamp with a fabric shade: a floor lamp, or a table lamp when it is small",
+ "tags": ["light", "lighting", "furniture", "living", "room"],
+ "inputs": {
+  "height": {"value": 1.55, "min": 0.3, "max": 2.0, "unit": "m"},
+  "shade": {"value": 0.42, "min": 0.15, "max": 0.7, "unit": "m", "about": "width of the shade"},
+  "shade_height": {"value": 0.28, "min": 0.1, "max": 0.5, "unit": "m"},
+  "taper": {"value": 0.7, "min": 0.3, "max": 1, "about": "top of the shade compared with the bottom"},
+  "lit": {"value": true},
+  "light": {"value": true, "about": "a warm light that a game takes along, when it is lit"},
+  "power": {"value": 40, "min": 0, "max": 500, "about": "watts"},
+  "light_color": {"value": "#ffd9a0", "unit": "color"},
+  "shade_color": {"value": "#f3e2c0", "unit": "color"},
+  "metal": {"value": "#3a3a3e", "unit": "color"}
+ },
+ "vars": {"pole": "clamp(height * 0.008, 0.005, 0.014)", "foot": "clamp(height * 0.1, shade*0.22, 0.17)"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Lamp Metal", "preset": "metal", "color": "=metal", "roughness": 0.35}},
+  {
+   "op": "material.add",
+   "params": {"name": "Lamp Shade", "color": "=shade_color", "roughness": 0.9, "emission": "=if(lit, light_color, shade_color)", "emission_strength": "=if(lit, 0.9, 0)"}
+  },
+  {"op": "material.add", "params": {"name": "Lamp Bulb", "color": "#ffffff", "emission": "=light_color", "emission_strength": "=if(lit, 12, 0)"}},
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Stand",
+    "shapes": [
+     {
+      "name": "Stand",
+      "shape": "revolve",
+      "round": 0.002,
+      "outline": [
+       [0, 0],
+       ["=foot", 0],
+       ["=foot", 0.015],
+       ["=foot*0.8", 0.026],
+       ["=pole*1.8", 0.036],
+       ["=pole", 0.06],
+       ["=pole", "=height - shade_height*0.45"],
+       [0, "=height - shade_height*0.45"]
+      ]
+     }
+    ],
+    "location": [0, 0, 0],
+    "material": "Lamp Metal"
+   }
+  },
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Shade",
+    "shapes": [
+     {"name": "Shade", "shape": "cylinder", "radius": "=shade/2", "top": "=shade/2 * taper", "height": "=shade_height"},
+     {"name": "Inside", "shape": "cylinder", "radius": "=shade/2 - 0.004", "top": "=shade/2 * taper - 0.004", "height": "=shade_height + 0.002", "op": "cut"}
+    ],
+    "location": [0, 0, "=height - shade_height/2"],
+    "material": "Lamp Shade"
+   }
+  },
+  {
+   "op": "object.add",
+   "params": {"type": "sphere", "name": "Bulb", "size": "=min(0.07, shade*0.3)", "location": [0, 0, "=height - shade_height*0.45 + 0.025"], "material": "Lamp Bulb"}
+  },
+  {
+   "$if": "=lit and light",
+   "op": "light.add",
+   "params": {"type": "point", "name": "Light", "location": [0, 0, "=height - shade_height*0.4 + 0.06"], "energy": "=power", "color": "=light_color", "size": 0.03}
+  }
+ ]
+}

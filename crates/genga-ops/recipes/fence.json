@@ -1,0 +1,76 @@
+{
+ "recipe": "Fence",
+ "about": "A game-ready fence: pointed pickets, ranch rails or boards",
+ "tags": ["garden", "yard", "farm", "game", "prop"],
+ "inputs": {
+  "length": {"value": 2, "min": 0.8, "max": 12, "unit": "m"},
+  "height": {"value": 1.0, "min": 0.4, "max": 2.2, "unit": "m"},
+  "style": {"value": "pickets", "options": ["pickets", "rails", "boards"]},
+  "spacing": {"value": 0.14, "min": 0.09, "max": 0.4, "unit": "m"},
+  "wild": {"value": 0.6, "min": 0, "max": 1, "about": "0 = straight, 1 = crooked and gaps"},
+  "color": {"value": "#8f7350", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another one of the family"}
+ },
+ "vars": {"bays": "max(1, round(length/2))", "bay": "length/bays", "pickets": "max(3, round(length/spacing))", "pitch": "length/pickets"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Fence Wood", "preset": "timber", "color": "=color"}},
+  {"op": "material.add", "params": {"name": "Fence Iron", "preset": "iron", "color": "#5b5c60"}},
+  {
+   "$repeat": {"i": "=bays + 1"},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Post {i}",
+    "sections": [[-0.03, 0.1], ["=height*1.02", 0.092], ["=height*1.02 + 0.05", 0.02]],
+    "location": ["=-length/2 + i*bay", 0.0, 0],
+    "rotation": [0, 0, 0],
+    "material": "Fence Wood",
+    "outline": "square",
+    "hard": 0,
+    "grain": true
+   }
+  },
+  {
+   "$repeat": {"i": "=bays", "j": "=if(style == 'rails', 3, 2)"},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Rail {i}{j}",
+    "size": ["=bay - 0.06", 0.085, 0.032],
+    "location": ["=-length/2 + (i + 0.5)*bay", "=if(style == 'rails', 0, 0.03)", "=height*if(style == 'rails', pick(j, 0.25, 0.55, 0.86), pick(j, 0.24, 0.78)) + (rand(i*3 + j) - 0.5)*0.03*wild"],
+    "rotation": [90, 0, 0],
+    "material": "Fence Wood"
+   }
+  },
+  {
+   "$repeat": {"i": "=pickets"},
+   "$let": {"pw": "=if(style == 'boards', pitch - 0.006, min(0.09, pitch*0.62))", "ph": "=(height - 0.03)*if(style == 'boards', 1, 1 - (rand(i + 60))*0.05*wild)"},
+   "$if": "=style != 'rails' and abs((-length/2 + (i + 0.5)*pitch + length/2)/bay - round((-length/2 + (i + 0.5)*pitch + length/2)/bay))*bay > if(style == 'boards', 0, 0.055) and (rand(i + 90) > wild*0.08 or style == 'boards')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Picket {i}",
+    "sections": [[-0.01, 1], [0.01, 1]],
+    "location": ["=-length/2 + (i + 0.5)*pitch", 0.003, "=0.05 + (rand(i + 30) - 0.5)*0.05*wild"],
+    "rotation": ["=0", "=-90 + (rand(i + 9) - 0.5)*5*wild", -90],
+    "material": "Fence Wood",
+    "hard": 0,
+    "outline": [[0, "=-pw/2"], ["=ph - pw*0.6", "=-pw/2"], ["=ph", 0], ["=ph - pw*0.6", "=pw/2"], [0, "=pw/2"]]
+   }
+  },
+  {
+   "$repeat": {"i": "=pickets", "j": 2},
+   "$if": "=style != 'rails'",
+   "op": "object.add",
+   "params": {
+    "type": "sphere",
+    "name": "Nail {i}{j}",
+    "size": 0.012,
+    "location": ["=-length/2 + (i + 0.5)*pitch", -0.008, "=height*pick(j, 0.24, 0.78)"],
+    "material": "Fence Iron",
+    "params": {"segments": 8, "rings": 5}
+   }
+  },
+  {"$if": "=style != 'rails'", "op": "asset.part", "params": {"objects": "Nail *", "painted": true}},
+  {"op": "material.wear", "params": {"material": ["Fence Wood"], "amount": "=age"}}
+ ]
+}

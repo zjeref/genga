@@ -1,0 +1,17 @@
+[package]
+name = "pyspike"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+rustpython = { version = "0.6", default-features = false, features = ["stdlib","freeze-stdlib","importlib","host_env","stdio","threading"] }
+rustpython-vm = { version = "0.6", default-features = false }
+rustpython-stdlib = { version = "0.6", default-features = false, features = ["threading","host_env"] }
+rustpython-pylib = { version = "0.6", features = ["freeze-stdlib"] }
+# rustpython 0.6.0 does not compile with newer parser releases; hold the ones it was released with
+rustpython-ruff_python_ast = "=0.16.5"
+rustpython-ruff_python_parser = "=0.16.5"
+rustpython-ruff_python_trivia = "=0.16.5"
+rustpython-ruff_source_file = "=0.16.5"
+rustpython-ruff_text_size = "=0.16.5"
+pymath = "=0.2.0"

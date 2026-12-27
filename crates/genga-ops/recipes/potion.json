@@ -1,0 +1,109 @@
+{
+ "recipe": "Potion",
+ "about": "A game-ready potion bottle: round, flask or square, with cork, cord and label",
+ "tags": ["bottle", "magic", "alchemy", "loot", "game", "prop"],
+ "inputs": {
+  "height": {"value": 0.18, "min": 0.06, "max": 0.5, "unit": "m"},
+  "width": {"value": 0.11, "min": 0.04, "max": 0.3, "unit": "m"},
+  "shape": {"value": "round", "options": ["round", "flask", "square"]},
+  "liquid": {"value": "#b3202c", "unit": "color"},
+  "label": {"value": true},
+  "age": {"value": 0.2, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"}
+ },
+ "vars": {"neck": "width*0.36", "body": "height*0.7", "k": "if(shape == 'round', 0, if(shape == 'flask', 1, 2))"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Potion Glass", "preset": "glass", "color": "=mix(liquid, '#e6f4ef', 0.85)", "roughness": 0.03}},
+  {"op": "material.add", "params": {"name": "Potion Liquid", "preset": "glossy_plastic", "color": "=liquid", "roughness": 0.08}},
+  {"op": "material.add", "params": {"name": "Potion Cork", "preset": "timber", "color": "#a57f52"}},
+  {"op": "material.add", "params": {"name": "Potion Cord", "preset": "fabric", "color": "#8a7048"}},
+  {"$if": "=label", "op": "material.add", "params": {"name": "Potion Label", "preset": "matte", "color": "#d6c49a"}},
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Glass",
+    "sections": [
+     ["=body*0", "=width*pick(k, 0.5, 0.9, 0.92)*if(k == 2, 1.1, 1)"],
+     ["=body*0.03", "=width*pick(k, 0.62, 0.98, 1.0)*if(k == 2, 1.1, 1)"],
+     ["=body*0.12", "=width*pick(k, 0.86, 1.0, 1.0)*if(k == 2, 1.1, 1)"],
+     ["=body*0.28", "=width*pick(k, 0.99, 0.86, 1.0)*if(k == 2, 1.1, 1)"],
+     ["=body*0.45", "=width*pick(k, 1.0, 0.68, 1.0)*if(k == 2, 1.1, 1)"],
+     ["=body*0.62", "=width*pick(k, 0.9, 0.53, 1.0)*if(k == 2, 1.1, 1)"],
+     ["=body*0.78", "=width*pick(k, 0.68, 0.42, 0.98)*if(k == 2, 1.1, 1)"],
+     ["=body*0.9", "=width*pick(k, 0.46, 0.38, 0.7)*if(k == 2, 1.1, 1)"],
+     ["=body*1.0", "=width*pick(k, 0.38, 0.37, 0.44)*if(k == 2, 1.1, 1)"]
+    ],
+    "location": [0, 0, 0],
+    "material": "Potion Glass",
+    "sides": "=if(shape == 'square', 4, 14)",
+    "hard": 35
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Liquid",
+    "sections": [
+     ["=body*0.03", "=width*pick(k, 0.52, 0.86, 0.88)*if(k == 2, 1.1, 1)"],
+     ["=body*0.12", "=width*pick(k, 0.78, 0.92, 0.92)*if(k == 2, 1.1, 1)"],
+     ["=body*0.28", "=width*pick(k, 0.91, 0.78, 0.92)*if(k == 2, 1.1, 1)"],
+     ["=body*0.45", "=width*pick(k, 0.92, 0.6, 0.92)*if(k == 2, 1.1, 1)"],
+     ["=body*0.62", "=width*pick(k, 0.82, 0.45, 0.92)*if(k == 2, 1.1, 1)"]
+    ],
+    "location": [0, 0, 0],
+    "material": "Potion Liquid",
+    "sides": "=if(shape == 'square', 4, 14)",
+    "hard": 35
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Neck",
+    "sections": [["=body*0.97", "=neck*1.02"], ["=height*0.86", "=neck*0.92"], ["=height*0.865", "=neck*1.3"], ["=height*0.905", "=neck*1.3"], ["=height*0.91", "=neck*0.95"]],
+    "location": [0, 0, 0],
+    "material": "Potion Glass",
+    "sides": 14,
+    "hard": 30
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Cork",
+    "sections": [["=height*0.9", "=neck*0.8"], ["=height*0.985", "=neck*0.95"], ["=height", "=neck*0.86"]],
+    "location": [0, 0, 0],
+    "material": "Potion Cork",
+    "sides": 10,
+    "hard": 30,
+    "grain": true
+   }
+  },
+  {
+   "$repeat": {"i": 2},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Cord {i}",
+    "sections": [{"$repeat": {"j": 12}, "at": ["=cos(j*30)*neck*0.52", "=sin(j*30)*neck*0.52", "=cos(j*30 + i*80)*neck*0.05"], "size": "=neck*0.13"}],
+    "location": [0, 0, "=height*0.8 + i*neck*0.11"],
+    "material": "Potion Cord",
+    "closed": true,
+    "sides": 5
+   }
+  },
+  {
+   "$if": "=label",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Tag",
+    "sections": [[0, 1], [0.0015, 1]],
+    "location": [0, "=-neck*0.58", "=height*0.8"],
+    "rotation": [72, 8, 0],
+    "material": "Potion Label",
+    "outline": [["=-neck*0.42", "=-neck*1.5"], ["=neck*0.42", "=-neck*1.5"], ["=neck*0.42", "=-neck*0.35"], ["=neck*0.15", 0], ["=-neck*0.15", 0], ["=-neck*0.42", "=-neck*0.35"]],
+    "hard": 0
+   }
+  },
+  {"op": "material.wear", "params": {"material": "Potion Cork", "amount": "=age"}},
+  {"op": "material.wear", "params": {"material": "Potion Glass", "amount": "=age*0.4", "like": "plain", "edges": 0}}
+ ]
+}

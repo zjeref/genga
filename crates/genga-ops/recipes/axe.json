@@ -1,0 +1,126 @@
+{
+ "recipe": "Axe",
+ "about": "A game-ready axe with one or two blades; the origin is at the end of the haft, the blade looks to the left",
+ "tags": ["weapon", "tool", "fantasy", "viking", "game", "prop"],
+ "inputs": {
+  "length": {"value": 0.75, "min": 0.3, "max": 1.6, "unit": "m"},
+  "blade": {"value": 0.19, "min": 0.08, "max": 0.45, "unit": "m", "about": "height of the cutting edge"},
+  "reach": {"value": 0.15, "min": 0.06, "max": 0.35, "unit": "m", "about": "from the haft to the edge"},
+  "beard": {"value": 0.5, "min": 0, "max": 1, "about": "how far the blade hangs down"},
+  "double": {"value": false},
+  "wrapped": {"value": true},
+  "wood": {"value": "#7d5636", "unit": "color"},
+  "steel": {"value": "#8f959c", "unit": "color"},
+  "leather": {"value": "#4a2d20", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another one of the family"}
+ },
+ "steps": [
+  {"op": "material.add", "params": {"name": "Axe Wood", "preset": "timber", "color": "=wood"}},
+  {"op": "material.add", "params": {"name": "Axe Steel", "preset": "metal", "color": "=steel", "roughness": 0.36}},
+  {"op": "material.add", "params": {"name": "Axe Edge", "preset": "metal", "color": "=mix(steel, '#ffffff', 0.45)", "roughness": 0.17}},
+  {"op": "material.add", "params": {"name": "Axe Leather", "preset": "leather", "color": "=leather"}},
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Haft",
+    "sections": [
+     {
+      "$repeat": {"j": 7},
+      "$let": {"v": "=j/6"},
+      "at": ["=sin(v*180)*length*0.012 - if(j == 0, 0.006, 0)", 0, "=v*length"],
+      "size": ["=pick(j, 0.046, 0.036, 0.034, 0.034, 0.036, 0.038, 0.036)", "=pick(j, 0.032, 0.026, 0.025, 0.025, 0.026, 0.026, 0.025)"]
+     }
+    ],
+    "location": [0, 0, 0],
+    "material": "Axe Wood",
+    "sides": 8,
+    "level": true,
+    "hard": 50,
+    "grain": true
+   }
+  },
+  {
+   "$repeat": {"s": "=if(double, 2, 1)"},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Head {s}",
+    "sections": [
+     {"at": ["=blade*(0.2 - 0.2*(1 + beard*0.7*0.0))/2", 0, "=reach*0.0"], "size": ["=blade*(0.2 + 0.2*(1 + beard*0.7*0.0))", 0.042]},
+     {"at": ["=blade*(0.19 - 0.21*(1 + beard*0.7*0.28))/2", 0, "=reach*0.28"], "size": ["=blade*(0.19 + 0.21*(1 + beard*0.7*0.28))", 0.032]},
+     {"at": ["=blade*(0.27 - 0.34*(1 + beard*0.7*0.55))/2", 0, "=reach*0.55"], "size": ["=blade*(0.27 + 0.34*(1 + beard*0.7*0.55))", 0.021]},
+     {"at": ["=blade*(0.44 - 0.56*(1 + beard*0.7*0.84))/2", 0, "=reach*0.84"], "size": ["=blade*(0.44 + 0.56*(1 + beard*0.7*0.84))", 0.0125]}
+    ],
+    "location": [0, 0, "=length*0.9"],
+    "rotation": [0, -90, "=s*180"],
+    "material": "Axe Steel",
+    "outline": "square",
+    "hard": 25,
+    "level": true
+   }
+  },
+  {
+   "$repeat": {"s": "=if(double, 2, 1)"},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Edge {s}",
+    "sections": [{"$repeat": {"j": 9}, "$let": {"v": "=j/8"}, "at": ["=-reach*(0.85 + 0.15*(1 - (2*v - 1)^2))", 0, "=blade*lerp(-0.57*(1 + beard*0.6), 0.45, v)"], "size": "=1 - 0.88*abs(2*v - 1)^4"}],
+    "location": [0, 0, "=length*0.9"],
+    "rotation": [0, 0, "=s*180"],
+    "material": "Axe Edge",
+    "outline": [[0, 0.0005], [0, -0.0005], ["=reach*0.17", -0.0085], ["=reach*0.17", 0.0085]],
+    "hard": 25,
+    "level": true
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Eye",
+    "sections": [["=-blade*0.27", 0.056, 0.048], ["=-blade*0.24", 0.062, 0.054], ["=blade*0.24", 0.062, 0.054], ["=blade*0.27", 0.056, 0.048]],
+    "location": [0, 0, "=length*0.9"],
+    "material": "Axe Steel",
+    "sides": 8,
+    "hard": 30
+   }
+  },
+  {
+   "$if": "=not double",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Poll",
+    "sections": [{"at": [0.02, 0, 0], "size": ["=blade*0.42", 0.044]}, {"at": [0.05, 0, 0], "size": ["=blade*0.38", 0.04]}, {"at": [0.056, 0, 0], "size": ["=blade*0.32", 0.034]}],
+    "location": [0, 0, "=length*0.9"],
+    "material": "Axe Steel",
+    "outline": "square",
+    "hard": 30
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {"name": "Wedge", "sections": [["=length*0.995", 0.03, 0.02], ["=length*1.006", 0.024, 0.016]], "location": [0, 0, 0], "material": "Axe Steel", "outline": "square", "hard": 0}
+  },
+  {
+   "$repeat": {"i": "=round(length*0.2/0.0085)"},
+   "$if": "=wrapped",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Wrap {i}",
+    "sections": [{"$repeat": {"j": 12}, "at": ["=cos(j*30)*0.0185", "=sin(j*30)*0.014", "=cos(j*30)*0.004"], "size": 0.0075}],
+    "location": [0.003, 0, "=length*0.1 + i*0.0085"],
+    "material": "Axe Leather",
+    "closed": true,
+    "sides": 5
+   }
+  },
+  {
+   "$if": "=wrapped",
+   "op": "mesh.loft",
+   "params": {"name": "Grip", "sections": [["=length*0.09", 0.036, 0.027], ["=length*0.32", 0.037, 0.028]], "location": [0.003, 0, 0], "material": "Axe Leather", "sides": 8, "hard": 60}
+  },
+  {"$if": "=wrapped", "op": "asset.part", "params": {"objects": "Wrap *", "painted": true}},
+  {"op": "material.wear", "params": {"material": ["Axe Wood", "Axe Steel"], "amount": "=age"}},
+  {"op": "material.wear", "params": {"material": "Axe Edge", "amount": "=age*0.6"}},
+  {"op": "material.wear", "params": {"material": "Axe Leather", "amount": "=age"}}
+ ]
+}

@@ -1,0 +1,18 @@
+[package]
+name = "genga-eval"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Evaluates a Doc at a frame: animation, constraints, IK, skinning, modifiers, physics, instancing"
+
+[dependencies]
+genga-core.workspace = true
+genga-geo.workspace = true
+genga-sim.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
+
+[lints]
+workspace = true

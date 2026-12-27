@@ -1,0 +1,108 @@
+{
+ "recipe": "Sofa",
+ "about": "A sofa for one to five with cushions; one seat makes an armchair",
+ "tags": ["furniture", "couch", "armchair", "living", "room"],
+ "inputs": {
+  "seats": {"value": 3, "min": 1, "max": 5, "unit": "count"},
+  "seat_width": {"value": 0.65, "min": 0.5, "max": 0.9, "unit": "m"},
+  "depth": {"value": 0.9, "min": 0.7, "max": 1.2, "unit": "m"},
+  "height": {"value": 0.82, "min": 0.6, "max": 1.1, "unit": "m"},
+  "arms": {"value": 0.18, "min": 0.08, "max": 0.35, "unit": "m", "about": "width of the armrests"},
+  "fabric": {"value": "#58777a", "unit": "color"},
+  "pillows": {"value": 2, "min": 0, "max": 4, "unit": "count"},
+  "pillow_color": {"value": "#e0a63b", "unit": "color"},
+  "wood": {"value": "#5a3b24", "unit": "color"}
+ },
+ "vars": {"inner": "seats * seat_width", "w": "inner + arms*2", "arm_h": "min(0.5, height - 0.16)"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Sofa Fabric", "preset": "fabric", "color": "=fabric"}},
+  {"$if": "=pillows", "op": "material.add", "params": {"name": "Sofa Pillow", "preset": "fabric", "color": "=pillow_color"}},
+  {"op": "material.add", "params": {"name": "Sofa Feet", "preset": "wood", "color": "=wood"}},
+  {
+   "$repeat": {"e": 2, "s": 2},
+   "$let": {"k": "=1 + s + e*2"},
+   "op": "object.add",
+   "params": {
+    "type": "cone",
+    "name": "Foot {k}",
+    "size": [0.05, 0.05, 0.12],
+    "location": ["=(s*2 - 1) * (w/2 - 0.08)", "=(e*2 - 1) * (depth/2 - 0.09)", 0.06],
+    "params": {"radius1": 0.3, "radius2": 0.5},
+    "smooth": true,
+    "material": "Sofa Feet"
+   }
+  },
+  {
+   "op": "object.add",
+   "params": {
+    "type": "rounded_box",
+    "name": "Base",
+    "size": ["=w - 0.02", "=depth - 0.03", 0.2],
+    "location": [0, 0, 0.21],
+    "params": {"radius": 0.03, "segments": 3},
+    "material": "Sofa Fabric"
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {
+    "type": "rounded_box",
+    "name": "Arm {s + 1}",
+    "size": ["=arms", "=depth", "=arm_h"],
+    "location": ["=(s*2 - 1) * (w - arms)/2", 0, "=0.11 + arm_h/2"],
+    "params": {"radius": "=min(0.07, arms*0.45)", "segments": 3},
+    "material": "Sofa Fabric"
+   }
+  },
+  {
+   "op": "object.add",
+   "params": {
+    "type": "rounded_box",
+    "name": "Back",
+    "size": ["=w - arms*1.4", 0.2, "=height - 0.13"],
+    "location": [0, "=depth/2 - 0.11", "=0.11 + (height - 0.13)/2"],
+    "params": {"radius": 0.07, "segments": 3},
+    "material": "Sofa Fabric"
+   }
+  },
+  {
+   "$repeat": {"i": "=seats"},
+   "op": "object.add",
+   "params": {
+    "type": "rounded_box",
+    "name": "Seat Cushion {i + 1}",
+    "size": ["=seat_width - 0.008", "=depth - 0.2", 0.17],
+    "location": ["=(i - (seats - 1)/2) * seat_width", "=-0.095", 0.375],
+    "params": {"radius": 0.05, "segments": 3},
+    "material": "Sofa Fabric"
+   }
+  },
+  {
+   "$repeat": {"i": "=seats"},
+   "op": "object.add",
+   "params": {
+    "type": "rounded_box",
+    "name": "Back Cushion {i + 1}",
+    "size": ["=seat_width - 0.012", 0.17, "=height - 0.4"],
+    "location": ["=(i - (seats - 1)/2) * seat_width", "=depth/2 - 0.25", "=0.45 + (height - 0.4)/2"],
+    "rotation": [-10, 0, 0],
+    "params": {"radius": 0.06, "segments": 3},
+    "material": "Sofa Fabric"
+   }
+  },
+  {
+   "$repeat": {"i": "=min(pillows, seats*2)"},
+   "op": "object.add",
+   "params": {
+    "type": "rounded_box",
+    "name": "Pillow {i + 1}",
+    "size": [0.4, 0.13, 0.4],
+    "location": ["=if(i % 2, 1, -1) * (inner/2 - 0.2 - floor(i/2)*0.3)", "=depth/2 - 0.42 - floor(i/2)*0.05", 0.63],
+    "rotation": [-20, "=if(i % 2, 12, -12)", "=if(i % 2, -14, 14)"],
+    "params": {"radius": 0.055, "segments": 3},
+    "material": "Sofa Pillow"
+   }
+  }
+ ]
+}

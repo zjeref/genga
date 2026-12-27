@@ -1,0 +1,75 @@
+{
+ "recipe": "Mug",
+ "about": "A mug with handle and band, empty or filled",
+ "tags": ["kitchen", "cup", "coffee", "tea", "drink"],
+ "inputs": {
+  "height": {"value": 0.095, "min": 0.05, "max": 0.2, "unit": "m"},
+  "radius": {"value": 0.041, "min": 0.025, "max": 0.09, "unit": "m"},
+  "wall": {"value": 0.004, "min": 0.002, "max": 0.01, "unit": "m"},
+  "handle": {"value": 1, "min": 0, "max": 1.6, "about": "size of the handle, 0 = none"},
+  "fill": {"value": 0.8, "min": 0, "max": 0.95},
+  "band": {"value": 0.22, "min": 0, "max": 0.7, "about": "height of the stripe"},
+  "color": {"value": "#efe9dc", "unit": "color"},
+  "inside": {"value": "#3f7f82", "unit": "color"},
+  "drink": {"value": "#3a1f12", "unit": "color"}
+ },
+ "vars": {"th": "height*0.062*(0.6 + 0.4*handle)"},
+ "steps": [
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Mug",
+    "shapes": [
+     {"name": "Wall", "shape": "cylinder", "radius": "=radius", "height": "=height", "round": "=radius*0.14", "location": [0, 0, "=height/2"], "color": "=color"},
+     {
+      "name": "Handle",
+      "shape": "tube",
+      "points": [
+       ["=radius*0.93", 0, "=height*0.82", "=th*1.2"],
+       ["=radius + height*0.22*handle", 0, "=height*0.8", "=th"],
+       ["=radius + height*0.33*handle", 0, "=height*0.55", "=th"],
+       ["=radius + height*0.2*handle", 0, "=height*0.28", "=th"],
+       ["=radius*0.93", 0, "=height*0.22", "=th*1.2"]
+      ],
+      "blend": "=th*0.9",
+      "color": "=color",
+      "$if": "=handle > 0.05"
+     },
+     {
+      "name": "Inside",
+      "shape": "cylinder",
+      "radius": "=radius - wall",
+      "height": "=height*2",
+      "round": "=radius*0.2",
+      "location": [0, 0, "=height + wall*1.5"],
+      "op": "cut",
+      "blend": "=wall*0.5",
+      "color": "=inside"
+     },
+     {
+      "name": "Band",
+      "shape": "cylinder",
+      "radius": "=radius*1.04",
+      "height": "=height*band",
+      "location": [0, 0, "=height/2"],
+      "op": "paint",
+      "color": "=inside",
+      "$if": "=band > 0"
+     },
+     {"name": "Foot", "shape": "torus", "radius": "=radius*0.8", "thick": "=radius*0.07", "op": "cut", "blend": "=radius*0.03"},
+     {
+      "name": "Drink",
+      "shape": "cylinder",
+      "radius": "=radius - wall*0.9",
+      "height": "=height*0.05",
+      "location": [0, 0, "=wall*1.5 + (height - wall*1.5)*fill - height*0.025"],
+      "color": "=drink",
+      "$if": "=fill > 0.12"
+     }
+    ],
+    "location": [0, 0, 0],
+    "roughness": 0.2
+   }
+  }
+ ]
+}

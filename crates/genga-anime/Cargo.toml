@@ -1,0 +1,23 @@
+[package]
+name = "genga-anime"
+description = "Anime characters, their acting, and shots"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rustfft = "6.4"
+genga-core.workspace = true
+genga-geo.workspace = true
+genga-eval.workspace = true
+serde.workspace = true
+schemars.workspace = true
+rayon.workspace = true
+serde_json.workspace = true
+image.workspace = true
+# comic books: archives and PDF pages
+zip = { version = "9.10", default-features = false, features = ["deflate"] }
+hayro = "0.10"
+
+[lints]
+workspace = true

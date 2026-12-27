@@ -1,0 +1,137 @@
+{
+ "recipe": "Castle Tower",
+ "about": "A round stone tower with battlements or a pointed roof, windows, door and flag",
+ "tags": ["building", "castle", "medieval", "fantasy", "keep"],
+ "inputs": {
+  "height": {"value": 9, "min": 3, "max": 25, "unit": "m"},
+  "radius": {"value": 2.2, "min": 1, "max": 5, "unit": "m"},
+  "battlements": {"value": 9, "min": 5, "max": 24, "unit": "count"},
+  "roof": {"value": "battlements", "options": ["battlements", "cone"]},
+  "windows": {"value": 3, "min": 0, "max": 8, "unit": "count", "about": "slits, winding up around the tower"},
+  "flag": {"value": true},
+  "stone": {"value": "#a39a8a", "unit": "color"},
+  "roof_color": {"value": "#3f5f86", "unit": "color"},
+  "flag_color": {"value": "#c7352f", "unit": "color"}
+ },
+ "vars": {"low": "min(0.9, height*0.08)", "dw": "min(1.1, radius*0.6)", "dh": "min(1.7, height*0.32)", "top": "height + if(roof == 'cone', radius*2.85, 0) - radius*0.55*0.2"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Tower Stone", "preset": "stone", "color": "=stone", "scale": 0.5}},
+  {"$if": "=roof == 'cone'", "op": "material.add", "params": {"name": "Tower Roof", "preset": "tiles", "color": "=roof_color"}},
+  {"op": "material.add", "params": {"name": "Tower Wood", "preset": "wood", "color": "#5b3a24", "scale": 2.2}},
+  {"op": "material.add", "params": {"name": "Tower Wood Upright", "preset": "wood", "color": "#5b3a24", "scale": 2.2}},
+  {"op": "node.set", "params": {"owner": "Tower Wood Upright", "node": "Stretch", "inputs": {"Scale": [6.6, 6.6, 0.77], "Rotation": [0, 1.5708, 0]}}},
+  {"op": "node.set", "params": {"owner": "Tower Wood Upright", "node": "Fibre Stretch", "inputs": {"Scale": [286.0, 286.0, 8.8], "Rotation": [0, 1.5708, 0]}}},
+  {"op": "material.add", "params": {"name": "Tower Dark", "color": "#17151a", "roughness": 0.9}},
+  {"$if": "=flag", "op": "material.add", "params": {"name": "Flag Cloth", "preset": "fabric", "color": "=flag_color"}},
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Tower",
+    "shapes": [
+     {
+      "name": "Wall",
+      "shape": "revolve",
+      "outline": [
+       [0, 0],
+       ["=radius*1.14", 0],
+       ["=radius*1.03", "=height*0.12"],
+       ["=radius*0.94", "=height*0.86"],
+       ["=radius*1.16", "=height*0.93"],
+       ["=radius*1.16", "=height"],
+       [0, "=height"]
+      ]
+     },
+     {"name": "Platform", "shape": "cylinder", "radius": "=radius*0.98", "height": "=low*2", "location": [0, 0, "=height"], "op": "cut", "$if": "=roof == 'battlements'"},
+     {
+      "name": "Notch",
+      "shape": "box",
+      "size": ["=radius*3", "=radius*1.14*3.14159/battlements*0.95", "=low*1.1"],
+      "location": ["=radius*1.5", 0, "=height"],
+      "count": "=battlements",
+      "turn": "=360/battlements",
+      "op": "cut",
+      "$if": "=roof == 'battlements'"
+     },
+     {"name": "Doorway", "shape": "box", "size": ["=dw", "=radius", "=dh"], "location": [0, "=-radius*1.25", "=dh/2"], "op": "cut", "material": "Tower Dark"},
+     {
+      "name": "Door Arch",
+      "shape": "cylinder",
+      "radius": "=dw/2",
+      "height": "=radius",
+      "location": [0, "=-radius*1.25", "=dh"],
+      "rotation": [90, 0, 0],
+      "op": "cut",
+      "material": "Tower Dark"
+     },
+     {
+      "$repeat": {"i": "=windows"},
+      "name": "Window {i + 1}",
+      "shape": "box",
+      "size": [0.28, "=radius*0.6", 0.95],
+      "location": ["=radius*sin(40 + i*105)", "=-radius*cos(40 + i*105)", "=height*(0.3 + 0.5*(i + 0.5)/windows)"],
+      "rotation": [0, 0, "=40 + i*105"],
+      "op": "cut",
+      "material": "Tower Dark"
+     }
+    ],
+    "location": [0, 0, 0],
+    "material": "Tower Stone"
+   }
+  },
+  {
+   "op": "object.add",
+   "params": {
+    "type": "rounded_box",
+    "name": "Door",
+    "size": ["=dw - 0.04", 0.1, "=dh + dw*0.3"],
+    "location": [0, "=-max(radius*0.83, radius*1.08 - 0.3)", "=(dh + dw*0.3)/2"],
+    "params": {"radius": 0.01, "segments": 3},
+    "material": "Tower Wood Upright"
+   }
+  },
+  {
+   "$if": "=roof == 'cone'",
+   "op": "clay.add",
+   "params": {
+    "name": "Roof",
+    "shapes": [{"name": "Cone", "shape": "revolve", "outline": [[0, 0], ["=radius*1.34", 0], ["=radius*0.62", "=radius*1.35"], [0, "=radius*2.9"]]}],
+    "location": [0, 0, "=height - 0.02"],
+    "material": "Tower Roof"
+   }
+  },
+  {
+   "$if": "=flag",
+   "op": "object.add",
+   "params": {
+    "type": "cylinder",
+    "name": "Pole",
+    "size": ["=max(0.07, height*0.013)", "=max(0.07, height*0.013)", "=radius*1.2 + 0.6"],
+    "location": [0, 0, "=top + (radius*1.2 + 0.6)/2 - 0.3"],
+    "params": {"vertices": 12},
+    "material": "Tower Wood Upright"
+   }
+  },
+  {
+   "$if": "=flag",
+   "op": "clay.add",
+   "params": {
+    "name": "Flag",
+    "shapes": [
+     {
+      "name": "Cloth",
+      "shape": "extrude",
+      "smooth": false,
+      "height": "=radius*0.55",
+      "outline": [
+       {"$repeat": {"i": 9}, "$value": ["=i/8*radius*1.05", "=sin(i*70)*radius*0.05*i/8 + 0.012"]},
+       {"$repeat": {"i": 9}, "$value": ["=(8 - i)/8*radius*1.05", "=sin((8 - i)*70)*radius*0.05*(8 - i)/8 - 0.012"]}
+      ]
+     }
+    ],
+    "location": [0.03, 0, "=top + radius*1.2 - 0.02"],
+    "rotation": [0, 0, -15],
+    "material": "Flag Cloth"
+   }
+  }
+ ]
+}

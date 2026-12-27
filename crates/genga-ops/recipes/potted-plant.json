@@ -1,0 +1,89 @@
+{
+ "recipe": "Potted Plant",
+ "about": "A leafy house plant in a round pot",
+ "tags": ["plant", "decoration", "house", "interior", "leaves"],
+ "inputs": {
+  "height": {"value": 0.7, "min": 0.15, "max": 2.4, "unit": "m"},
+  "leaves": {"value": 13, "min": 3, "max": 30, "unit": "count"},
+  "leaf": {"value": 0.3, "min": 0.06, "max": 0.9, "unit": "m", "about": "length of a leaf"},
+  "leaf_width": {"value": 0.42, "min": 0.12, "max": 0.8},
+  "spread": {"value": 52, "min": 10, "max": 80, "unit": "degrees", "about": "how far the leaves lean out"},
+  "pot": {"value": 0.17, "min": 0.05, "max": 0.5, "unit": "m", "about": "radius of the pot"},
+  "color": {"value": "#3f8a4e", "unit": "color"},
+  "pot_color": {"value": "#e9e2d6", "unit": "color"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another arrangement"}
+ },
+ "steps": [
+  {"op": "material.add", "params": {"name": "Leaf", "preset": "plastic", "color": "=color", "roughness": 0.4}},
+  {"op": "material.add", "params": {"name": "Leaf Light", "preset": "plastic", "color": "=mix(color, '#c5e08a', 0.35)", "roughness": 0.4}},
+  {"op": "material.add", "params": {"name": "Plant Pot", "preset": "ceramic", "color": "=pot_color", "roughness": 0.35}},
+  {"op": "material.add", "params": {"name": "Soil", "preset": "dirt", "color": "#4a3527"}},
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Pot",
+    "shapes": [
+     {
+      "name": "Pot",
+      "shape": "revolve",
+      "round": "=pot*0.03",
+      "outline": [[0, 0], ["=pot*0.66", 0], ["=pot*0.95", "=pot*0.6"], ["=pot", "=pot*1.25"], ["=pot*0.92", "=pot*1.7"], [0, "=pot*1.7"]],
+      "smooth": false
+     },
+     {"name": "Inside", "shape": "cylinder", "radius": "=pot*0.82", "height": "=pot*0.6", "location": [0, 0, "=pot*1.72"], "op": "cut", "blend": "=pot*0.04"},
+     {"name": "Soil", "shape": "sphere", "size": ["=pot*1.74", "=pot*1.74", "=pot*0.3"], "location": [0, 0, "=pot*1.48"], "material": "Soil"}
+    ],
+    "location": [0, 0, 0],
+    "material": "Plant Pot"
+   }
+  },
+  {
+   "$repeat": {"i": "=leaves"},
+   "$let": {"lean": "=spread*(0.25 + 0.75*(1 - (i + 0.5)/leaves))", "len": "=max(leaf*0.25, (height - pot*1.55 - leaf*0.35)*(0.45 + 0.55*((i + 0.5)/leaves)))"},
+   "op": "clay.add",
+   "params": {
+    "name": "Stem {i + 1}",
+    "shapes": [
+     {
+      "name": "Stem",
+      "shape": "tube",
+      "points": [[0, 0, 0, "=leaf*0.022"], ["=sin(lean)*len*0.3", 0, "=len*0.55", "=leaf*0.018"], ["=sin(lean)*len*0.72", 0, "=len*cos(lean*0.6)", "=leaf*0.012"]],
+      "material": "Leaf Light"
+     },
+     {
+      "name": "Leaf",
+      "shape": "extrude",
+      "height": "=leaf*0.012",
+      "smooth": true,
+      "outline": [
+       [0, 0],
+       ["=leaf*0.2", "=leaf*leaf_width*0.4"],
+       ["=leaf*0.5", "=leaf*leaf_width*0.5"],
+       ["=leaf*0.82", "=leaf*leaf_width*0.24"],
+       ["=leaf*1.02", 0],
+       ["=leaf*0.82", "=-leaf*leaf_width*0.24"],
+       ["=leaf*0.5", "=-leaf*leaf_width*0.5"],
+       ["=leaf*0.2", "=-leaf*leaf_width*0.4"]
+      ],
+      "location": ["=sin(lean)*len*0.7", 0, "=len*cos(lean*0.6)"],
+      "rotation": ["=(rand(i + 90) - 0.5)*30", "=-50 + lean*0.95 + rand(i + 80)*20", 0]
+     },
+     {
+      "name": "Rib",
+      "shape": "capsule",
+      "from": [0, 0, 0],
+      "to": ["=leaf*0.95", 0, 0],
+      "radius": "=leaf*0.011",
+      "end": "=leaf*0.004",
+      "location": ["=sin(lean)*len*0.7", 0, "=len*cos(lean*0.6)"],
+      "rotation": ["=(rand(i + 90) - 0.5)*30", "=-50 + lean*0.95 + rand(i + 80)*20", 0],
+      "material": "Leaf Light"
+     }
+    ],
+    "location": ["=cos(i*137.5)*pot*0.12", "=sin(i*137.5)*pot*0.12", "=pot*1.55"],
+    "rotation": [0, 0, "=i*137.5 + rand(i)*20"],
+    "material": "Leaf"
+   }
+  }
+ ]
+}

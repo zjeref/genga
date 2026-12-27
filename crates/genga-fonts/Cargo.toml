@@ -1,0 +1,13 @@
+[package]
+name = "genga-fonts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Finds fonts: the bundled Inter, fonts installed here, and Windows fonts when running in WSL"
+
+[dependencies]
+genga-core.workspace = true
+fontdb = "0.23"          # same version cosmic-text uses, so the database can be shared
+
+[lints]
+workspace = true

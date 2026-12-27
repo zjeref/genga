@@ -1,0 +1,85 @@
+{
+ "recipe": "Cactus",
+ "about": "A cactus in a pot, with arms and a flower",
+ "tags": ["plant", "pot", "desert", "decoration"],
+ "inputs": {
+  "height": {"value": 0.28, "min": 0.05, "max": 3, "unit": "m", "about": "without the pot"},
+  "width": {"value": 0.42, "min": 0.2, "max": 0.9, "about": "compared with the height"},
+  "ribs": {"value": 10, "min": 5, "max": 18, "unit": "count"},
+  "arms": {"value": 2, "min": 0, "max": 4, "unit": "count"},
+  "flower": {"value": true},
+  "pot": {"value": true},
+  "color": {"value": "#4f8f5a", "unit": "color"},
+  "pot_color": {"value": "#c8693f", "unit": "color"},
+  "flower_color": {"value": "#e8577e", "unit": "color"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another arrangement"}
+ },
+ "vars": {"r": "height*width/2", "pr": "r*1.5", "ph": "pr*1.5", "base": "if(pot, ph*0.88, -r*0.05)"},
+ "steps": [
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Cactus",
+    "shapes": [
+     {"name": "Body", "shape": "capsule", "from": [0, 0, "=r*0.6"], "to": [0, 0, "=height - r"], "radius": "=r", "end": "=r*0.92", "color": "=color"},
+     {
+      "name": "Groove",
+      "shape": "capsule",
+      "from": ["=r*1.13", 0, 0],
+      "to": ["=r*1.07", 0, "=height - r*1.05"],
+      "radius": "=r*2/ribs",
+      "end": "=r*1.7/ribs",
+      "count": "=ribs",
+      "turn": "=360/ribs",
+      "op": "cut",
+      "blend": "=r*0.14",
+      "color": "=mix(color, '#123a22', 0.45)"
+     },
+     {
+      "$repeat": {"i": "=arms"},
+      "$let": {"a": "=i*360/max(arms, 1) + rand(i + 3)*50", "z": "=height*(0.32 + 0.16*rand(i))", "o": "=r*1.75"},
+      "name": "Arm {i + 1}",
+      "shape": "tube",
+      "points": [
+       ["=cos(a)*r*0.5", "=sin(a)*r*0.5", "=z", "=r*0.36"],
+       ["=cos(a)*o*0.94", "=sin(a)*o*0.94", "=z + r*0.08", "=r*0.36"],
+       ["=cos(a)*o*1.08", "=sin(a)*o*1.08", "=z + r*0.55", "=r*0.38"],
+       ["=cos(a)*o*1.08", "=sin(a)*o*1.08", "=z + height*0.27", "=r*0.33"]
+      ],
+      "blend": "=r*0.12",
+      "color": "=mix(color, '#b8d987', 0.18)"
+     },
+     {
+      "name": "Flower",
+      "shape": "sphere",
+      "size": ["=r*0.62", "=r*0.26", "=r*0.12"],
+      "location": ["=r*0.3", 0, "=height + r*0.05"],
+      "rotation": [0, -35, 0],
+      "count": 7,
+      "turn": 51.43,
+      "color": "=flower_color",
+      "$if": "=flower"
+     },
+     {"name": "Flower Middle", "shape": "sphere", "radius": "=r*0.14", "location": [0, 0, "=height + r*0.02"], "color": "#f6cf4b", "$if": "=flower"}
+    ],
+    "location": [0, 0, "=base"],
+    "roughness": 0.6
+   }
+  },
+  {
+   "$if": "=pot",
+   "op": "clay.add",
+   "params": {
+    "name": "Pot",
+    "shapes": [
+     {"name": "Pot", "shape": "cylinder", "radius": "=pr*0.74", "top": "=pr", "height": "=ph", "round": "=pr*0.04", "location": [0, 0, "=ph/2"], "color": "=pot_color"},
+     {"name": "Rim", "shape": "cylinder", "radius": "=pr*1.12", "height": "=ph*0.24", "round": "=pr*0.05", "location": [0, 0, "=ph*0.88"], "color": "=pot_color"},
+     {"name": "Inside", "shape": "cylinder", "radius": "=pr*0.94", "height": "=ph*0.3", "location": [0, 0, "=ph*1.02"], "op": "cut", "blend": "=pr*0.03"},
+     {"name": "Soil", "shape": "sphere", "size": ["=pr*1.96", "=pr*1.96", "=ph*0.16"], "location": [0, 0, "=ph*0.86"], "color": "#5b4030"}
+    ],
+    "location": [0, 0, 0],
+    "roughness": 0.8
+   }
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+import sys, tarfile, os
+from compression import zstd
+src, out = sys.argv[1], sys.argv[2]
+f = open(src,'rb')
+for _ in range(1018): f.readline()
+want = ('libnvoptix.so','libnvidia-rtcore.so','libnvidia-gpucomp.so','libnvidia-ptxjitcompiler.so','nvoptix.bin','LICENSE')
+with zstd.ZstdFile(f) as z, tarfile.open(fileobj=z, mode='r|') as t:
+    for m in t:
+        b = os.path.basename(m.name)
+        if m.isfile() and not m.name.lstrip('./').startswith('32/') and b.startswith(want):
+            data = t.extractfile(m).read()
+            with open(os.path.join(out, b),'wb') as o: o.write(data)
+            print(m.name, len(data))

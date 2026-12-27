@@ -1,0 +1,22 @@
+[package]
+name = "genga-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Turns an EvalScene into pictures: OptiX, CUDA and CPU devices, shader compiler, denoising, post effects"
+
+[dependencies]
+genga-core.workspace = true
+genga-kernel.workspace = true
+bytemuck.workspace = true
+rayon.workspace = true
+image = { workspace = true, features = ["tiff"] }
+libloading.workspace = true
+log.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

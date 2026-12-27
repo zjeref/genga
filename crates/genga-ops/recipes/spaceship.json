@@ -1,0 +1,162 @@
+{
+ "recipe": "Spaceship",
+ "about": "A small fighter or freighter: hull, cockpit, wings and glowing engines",
+ "tags": ["vehicle", "space", "rocket", "sci-fi", "scifi", "game"],
+ "inputs": {
+  "length": {"value": 7, "min": 3, "max": 20, "unit": "m"},
+  "width": {"value": 0.24, "min": 0.12, "max": 0.5, "about": "of the hull compared with the length"},
+  "wing_span": {"value": 6, "min": 1.5, "max": 18, "unit": "m"},
+  "wing_sweep": {"value": 1.6, "min": -1, "max": 6, "unit": "m", "about": "how far the tips lie back"},
+  "wings": {"value": "pair", "options": ["pair", "x-shaped", "none"]},
+  "engines": {"value": 2, "min": 1, "max": 5, "unit": "count"},
+  "guns": {"value": true},
+  "fins": {"value": true},
+  "hull": {"value": "#d9dde3", "unit": "color"},
+  "accent": {"value": "#e2532f", "unit": "color"},
+  "glow": {"value": "#4fc8ff", "unit": "color"}
+ },
+ "vars": {"r": "length*width/2", "er": "min(r*0.6, r*1.22/engines)"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Engine Glow", "color": "=glow", "emission": "=glow", "emission_strength": 9}},
+  {"op": "material.add", "params": {"name": "Cockpit Glass", "preset": "glossy_plastic", "color": "#152236"}},
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Hull",
+    "shapes": [
+     {
+      "name": "Hull",
+      "shape": "tube",
+      "smooth": true,
+      "points": [
+       [0, "=-length/2", 0, "=r*0.16"],
+       [0, "=-length*0.32", 0, "=r*0.62"],
+       [0, "=-length*0.02", "=r*0.08", "=r"],
+       [0, "=length*0.3", "=r*0.04", "=r*0.9"],
+       [0, "=length*0.42", 0, "=r*0.7"]
+      ],
+      "color": "=hull"
+     },
+     {
+      "name": "Belly",
+      "shape": "box",
+      "size": ["=r*4", "=length*2", "=r*2"],
+      "location": [0, 0, "=-r*1.62"],
+      "op": "cut",
+      "blend": "=r*0.12",
+      "color": "=mix(hull, '#39404c', 0.6)"
+     },
+     {"name": "Stripe", "shape": "box", "size": ["=r*0.36", "=length*2", "=r*4"], "location": [0, 0, "=r*2"], "op": "paint", "color": "=accent"},
+     {"name": "Nose", "shape": "box", "size": ["=r*4", "=length*0.1", "=r*4"], "location": [0, "=-length*0.5", 0], "op": "paint", "color": "=accent"},
+     {
+      "name": "Seam",
+      "shape": "torus",
+      "radius": "=r*1.0",
+      "thick": "=r*0.03",
+      "rotation": [90, 0, 0],
+      "location": [0, "=length*0.08", "=r*0.07"],
+      "op": "cut",
+      "count": 3,
+      "step": [0, "=length*0.1", 0],
+      "color": "#59606c"
+     },
+     {"name": "Cockpit", "shape": "sphere", "size": ["=r*1.05", "=length*0.25", "=r*1.0"], "location": [0, "=-length*0.17", "=r*0.72"], "material": "Cockpit Glass"},
+     {
+      "name": "Canopy Frame",
+      "shape": "torus",
+      "radius": "=r*0.54",
+      "thick": "=r*0.05",
+      "rotation": [90, 0, 0],
+      "location": [0, "=-length*0.17", "=r*0.7"],
+      "count": 2,
+      "step": [0, "=length*0.055", 0],
+      "color": "=hull"
+     },
+     {
+      "name": "Fin",
+      "shape": "extrude",
+      "height": "=r*0.12",
+      "round": "=r*0.03",
+      "outline": [["=length*0.18", 0], ["=length*0.4", 0], ["=length*0.46", "=r*1.9"], ["=length*0.37", "=r*1.9"]],
+      "rotation": [90, 0, 90],
+      "location": [0, 0, "=r*0.5"],
+      "color": "=accent",
+      "blend": "=r*0.08",
+      "$if": "=fins"
+     },
+     {
+      "$repeat": {"i": "=if(wings == 'none', 0, if(wings == 'pair', 1, 2))"},
+      "name": "Wing {i + 1}",
+      "shape": "extrude",
+      "height": "=r*0.2",
+      "round": "=r*0.06",
+      "outline": [["=r*0.3", "=-length*0.02"], ["=wing_span/2", "=wing_sweep"], ["=wing_span/2", "=wing_sweep + length*0.1"], ["=r*0.3", "=length*0.34"]],
+      "rotation": [0, "=if(wings == 'pair', 6, i*2*16 - 16)", 0],
+      "mirror": "x",
+      "blend": "=r*0.12",
+      "color": "=hull"
+     },
+     {
+      "$repeat": {"i": "=if(wings == 'none', 0, if(wings == 'pair', 1, 2))"},
+      "name": "Wing Tip {i + 1}",
+      "shape": "box",
+      "size": ["=wing_span*0.12", "=length*2", "=wing_span*0.8"],
+      "location": ["=wing_span*0.44", 0, 0],
+      "op": "paint",
+      "mirror": "x",
+      "color": "=accent",
+      "$if": "=i == 0"
+     },
+     {
+      "$repeat": {"i": "=if(guns and wings != 'none', if(wings == 'pair', 1, 2), 0)"},
+      "name": "Gun {i + 1}",
+      "shape": "capsule",
+      "from": ["=wing_span/2", "=wing_sweep + length*0.1", 0],
+      "to": ["=wing_span/2", "=wing_sweep - length*0.16", 0],
+      "radius": "=r*0.1",
+      "end": "=r*0.06",
+      "rotation": [0, "=if(wings == 'pair', 6, i*2*16 - 16)", 0],
+      "mirror": "x",
+      "color": "#59606c"
+     }
+    ],
+    "location": [0, 0, "=r*1.4"],
+    "roughness": 0.35
+   }
+  },
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Engines",
+    "shapes": [
+     {
+      "$repeat": {"i": "=engines"},
+      "$let": {"ex": "=(i - (engines - 1)/2)*er*1.92", "ez": "=if(engines > 2, -abs(i - (engines - 1)/2)*er*0.3, 0)"},
+      "name": "Engine {i + 1}",
+      "shape": "revolve",
+      "round": "=er*0.04",
+      "outline": [[0, 0], ["=er*0.8", 0], ["=er", "=length*0.05"], ["=er*0.92", "=length*0.17"], ["=er*0.78", "=length*0.21"], [0, "=length*0.21"]],
+      "rotation": [-90, 0, 0],
+      "location": ["=ex", "=length*0.27", "=ez"],
+      "color": "#6a717d"
+     },
+     {
+      "$repeat": {"i": "=engines"},
+      "$let": {"ex": "=(i - (engines - 1)/2)*er*1.92", "ez": "=if(engines > 2, -abs(i - (engines - 1)/2)*er*0.3, 0)"},
+      "name": "Nozzle {i + 1}",
+      "shape": "cylinder",
+      "radius": "=er*0.58",
+      "top": "=er*0.7",
+      "height": "=length*0.1",
+      "rotation": [-90, 0, 0],
+      "location": ["=ex", "=length*0.47", "=ez"],
+      "op": "cut",
+      "material": "Engine Glow"
+     }
+    ],
+    "location": [0, 0, "=r*1.4"],
+    "roughness": 0.4
+   }
+  }
+ ]
+}

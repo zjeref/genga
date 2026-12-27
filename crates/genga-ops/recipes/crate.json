@@ -1,0 +1,127 @@
+{
+ "recipe": "Crate",
+ "about": "A game-ready wooden crate: planks, frame, battens and nails",
+ "tags": ["container", "box", "storage", "cargo", "game", "prop"],
+ "inputs": {
+  "width": {"value": 0.8, "min": 0.2, "max": 2.5, "unit": "m"},
+  "depth": {"value": 0.8, "min": 0.2, "max": 2.5, "unit": "m"},
+  "height": {"value": 0.8, "min": 0.2, "max": 2.5, "unit": "m"},
+  "planks": {"value": 4, "min": 2, "max": 8, "unit": "count"},
+  "brace": {"value": "cross", "options": ["none", "diagonal", "cross"]},
+  "color": {"value": "#8f6a42", "unit": "color"},
+  "frame_color": {"value": "#6d4a30", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another one of the family"}
+ },
+ "vars": {"e": "min(0.09, min(width, min(depth, height))*0.13)", "t": "e*0.35", "inset": "e*0.3", "ph": "(height - e*1.2)/planks"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Crate Wood", "preset": "timber", "color": "=color"}},
+  {"op": "material.add", "params": {"name": "Crate Frame", "preset": "timber", "color": "=frame_color"}},
+  {"op": "material.add", "params": {"name": "Crate Nails", "preset": "iron", "color": "#5b5c60"}},
+  {
+   "$repeat": {"f": 4, "i": "=planks"},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Plank {f}{i}",
+    "size": ["=if(f < 2, width, depth) - e", "=ph - 0.004", "=t"],
+    "location": ["=pick(f, 0, 0, -1, 1)*((width - t)/2 - inset)", "=pick(f, -1, 1, 0, 0)*((depth - t)/2 - inset)", "=e*0.6 + (i + 0.5)*ph"],
+    "rotation": [90, 0, "=if(f < 2, 0, 90)"],
+    "material": "Crate Wood"
+   }
+  },
+  {
+   "$repeat": {"i": "=planks"},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Lid Plank {i}",
+    "size": ["=width - e*0.5", "=(depth - e*0.5)/planks - 0.004", "=t"],
+    "location": [0, "=(i + 0.5)*(depth - e*0.5)/planks - (depth - e*0.5)/2", "=height - inset - t/2 + (rand(i + 40) - 0.5)*0.004"],
+    "rotation": [0, 0, 0],
+    "material": "Crate Wood"
+   }
+  },
+  {"op": "object.add", "params": {"type": "cube", "name": "Bottom", "size": ["=width - e", "=depth - e", "=t"], "location": [0, 0, "=e*0.7"], "material": "Crate Wood"}},
+  {
+   "$repeat": {"s": 2, "q": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Post {s}{q}",
+    "size": ["=height", "=e", "=e*0.55"],
+    "location": ["=(s*2 - 1)*(width - e)/2", "=(q*2 - 1)*(depth - e*0.55)/2", "=height/2"],
+    "rotation": [0, -90, -90],
+    "material": "Crate Frame"
+   }
+  },
+  {
+   "$repeat": {"s": 2, "q": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Post Side {s}{q}",
+    "size": ["=height - 0.002", "=e*0.8", "=e*0.55"],
+    "location": ["=(s*2 - 1)*(width - e*0.55 - 0.004)/2", "=(q*2 - 1)*(depth/2 - e*0.9)", "=height/2"],
+    "rotation": [0, -90, 0],
+    "material": "Crate Frame"
+   }
+  },
+  {
+   "$repeat": {"f": 4, "z": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Rail {f}{z}",
+    "size": ["=if(f < 2, width - e*2, depth - e*2.6)", "=e", "=e*0.5"],
+    "location": ["=pick(f, 0, 0, -1, 1)*(width - e*0.5 - 0.006)/2", "=pick(f, -1, 1, 0, 0)*(depth - e*0.5 - 0.006)/2", "=e/2 + z*(height - e)"],
+    "rotation": [90, 0, "=if(f < 2, 0, 90)"],
+    "material": "Crate Frame"
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Lid Batten {s}",
+    "size": ["=depth - e*1.1", "=e*0.9", "=t*0.8"],
+    "location": ["=(s*2 - 1)*width*0.27", 0, "=height - inset + t*0.3"],
+    "rotation": [0, 0, 90],
+    "material": "Crate Frame"
+   }
+  },
+  {
+   "$repeat": {"f": 4, "i": "=if(brace == 'cross', 2, 1)"},
+   "$let": {"w": "=if(f < 2, width, depth)"},
+   "$if": "=brace != 'none'",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Brace {f}{i}",
+    "size": ["=sqrt((w - e*2)^2 + (height - e*2)^2) + e*0.2", "=e*0.4 - i*0.004", "=e*0.8"],
+    "location": ["=pick(f, 0, 0, -1, 1)*(width - e*0.4 - 0.01)/2", "=pick(f, -1, 1, 0, 0)*(depth - e*0.4 - 0.01)/2", "=height/2"],
+    "rotation": [0, "=(i*2 - 1)*atan2(height - e*2, w - e*2)", "=if(f < 2, 0, 90)"],
+    "material": "Crate Frame"
+   }
+  },
+  {
+   "$repeat": {"f": 4, "s": 2, "z": 2, "n": 2},
+   "op": "object.add",
+   "params": {
+    "type": "sphere",
+    "name": "Nail {f}{s}{z}{n}",
+    "size": "=e*0.16",
+    "location": [
+     "=pick(f, (s*2 - 1)*(width/2 - e*pick(n, 0.3, 0.7)), (s*2 - 1)*(width/2 - e*pick(n, 0.3, 0.7)), -width/2, width/2)",
+     "=pick(f, -depth/2, depth/2, (s*2 - 1)*(depth/2 - e*pick(n, 0.7, 1.1)), (s*2 - 1)*(depth/2 - e*pick(n, 0.7, 1.1)))",
+     "=e*pick(n, 0.35, 0.65) + z*(height - e)"
+    ],
+    "material": "Crate Nails",
+    "params": {"segments": 8, "rings": 5}
+   }
+  },
+  {"op": "asset.part", "params": {"objects": "Nail *", "painted": true}},
+  {"op": "material.wear", "params": {"material": ["Crate Wood", "Crate Frame", "Crate Nails"], "amount": "=age"}}
+ ]
+}

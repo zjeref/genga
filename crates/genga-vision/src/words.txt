@@ -1,0 +1,9 @@
+object: house, castle, barrel, crate, shoe, sofa, chair, table, lamp, sword, hammer, axe, shield, bow and arrow, gun, rock, hamburger, cake, fruit, cup, bottle, book, key, coin, crystal, helmet, spaceship, sailing ship, tent, bed, guitar, bridge, street sign, tombstone, statue, bag, hat, computer, bench, ladder, well
+openable: treasure chest, wooden box with a lid, door, cupboard, wardrobe, refrigerator, safe, gate, suitcase, coffin, chest of drawers, trash can with a lid, mailbox
+vehicle: car, truck, bus, wooden cart, wagon, motorcycle, bicycle, tractor, steam locomotive, race car, police car, jeep, shopping trolley, wheelbarrow, skateboard
+machine: windmill, propeller, electric fan, wind turbine, water wheel, helicopter, airplane with a propeller, drone, ferris wheel, spinning gear
+plant: potted plant, tree, palm tree, bush, flower, cactus, fern, tuft of grass, vine, pine tree, bonsai, sunflower, mushroom
+human: person, man, woman, child, knight, warrior, goblin, orc, robot, anime girl, soldier, zombie, wizard, skeleton, elf, dwarf, ninja, samurai, superhero, astronaut, cat person standing on two legs in clothes, animal character with clothes standing on two legs, troll, vampire, princess, teddy bear, pirate, alien, mannequin
+beast: fox, dog, cat, horse, wolf, lion, bear, cow, pig, deer, lizard, elephant, sheep, rabbit, tiger, mouse, unicorn, goat, crocodile, turtle, giraffe, raccoon, squirrel, camel, donkey, frog, four-legged dragon, triceratops, hippo, rhinoceros
+bird: bird, chicken, owl, eagle, duck, penguin, parrot, crow, flamingo, swan, ostrich
+other: snake, fish, shark, spider, octopus, crab, worm, slime monster, beetle, bee, butterfly, dolphin, jellyfish, ghost, scorpion, ant, whale, squid, snail, dragonfly

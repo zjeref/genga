@@ -1,0 +1,70 @@
+{
+ "height": 2.2,
+ "sway": 0.3,
+ "pictures": [
+  {
+   "leaf": {
+    "sit": "pairs",
+    "shape": "ivy",
+    "length": 0.2,
+    "width": 0.95,
+    "branches": 6,
+    "tuft": 4,
+    "top": "#50763a",
+    "bottom": "#2f4f2a",
+    "vein": "#a3b678",
+    "twig": "#5e4a35",
+    "vary": 0.16
+   }
+  },
+  {
+   "leaf": {
+    "sit": "pairs",
+    "shape": "ivy",
+    "length": 0.2,
+    "width": 0.95,
+    "branches": 6,
+    "tuft": 4,
+    "top": "#5d8240",
+    "bottom": "#2f4f2a",
+    "vein": "#a3b678",
+    "twig": "#5e4a35",
+    "vary": 0.16
+   }
+  },
+  {
+   "leaf": {
+    "sit": "pairs",
+    "shape": "ivy",
+    "length": 0.2,
+    "width": 0.95,
+    "branches": 5,
+    "tuft": 4,
+    "top": "#50763a",
+    "bottom": "#2f4f2a",
+    "vein": "#a3b678",
+    "twig": "#5e4a35",
+    "vary": 0.16
+   }
+  },
+  {
+   "leaf": {
+    "sit": "pairs",
+    "shape": "ivy",
+    "length": 0.2,
+    "width": 0.95,
+    "branches": 6,
+    "tuft": 3,
+    "top": "#50763a",
+    "bottom": "#2f4f2a",
+    "vein": "#a3b678",
+    "twig": "#5e4a35",
+    "vary": 0.16
+   }
+  }
+ ],
+ "wall": [
+  44,
+  0.85
+ ]
+}

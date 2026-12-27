@@ -1,0 +1,312 @@
+{
+ "still": {
+  "size": [
+   1920,
+   1080
+  ],
+  "samples": 64,
+  "bounces": 12,
+  "world": [
+   0.35,
+   0.45,
+   0.6
+  ],
+  "world_strength": 0.35,
+  "camera": {
+   "location": [
+    0.0,
+    -8.2,
+    3.1
+   ],
+   "target": [
+    0.05,
+    0,
+    0.75
+   ],
+   "data": {
+    "lens": 52
+   }
+  },
+  "lights": [
+   {
+    "type": "AREA",
+    "location": [
+     -3.2,
+     -2.6,
+     4.6
+    ],
+    "target": [
+     0,
+     0,
+     0.6
+    ],
+    "data": {
+     "energy": 420,
+     "shape": "RECTANGLE",
+     "size": 2.2,
+     "size_y": 1.2,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ]
+    }
+   },
+   {
+    "type": "AREA",
+    "location": [
+     4.5,
+     1.5,
+     3.2
+    ],
+    "target": [
+     0,
+     0,
+     0.8
+    ],
+    "data": {
+     "energy": 140,
+     "shape": "DISK",
+     "size": 1.4,
+     "color": [
+      0.7,
+      0.82,
+      1
+     ]
+    }
+   }
+  ],
+  "objects": [
+   {
+    "type": "plane",
+    "scale": [
+     9,
+     9,
+     1
+    ],
+    "material": {
+     "node": "ShaderNodeBsdfPrincipled",
+     "inputs": {
+      "Roughness": 0.35
+     },
+     "textures": {
+      "Base Color": {
+       "node": "ShaderNodeTexChecker",
+       "inputs": {
+        "Color1": [
+         0.62,
+         0.55,
+         0.45,
+         1
+        ],
+        "Color2": [
+         0.23,
+         0.19,
+         0.16,
+         1
+        ],
+        "Scale": 24.0
+       }
+      }
+     }
+    }
+   },
+   {
+    "type": "sphere",
+    "location": [
+     -0.35,
+     -0.9,
+     0.8
+    ],
+    "scale": [
+     0.8,
+     0.8,
+     0.8
+    ],
+    "material": {
+     "node": "ShaderNodeBsdfPrincipled",
+     "inputs": {
+      "Transmission Weight": 1.0,
+      "Roughness": 0.0,
+      "IOR": 1.45,
+      "Base Color": [
+       1,
+       1,
+       1,
+       1
+      ]
+     }
+    }
+   },
+   {
+    "type": "sphere",
+    "location": [
+     1.55,
+     -0.6,
+     0.7
+    ],
+    "scale": [
+     0.7,
+     0.7,
+     0.7
+    ],
+    "material": {
+     "node": "ShaderNodeBsdfPrincipled",
+     "inputs": {
+      "Metallic": 1.0,
+      "Roughness": 0.18,
+      "Base Color": [
+       1,
+       0.72,
+       0.32,
+       1
+      ]
+     }
+    }
+   },
+   {
+    "type": "sphere",
+    "location": [
+     -2.2,
+     -0.2,
+     0.9
+    ],
+    "scale": [
+     0.9,
+     0.9,
+     0.9
+    ],
+    "material": {
+     "node": "ShaderNodeBsdfPrincipled",
+     "inputs": {
+      "Subsurface Weight": 1.0,
+      "Subsurface Scale": 0.15,
+      "Base Color": [
+       0.85,
+       0.5,
+       0.4,
+       1
+      ],
+      "Roughness": 0.4
+     }
+    }
+   },
+   {
+    "type": "torus",
+    "location": [
+     0.55,
+     1.25,
+     0.36
+    ],
+    "scale": [
+     1.05,
+     1.05,
+     1.05
+    ],
+    "material": {
+     "node": "ShaderNodeBsdfPrincipled",
+     "inputs": {
+      "Base Color": [
+       0.05,
+       0.25,
+       0.6,
+       1
+      ],
+      "Coat Weight": 1.0,
+      "Roughness": 0.5
+     }
+    }
+   },
+   {
+    "type": "cube",
+    "location": [
+     2.95,
+     1.3,
+     0.8
+    ],
+    "scale": [
+     0.75,
+     0.75,
+     0.8
+    ],
+    "rotation": [
+     0,
+     0,
+     28
+    ],
+    "material": {
+     "node": "ShaderNodeBsdfPrincipled",
+     "inputs": {
+      "Roughness": 0.7
+     },
+     "textures": {
+      "Base Color": {
+       "node": "ShaderNodeTexNoise",
+       "inputs": {
+        "Scale": 5.0,
+        "Detail": 4.0
+       }
+      }
+     }
+    }
+   },
+   {
+    "type": "cylinder",
+    "location": [
+     -1.3,
+     1.7,
+     1.1
+    ],
+    "scale": [
+     0.55,
+     0.55,
+     1.1
+    ],
+    "material": {
+     "node": "ShaderNodeBsdfPrincipled",
+     "inputs": {
+      "Metallic": 1.0,
+      "Roughness": 0.4,
+      "Base Color": [
+       0.8,
+       0.82,
+       0.85,
+       1
+      ]
+     }
+    }
+   },
+   {
+    "type": "sphere",
+    "location": [
+     0.75,
+     -1.95,
+     0.32
+    ],
+    "scale": [
+     0.32,
+     0.32,
+     0.32
+    ],
+    "material": {
+     "node": "ShaderNodeBsdfPrincipled",
+     "inputs": {
+      "Base Color": [
+       0.02,
+       0.02,
+       0.02,
+       1
+      ],
+      "Emission Color": [
+       1,
+       0.35,
+       0.1,
+       1
+      ],
+      "Emission Strength": 5.0
+     }
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,60 @@
+{
+ "height": 0.9,
+ "pictures": [
+  {
+   "blades": {
+    "count": 16,
+    "width": 0.013,
+    "low": "#8f8743",
+    "high": "#d9b95e",
+    "dry": 0.7,
+    "ears": 9,
+    "lean": 0.1
+   }
+  },
+  {
+   "blades": {
+    "count": 16,
+    "width": 0.013,
+    "low": "#8f8743",
+    "high": "#d9b95e",
+    "dry": 0.7,
+    "ears": 7,
+    "lean": 0.1
+   }
+  },
+  {
+   "blades": {
+    "count": 16,
+    "width": 0.013,
+    "low": "#8f8743",
+    "high": "#d9b95e",
+    "dry": 0.7,
+    "ears": 11,
+    "lean": 0.1
+   }
+  }
+ ],
+ "strips": [
+  {
+   "cells": [
+    0,
+    2
+   ],
+   "count": 7,
+   "around": 0.2,
+   "rise": [
+    89,
+    78
+   ],
+   "droop": 9,
+   "length": [
+    0.85,
+    1.08
+   ],
+   "half": 0.27,
+   "pieces": 3,
+   "middle": 0.5
+  }
+ ]
+}

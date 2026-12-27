@@ -1,0 +1,112 @@
+{
+ "recipe": "Market Stall",
+ "about": "A game-ready market stall: counter, shelf and a striped awning",
+ "tags": ["shop", "village", "market", "medieval", "game", "prop"],
+ "inputs": {
+  "width": {"value": 2.2, "min": 1.2, "max": 4, "unit": "m"},
+  "depth": {"value": 1.3, "min": 0.8, "max": 2.4, "unit": "m"},
+  "height": {"value": 2.35, "min": 1.9, "max": 3.2, "unit": "m", "about": "at the back"},
+  "drop": {"value": 0.4, "min": 0.1, "max": 0.9, "unit": "m", "about": "of the awning to the front"},
+  "table": {"value": 0.92, "min": 0.6, "max": 1.1, "unit": "m"},
+  "cloth": {"value": "#d9cdb0", "unit": "color"},
+  "stripe": {"value": "#9c3328", "unit": "color"},
+  "wood": {"value": "#7d5636", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another one of the family"}
+ },
+ "vars": {"n": "max(4, round(width/0.19))", "stripes": "max(5, round(width/0.3/2)*2 + 1)", "over": "0.38"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Stall Wood", "preset": "timber", "color": "=wood"}},
+  {"op": "material.add", "params": {"name": "Stall Post Wood", "preset": "timber", "color": "=mix(wood, '#3a2618', 0.35)"}},
+  {"op": "material.add", "params": {"name": "Stall Cloth", "preset": "fabric", "color": "=cloth"}},
+  {"op": "material.add", "params": {"name": "Stall Stripe", "preset": "fabric", "color": "=stripe"}},
+  {"op": "material.add", "params": {"name": "Stall Rope", "preset": "fabric", "color": "#a08a5c"}},
+  {
+   "$repeat": {"s": 2, "q": 2},
+   "$let": {"h": "=if(q, height, height - drop) - 0.07"},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Post {s}{q}",
+    "size": ["=h", 0.075, 0.075],
+    "location": ["=(s*2 - 1)*(width/2 - 0.06)", "=(q*2 - 1)*(depth/2 - 0.06)", "=h/2"],
+    "rotation": [0, -90, 0],
+    "material": "Stall Post Wood"
+   }
+  },
+  {
+   "$repeat": {"i": 4},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Top {i}",
+    "size": ["=width + 0.1", "=(depth*0.62)/4 - 0.004", 0.035],
+    "location": [0, "=-depth/2 + (i + 0.5)*(depth*0.62)/4 - 0.05", "=table + (rand(i) - 0.5)*0.004"],
+    "rotation": [0, 0, 0],
+    "material": "Stall Wood"
+   }
+  },
+  {
+   "$repeat": {"i": "=n"},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Front {i}",
+    "size": ["=table - 0.09 + (rand(i + 3) - 0.5)*0.03", "=(width - 0.05)/n - 0.005", 0.022],
+    "location": ["=((i + 0.5)/n - 0.5)*(width - 0.05)", "=-depth/2 + 0.01", "=table/2 + 0.02"],
+    "rotation": [0, -90, -90],
+    "material": "Stall Wood"
+   }
+  },
+  {
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Shelf", "size": ["=width - 0.1", "=depth*0.5", 0.03], "location": [0, "=-depth*0.2", "=table*0.42"], "rotation": [0, 0, 0], "material": "Stall Wood"}
+  },
+  {
+   "$repeat": {"s": 2, "z": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Side Rail {s}{z}",
+    "size": ["=depth - 0.1", 0.06, 0.04],
+    "location": ["=(s*2 - 1)*(width/2 - 0.06)", 0, "=pick(z, table - 0.05, height - drop - 0.05)"],
+    "rotation": [90, 0, 90],
+    "material": "Stall Post Wood"
+   }
+  },
+  {
+   "$repeat": {"q": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Beam {q}",
+    "size": ["=width + 0.06", 0.07, 0.05],
+    "location": [0, "=(q*2 - 1)*(depth/2 - 0.06)", "=if(q, height, height - drop) - 0.095"],
+    "rotation": [90, 0, 0],
+    "material": "Stall Post Wood"
+   }
+  },
+  {
+   "$repeat": {"i": "=stripes"},
+   "$let": {"za": "=height - drop*(1 + over/depth)"},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Stripe {i}",
+    "sections": [
+     {
+      "$repeat": {"j": 6},
+      "$let": {"v": "=j/4", "y": "=lerp(depth/2 + 0.02, -depth/2 - over, min(1, v))"},
+      "at": [0, "=if(j == 5, -depth/2 - over - 0.012, y)", "=if(j == 5, za - 0.2 - (i % 2)*0.012, lerp(height, za, v) + 0.012 - sin(v*180)*0.055)"],
+      "size": ["=(width + 0.16)/stripes", 0.012]
+     }
+    ],
+    "location": ["=((i + 0.5)/stripes - 0.5)*(width + 0.16)", 0, 0],
+    "material": "=if(i % 2, 'Stall Stripe', 'Stall Cloth')",
+    "outline": "square",
+    "hard": 70
+   }
+  },
+  {"op": "material.wear", "params": {"material": ["Stall Wood", "Stall Post Wood"], "amount": "=age"}},
+  {"op": "material.wear", "params": {"material": ["Stall Cloth", "Stall Stripe"], "amount": "=age", "like": "cloth"}}
+ ]
+}

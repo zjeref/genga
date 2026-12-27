@@ -1,0 +1,360 @@
+{
+ "recipe": "Rocks",
+ "about": "Game rocks: boulder, slab, pebbles, cliff piece, stalagmite, crystal",
+ "tags": ["stone", "nature", "boulder", "cliff", "cave", "crystal", "outdoor", "game", "prop"],
+ "inputs": {
+  "kind": {"value": "boulder", "options": ["boulder", "slab", "pebbles", "cliff", "stalagmite", "crystal"]},
+  "size": {"value": 1.2, "min": 0.1, "max": 12, "unit": "m", "about": "its widest side; the height of a stalagmite and a crystal"},
+  "moss": {"value": 0.3, "min": 0, "max": 1, "about": "moss on top and in the cracks"},
+  "snow": {"value": 0, "min": 0, "max": 1, "about": "snow on what looks up"},
+  "color": {"value": "#8a8478", "unit": "color"},
+  "tint": {"value": "#c9b596", "unit": "color", "about": "a second tone in patches"},
+  "glow": {"value": "#7fd6e8", "unit": "color", "about": "of a crystal"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another one of the family"}
+ },
+ "vars": {
+  "tall": "0.62 + 0.3*rand(77)",
+  "soft": "0.006 + 0.016*rand(78)",
+  "fit": "if(kind == 'boulder', 1.14, if(kind == 'pebbles', 1.1, if(kind == 'stalagmite', 0.96, 1)))",
+  "sink": "if(kind == 'cliff', 0.08, if(kind == 'pebbles', 0.04, 0.12))"
+ },
+ "steps": [
+  {"op": "material.add", "params": {"name": "Rock", "color": "=color", "roughness": 0.9}},
+  {
+   "op": "node.tree",
+   "params": {
+    "owner": "Rock",
+    "nodes": {
+     "Coord": {"type": "ShaderNodeTexCoord"},
+     "Warp": {"type": "ShaderNodeTexNoise", "inputs": {"Scale": "=1.6/size", "Detail": 4, "Roughness": 0.6}},
+     "Bend": {"type": "ShaderNodeVectorMath", "props": {"operation": "SCALE"}, "inputs": {"Scale": "=0.35*size"}},
+     "Place": {"type": "ShaderNodeVectorMath", "props": {"operation": "ADD"}},
+     "Flat": {"type": "ShaderNodeMapping", "inputs": {"Scale": [0.35, 0.35, 5.5]}},
+     "Layers": {"type": "ShaderNodeTexNoise", "inputs": {"Scale": "=1.5/size", "Detail": 5, "Roughness": 0.62}},
+     "Cracks": {"type": "ShaderNodeTexVoronoi", "props": {"feature": "DISTANCE_TO_EDGE"}, "inputs": {"Scale": "=2.1/size"}},
+     "Crack": {"type": "ShaderNodeMapRange", "inputs": {"From Min": 0.0, "From Max": 0.022, "To Min": 0.0, "To Max": 1.0}},
+     "Where": {"type": "ShaderNodeTexNoise", "inputs": {"Scale": "=2.6/size", "Detail": 2}},
+     "Ends": {"type": "ShaderNodeMapRange", "inputs": {"From Min": 0.44, "From Max": 0.56, "To Min": 0.0, "To Max": 1.0}},
+     "Broken": {"type": "ShaderNodeMath", "props": {"operation": "MAXIMUM"}},
+     "Specks": {"type": "ShaderNodeTexNoise", "inputs": {"Scale": "=46/size^0.6", "Detail": 3, "Roughness": 0.75}},
+     "Speck": {"type": "ShaderNodeMapRange", "inputs": {"From Min": 0.36, "From Max": 0.64, "To Min": 0.72, "To Max": 1.2}},
+     "Speckled": {"type": "ShaderNodeMix", "props": {"data_type": "RGBA", "blend_type": "MULTIPLY"}, "inputs": {"Factor": 0.75}},
+     "Grain": {"type": "ShaderNodeTexNoise", "inputs": {"Scale": "=9/size^0.7", "Detail": 9, "Roughness": 0.7}},
+     "Patches": {"type": "ShaderNodeTexNoise", "inputs": {"Scale": "=1.1/size", "Detail": 3, "Roughness": 0.55}},
+     "Tone": {
+      "type": "ShaderNodeValToRGB",
+      "props": {
+       "color_ramp": {
+        "interpolation": "LINEAR",
+        "elements": [{"position": 0.3, "color": "=mix(color, '#2a2622', 0.42)"}, {"position": 0.5, "color": "=color"}, {"position": 0.72, "color": "=mix(color, '#efe8dc', 0.35)"}]
+       }
+      }
+     },
+     "Second": {"type": "ShaderNodeValToRGB", "props": {"color_ramp": {"interpolation": "LINEAR", "elements": [{"position": 0.42, "color": "#ffffff"}, {"position": 0.64, "color": "=tint"}]}}},
+     "Mix": {"type": "ShaderNodeMix", "props": {"data_type": "RGBA", "blend_type": "MULTIPLY"}, "inputs": {"Factor": 0.8}},
+     "Dark": {"type": "ShaderNodeMapRange", "inputs": {"From Min": 0.0, "From Max": 1.0, "To Min": 0.42, "To Max": 1.0}},
+     "Lines": {"type": "ShaderNodeMix", "props": {"data_type": "RGBA", "blend_type": "MULTIPLY"}, "inputs": {"Factor": 1.0}},
+     "Both": {"type": "ShaderNodeMath", "props": {"operation": "MULTIPLY_ADD"}, "inputs": {"Value_001": 0.55}},
+     "Height": {"type": "ShaderNodeMath", "props": {"operation": "MULTIPLY_ADD"}, "inputs": {"Value_001": 0.3}},
+     "Bump": {"type": "ShaderNodeBump", "inputs": {"Strength": 1.0, "Distance": "=0.04*size^0.6"}},
+     "Shader": {"type": "ShaderNodeBsdfPrincipled", "inputs": {"Roughness": 0.88}},
+     "Output": {"type": "ShaderNodeOutputMaterial"}
+    },
+    "links": [
+     ["Coord", "Object", "Warp", "Vector"],
+     ["Warp", "Color", "Bend", "Vector"],
+     ["Coord", "Object", "Place", "Vector"],
+     ["Bend", "Vector", "Place", "Vector_001"],
+     ["Place", "Vector", "Flat", "Vector"],
+     ["Flat", "Vector", "Layers", "Vector"],
+     ["Place", "Vector", "Cracks", "Vector"],
+     ["Cracks", "Distance", "Crack", "Value"],
+     ["Coord", "Object", "Grain", "Vector"],
+     ["Coord", "Object", "Patches", "Vector"],
+     ["Layers", "Fac", "Both", "Value"],
+     ["Grain", "Fac", "Both", "Value_002"],
+     ["Layers", "Fac", "Tone", "Fac"],
+     ["Patches", "Fac", "Second", "Fac"],
+     ["Tone", "Color", "Mix", "A"],
+     ["Second", "Color", "Mix", "B"],
+     ["Coord", "Object", "Where", "Vector"],
+     ["Where", "Fac", "Ends", "Value"],
+     ["Crack", "Result", "Broken", "Value"],
+     ["Ends", "Result", "Broken", "Value_001"],
+     ["Broken", "Value", "Dark", "Value"],
+     ["Coord", "Object", "Specks", "Vector"],
+     ["Specks", "Fac", "Speck", "Value"],
+     ["Mix", "Result", "Speckled", "A"],
+     ["Speck", "Result", "Speckled", "B"],
+     ["Speckled", "Result", "Lines", "A"],
+     ["Dark", "Result", "Lines", "B"],
+     ["Lines", "Result", "Shader", "Base Color"],
+     ["Broken", "Value", "Height", "Value"],
+     ["Both", "Value", "Height", "Value_002"],
+     ["Height", "Value", "Bump", "Height"],
+     ["Bump", "Normal", "Shader", "Normal"],
+     ["Shader", "BSDF", "Output", "Surface"]
+    ]
+   }
+  },
+  {"$if": "=kind == 'crystal'", "op": "material.add", "params": {"name": "Crystal", "color": "=glow", "roughness": 0.16}},
+  {
+   "$if": "=kind == 'crystal'",
+   "op": "node.tree",
+   "params": {
+    "owner": "Crystal",
+    "nodes": {
+     "Coord": {"type": "ShaderNodeTexCoord"},
+     "Split": {"type": "ShaderNodeSeparateXYZ"},
+     "Tall": {"type": "ShaderNodeMapRange", "inputs": {"From Min": 0.0, "From Max": "=0.95*size", "To Min": 0.0, "To Max": 0.7}},
+     "Long": {"type": "ShaderNodeMapping", "inputs": {"Scale": [1, 1, 0.12]}},
+     "Streaks": {"type": "ShaderNodeTexNoise", "inputs": {"Scale": "=11/size", "Detail": 5, "Roughness": 0.6}},
+     "Sum": {"type": "ShaderNodeMath", "props": {"operation": "MULTIPLY_ADD"}, "inputs": {"Value_001": 0.55}},
+     "Tone": {
+      "type": "ShaderNodeValToRGB",
+      "props": {
+       "color_ramp": {
+        "interpolation": "LINEAR",
+        "elements": [{"position": 0.3, "color": "=mix(glow, '#0b1030', 0.72)"}, {"position": 0.65, "color": "=mix(glow, '#103a70', 0.4)"}, {"position": 1.0, "color": "=mix(glow, '#ffffff', 0.12)"}]
+       }
+      }
+     },
+     "Shader": {"type": "ShaderNodeBsdfPrincipled", "inputs": {"Roughness": 0.16, "Emission Strength": 0.12}},
+     "Output": {"type": "ShaderNodeOutputMaterial"}
+    },
+    "links": [
+     ["Coord", "Object", "Split", "Vector"],
+     ["Split", "Z", "Tall", "Value"],
+     ["Coord", "Object", "Long", "Vector"],
+     ["Long", "Vector", "Streaks", "Vector"],
+     ["Streaks", "Fac", "Sum", "Value"],
+     ["Tall", "Result", "Sum", "Value_002"],
+     ["Sum", "Value", "Tone", "Fac"],
+     ["Tone", "Color", "Shader", "Base Color"],
+     ["Tone", "Color", "Shader", "Emission Color"],
+     ["Shader", "BSDF", "Output", "Surface"]
+    ]
+   }
+  },
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Rock",
+    "shapes": [
+     {"$if": "=kind == 'boulder'", "name": "Lump", "shape": "sphere", "size": [1.06, "=0.78 + 0.3*rand(1)", "=tall"]},
+     {
+      "$if": "=kind == 'boulder'",
+      "name": "Shoulder",
+      "shape": "sphere",
+      "size": ["=0.55 + 0.25*rand(2)", 0.62, "=tall*0.72"],
+      "location": ["=0.42*(rand(3) - 0.35)", "=0.4*(rand(4) - 0.5)", "=-tall*0.14"],
+      "blend": 0.1
+     },
+     {
+      "$repeat": {"i": 17},
+      "$let": {"a": "=i*137.5 + rand(i + 10)*55", "t": "=-15 + 100*((i + 0.5)/17)^0.75", "d": "=0.27 + 0.15*rand(i + 50)"},
+      "$if": "=kind == 'boulder'",
+      "name": "Plane {i + 1}",
+      "shape": "box",
+      "size": [4, 4, 1],
+      "op": "cut",
+      "blend": "=soft",
+      "location": ["=cos(a)*cos(t)*(d + 0.5)", "=sin(a)*cos(t)*(d + 0.5)", "=sin(t)*(d*(tall) + 0.5)"],
+      "rotation": [0, "=90 - t", "=a"]
+     },
+     {
+      "$repeat": {"i": 26},
+      "$let": {"a": "=i*137.5 + 70 + rand(i + 90)*90", "t": "=-10 + 95*((i + 0.5)/26)^0.8", "d": "=0.40 + 0.055*rand(i + 130)"},
+      "$if": "=kind == 'boulder'",
+      "name": "Corner {i + 1}",
+      "shape": "box",
+      "size": [4, 4, 1],
+      "op": "cut",
+      "blend": "=soft*0.6",
+      "location": ["=cos(a)*cos(t)*(d + 0.5)", "=sin(a)*cos(t)*(d + 0.5)", "=sin(t)*(d*(tall) + 0.5)"],
+      "rotation": [0, "=90 - t", "=a"]
+     },
+     {
+      "$repeat": {"i": 5},
+      "$let": {"a": "=i*137.5 + 60*rand(i + 210)", "z": "=tall*(0.12 + 0.3*rand(i + 220))"},
+      "$if": "=kind == 'boulder'",
+      "name": "Notch {i + 1}",
+      "shape": "box",
+      "op": "cut",
+      "size": [0.4, 0.5, 0.3],
+      "blend": "=soft*0.5",
+      "location": ["=cos(a)*(0.47 + 0.07*rand(i + 230))", "=sin(a)*(0.42 + 0.07*rand(i + 240))", "=z + 0.13"],
+      "rotation": ["=24*(rand(i + 250) - 0.5)", "=8 + 16*rand(i + 260)", "=a + 50*(rand(i + 270) - 0.5)"]
+     },
+     {
+      "$repeat": {"i": 4},
+      "$let": {"w": "=1.12 - 0.16*i - 0.12*rand(i + 5)"},
+      "$if": "=kind == 'slab'",
+      "name": "Layer {i + 1}",
+      "shape": "box",
+      "size": ["=w", "=w*(0.66 + 0.16*rand(i + 9))", "=0.12 + 0.05*rand(i + 20)"],
+      "round": 0.012,
+      "location": ["=0.16*(rand(i + 30) - 0.5)", "=0.14*(rand(i + 40) - 0.5)", "=-0.1 + i*0.092"],
+      "rotation": ["=7*(rand(i + 60) - 0.5)", "=6*(rand(i + 70) - 0.5)", "=50*(rand(i + 80) - 0.5)"],
+      "blend": 0.006
+     },
+     {
+      "$repeat": {"i": 11},
+      "$let": {"a": "=i*137.5 + rand(i + 10)*60", "t": "=4 + 34*rand(i + 25)", "d": "=0.36 + 0.13*rand(i + 50)"},
+      "$if": "=kind == 'slab'",
+      "name": "Break {i + 1}",
+      "shape": "box",
+      "size": [4, 4, 1],
+      "op": "cut",
+      "blend": "=soft",
+      "location": ["=cos(a)*cos(t)*(d + 0.5)", "=sin(a)*cos(t)*(d + 0.5)", "=sin(t)*(d*(0.5) + 0.5)"],
+      "rotation": [0, "=90 - t", "=a"]
+     },
+     {
+      "$repeat": {"i": 22},
+      "$let": {"a": "=i*137.5 + 40 + rand(i + 90)*80", "t": "=20 + 50*rand(i + 26)", "d": "=0.42 + 0.12*rand(i + 150)"},
+      "$if": "=kind == 'slab'",
+      "name": "Chip {i + 1}",
+      "shape": "box",
+      "size": [4, 4, 1],
+      "op": "cut",
+      "blend": "=soft*0.5",
+      "location": ["=cos(a)*cos(t)*(d + 0.5)", "=sin(a)*cos(t)*(d + 0.5)", "=sin(t)*(d*(0.6) + 0.5)"],
+      "rotation": [0, "=90 - t", "=a"]
+     },
+     {
+      "$repeat": {"i": 11},
+      "$let": {"a": "=i*137.5 + rand(i)*40", "r": "=0.44*sqrt((i + 0.2)/11)", "s": "=0.27 - 0.016*i + 0.09*rand(i + 7)"},
+      "$if": "=kind == 'pebbles'",
+      "name": "Pebble {i + 1}",
+      "shape": "sphere",
+      "size": ["=s*1.2", "=s*(0.78 + 0.3*rand(i + 21))", "=s*(0.55 + 0.25*rand(i + 33))"],
+      "location": ["=cos(a)*r", "=sin(a)*r", "=s*0.13"],
+      "rotation": ["=30*(rand(i + 44) - 0.5)", "=30*(rand(i + 45) - 0.5)", "=rand(i + 46)*360"],
+      "blend": 0.004
+     },
+     {"$if": "=kind == 'cliff'", "name": "Wall", "shape": "box", "size": [1.14, 0.26, 0.96], "location": [0, 0.1, 0.36], "round": 0.01},
+     {
+      "$repeat": {"i": 24},
+      "$let": {"c": "=i % 6", "l": "=floor(i/6)", "x": "=-0.5 + (c + 0.5)/6 + 0.05*(rand(i + 11) - 0.5)", "d": "=0.26 + 0.2*rand(i + 21) - 0.045*l"},
+      "$if": "=kind == 'cliff'",
+      "name": "Block {i + 1}",
+      "shape": "box",
+      "size": ["=0.2 + 0.09*rand(i + 31)", "=d", "=0.25 + 0.09*rand(i + 41)"],
+      "round": 0.016,
+      "location": ["=x", "=-0.02 - d*0.25", "=0.02 + l*0.225 + 0.13*rand(c + 51)"],
+      "rotation": ["=-5 + 12*(rand(i + 61) - 0.5)", "=13*(rand(i + 71) - 0.5)", "=26*(rand(i + 81) - 0.5)"],
+      "blend": 0.008
+     },
+     {
+      "$repeat": {"i": 14},
+      "$let": {"x": "=-0.5 + (i + 0.5)/14"},
+      "$if": "=kind == 'cliff'",
+      "name": "Broken {i + 1}",
+      "shape": "box",
+      "op": "cut",
+      "size": [0.3, 0.3, 0.3],
+      "blend": "=soft*0.5",
+      "location": ["=x", "=-0.41 + 0.09*rand(i + 161)", "=0.1 + 0.95*rand(i + 171)"],
+      "rotation": ["=-20 - 45*rand(i + 151)", "=60*(rand(i + 191) - 0.5)", "=70*(rand(i + 181) - 0.5)"]
+     },
+     {"$if": "=kind == 'cliff'", "name": "Back", "shape": "box", "op": "cut", "size": [3, 1, 3], "location": [0, 0.7, 0]},
+     {"$if": "=kind == 'cliff'", "name": "Left", "shape": "box", "op": "cut", "size": [1, 3, 3], "location": [-1.03, 0, 0]},
+     {"$if": "=kind == 'cliff'", "name": "Right", "shape": "box", "op": "cut", "size": [1, 3, 3], "location": [1.03, 0, 0]},
+     {"$if": "=kind == 'stalagmite'", "name": "Body", "shape": "cone", "radius": 0.17, "height": 1.08, "round": 0.012, "location": [0, 0, 0.44]},
+     {
+      "$repeat": {"i": 9},
+      "$let": {"z": "=0.05 + 0.092*i + 0.03*rand(i + 2)", "r": "=0.36*(1 - (i + 1)/11.5)*(0.85 + 0.3*rand(i + 3))"},
+      "$if": "=kind == 'stalagmite'",
+      "name": "Drop {i + 1}",
+      "shape": "sphere",
+      "size": ["=r", "=r*(0.85 + 0.25*rand(i + 13))", "=0.12 + 0.1*rand(i + 23)"],
+      "location": ["=0.05*(rand(i + 12) - 0.5)", "=0.05*(rand(i + 22) - 0.5)", "=z"],
+      "blend": 0.035
+     },
+     {
+      "$repeat": {"i": 11},
+      "$let": {"a": "=i*137.5 + 40*rand(i + 105)", "z": "=0.12 + 0.06*i"},
+      "$if": "=kind == 'stalagmite'",
+      "name": "Groove {i + 1}",
+      "shape": "capsule",
+      "op": "cut",
+      "radius": "=0.012 + 0.012*rand(i + 107)",
+      "height": "=0.16 + 0.12*rand(i + 109)",
+      "blend": 0.02,
+      "location": ["=cos(a)*(0.185 - 0.165*z)", "=sin(a)*(0.185 - 0.165*z)", "=z"],
+      "rotation": [0, -9, "=a"]
+     },
+     {
+      "$repeat": {"i": 4},
+      "$let": {"a": "=i*97 + 60*rand(i + 55)", "h": "=0.2 + 0.3*rand(i + 65)"},
+      "$if": "=kind == 'stalagmite'",
+      "name": "Small {i + 1}",
+      "shape": "cone",
+      "radius": "=0.05 + 0.1*h",
+      "height": "=h",
+      "round": 0.012,
+      "location": ["=cos(a)*(0.17 + 0.09*rand(i + 75))", "=sin(a)*(0.17 + 0.09*rand(i + 75))", "=h/2 - 0.03"],
+      "rotation": ["=8*(rand(i + 85) - 0.5)", "=8*(rand(i + 95) - 0.5)", 0],
+      "blend": 0.035
+     },
+     {"$if": "=kind == 'stalagmite'", "name": "Foot", "shape": "sphere", "size": [0.62, 0.56, 0.16], "blend": 0.06},
+     {"$if": "=kind == 'crystal'", "name": "Bed", "shape": "sphere", "size": [0.86, 0.74, 0.26]},
+     {
+      "$repeat": {"i": 14},
+      "$let": {"a": "=i*137.5 + rand(i + 10)*60", "t": "=25 + 60*rand(i + 25)", "d": "=0.27 + 0.1*rand(i + 50)"},
+      "$if": "=kind == 'crystal'",
+      "name": "Edge {i + 1}",
+      "shape": "box",
+      "size": [4, 4, 1],
+      "op": "cut",
+      "blend": "=soft",
+      "location": ["=cos(a)*cos(t)*(d + 0.5)", "=sin(a)*cos(t)*(d + 0.5)", "=sin(t)*(d*(0.35) + 0.5)"],
+      "rotation": [0, "=90 - t", "=a"]
+     },
+     {"name": "Ground", "shape": "box", "op": "cut", "size": [6, 6, 2], "location": [0, 0, "=-1 - sink"]}
+    ],
+    "scale": "=size*fit",
+    "location": [0, 0, 0],
+    "material": "Rock",
+    "detail": 0.5
+   }
+  },
+  {"op": "clay.set", "params": {"object": "Rock", "render_detail": 1.0}},
+  {"op": "clay.to_mesh", "params": {"objects": "Rock", "faces": 24000}},
+  {
+   "$repeat": {"i": 8},
+   "$let": {"t": "=6 + 9*rand(i + 7) + i*4.5", "a": "=i*137.5 + 50*rand(i + 17)", "h": "=(0.98 - 0.085*i)*(0.8 + 0.25*rand(i + 27))*size", "r": "=(0.115 - 0.008*i)*(0.85 + 0.4*rand(i + 37))*size"},
+   "$if": "=kind == 'crystal'",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Crystal {i + 1}",
+    "sections": [
+     {"at": [0, 0, "=-0.05*size"], "size": "=r*1.5", "turn": 0},
+     {"at": [0, 0, "=h*0.55"], "size": "=r*2"},
+     {"at": [0, 0, "=h*0.8"], "size": "=r*1.86"},
+     {"at": ["=r*0.2", 0, "=h"], "size": "=r*0.1"}
+    ],
+    "location": ["=cos(a)*0.03*size*i^0.7", "=sin(a)*0.03*size*i^0.7", 0],
+    "rotation": [0, "=t", "=a"],
+    "material": "Crystal",
+    "sides": 6
+   }
+  },
+  {
+   "op": "material.wear",
+   "params": {
+    "material": "Rock",
+    "amount": 0,
+    "like": "stone",
+    "moss": "=moss^0.55",
+    "dirt": 0.35,
+    "ground": 0.3,
+    "edges": 0.35,
+    "seed": "=seed",
+    "dust": "=snow",
+    "colors": {"dust": "#eef2f6", "moss": "#535c2c"}
+   }
+  }
+ ]
+}

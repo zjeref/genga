@@ -1,0 +1,34 @@
+use rustpython_vm as vm;
+use std::time::Instant;
+#[vm::pymodule]
+mod _genga {
+    use rustpython_vm::{PyResult, VirtualMachine, builtins::PyStrRef};
+    #[pyfunction]
+    fn call(req: PyStrRef, _vm: &VirtualMachine) -> PyResult<String> { Ok(format!("{{\"echo\":{}}}", req.to_string().len())) }
+}
+fn main() {
+    let t = Instant::now();
+    let b = vm::Interpreter::builder(Default::default());
+    let mut defs = rustpython_stdlib::stdlib_module_defs(&b.ctx); defs.push(_genga::module_def(&b.ctx));
+    let interp = b.add_native_modules(&defs).add_frozen_modules(rustpython_pylib::FROZEN_STDLIB).build();
+    println!("startup {:?}", t.elapsed());
+    let code = r#"
+import _genga, json, math, random, time, sys, itertools, collections, dataclasses
+print(sys.version)
+t=time.time(); s=0
+for i in range(2_000_000): s+=i*i%7
+print("2M loop", round(time.time()-t,3))
+t=time.time()
+v=[(math.cos(i*.01)*i, math.sin(i*.01)*i, i*.1) for i in range(200_000)]
+print("200k verts", round(time.time()-t,3))
+t=time.time(); n=0
+for i in range(20000): n+=json.loads(_genga.call(json.dumps({"op":"object.set","name":"Cube","location":[i,0,0]})))["echo"]
+print("20k json calls", round(time.time()-t,3), n)
+@dataclasses.dataclass
+class A: x:int=1
+print(A(), f"{math.pi:.3f}")
+"#;
+    let t = Instant::now();
+    interp.enter(|vm| { let scope = vm.new_scope_with_builtins(); if let Err(e) = vm.run_string(scope, code, "<agent>") { vm.print_exception(&e); } });
+    println!("run {:?}", t.elapsed());
+}

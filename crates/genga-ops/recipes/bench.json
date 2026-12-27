@@ -1,0 +1,122 @@
+{
+ "recipe": "Bench",
+ "about": "A game-ready wooden bench, with or without a back",
+ "tags": ["furniture", "seat", "park", "tavern", "game", "prop"],
+ "inputs": {
+  "length": {"value": 1.5, "min": 0.6, "max": 3, "unit": "m"},
+  "depth": {"value": 0.36, "min": 0.2, "max": 0.6, "unit": "m"},
+  "height": {"value": 0.45, "min": 0.25, "max": 0.6, "unit": "m", "about": "of the seat"},
+  "back": {"value": false},
+  "wood": {"value": "#8a6844", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another one of the family"}
+ },
+ "steps": [
+  {"op": "material.add", "params": {"name": "Bench Wood", "preset": "timber", "color": "=wood"}},
+  {"op": "material.add", "params": {"name": "Bench Iron", "preset": "iron", "color": "#5b5c60"}},
+  {
+   "$repeat": {"i": 2},
+   "$if": "=not back",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Seat {i}",
+    "size": ["=length", "=depth/2 - 0.006", 0.045],
+    "location": [0, "=(i - 0.5)*depth/2", "=height - 0.022"],
+    "rotation": [0, 0, 0],
+    "material": "Bench Wood"
+   }
+  },
+  {
+   "$repeat": {"i": 4},
+   "$if": "=back",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Slat {i}",
+    "size": ["=length", "=depth/4 - 0.014", 0.032],
+    "location": [0, "=(i - 1.5)*depth/4 - 0.02", "=height - 0.016 + abs(i - 2)*0.004"],
+    "rotation": [0, 0, 0],
+    "material": "Bench Wood"
+   }
+  },
+  {
+   "$repeat": {"s": 2, "q": 2},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Leg {s}{q}",
+    "sections": [{"at": ["=(s*2 - 1)*(length/2 - 0.16)", "=(q*2 - 1)*depth*0.44", 0], "size": 0.055}, {"at": ["=(s*2 - 1)*(length/2 - 0.2)", "=(q*2 - 1)*depth*0.3", "=height - 0.04"], "size": 0.07}],
+    "location": [0, 0, 0],
+    "material": "Bench Wood",
+    "outline": "square",
+    "level": true,
+    "hard": 0,
+    "grain": true
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Cleat {s}",
+    "size": ["=depth*0.92", 0.09, 0.04],
+    "location": ["=(s*2 - 1)*(length/2 - 0.2)", 0, "=height - 0.062"],
+    "rotation": [0, 0, 90],
+    "material": "Bench Wood"
+   }
+  },
+  {
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Stretcher", "size": ["=length - 0.36", 0.07, 0.03], "location": [0, 0, "=height*0.4"], "rotation": [90, 0, 0], "material": "Bench Wood"}
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Tie {s}", "size": ["=depth*0.8", 0.06, 0.03], "location": ["=(s*2 - 1)*(length/2 - 0.175)", 0, "=height*0.4"], "rotation": [90, 0, 90], "material": "Bench Wood"}
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=back",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Back Post {s}",
+    "sections": [{"at": [0, "=depth/2 - 0.035", "=height - 0.05"], "size": [0.05, 0.06]}, {"at": [0, "=depth/2 + 0.075", "=height + 0.45"], "size": [0.045, 0.04]}],
+    "location": ["=(s*2 - 1)*(length/2 - 0.2)", 0, 0],
+    "material": "Bench Wood",
+    "outline": "square",
+    "level": true,
+    "hard": 0,
+    "grain": true
+   }
+  },
+  {
+   "$repeat": {"i": 3},
+   "$if": "=back",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Back Slat {i}",
+    "size": ["=length", 0.028, 0.095],
+    "location": [0, "=depth/2 - 0.03 + i*0.029", "=height + 0.16 + i*0.13"],
+    "rotation": [-13, 0, 0],
+    "material": "Bench Wood"
+   }
+  },
+  {
+   "$repeat": {"s": 2, "i": 4},
+   "$if": "=back",
+   "op": "object.add",
+   "params": {
+    "type": "sphere",
+    "name": "Bolt {s}{i}",
+    "size": 0.024,
+    "location": ["=(s*2 - 1)*(length/2 - 0.2)", "=(i - 1.5)*depth/4 - 0.02", "=height + 0.002"],
+    "material": "Bench Iron",
+    "params": {"segments": 8, "rings": 5}
+   }
+  },
+  {"$if": "=back", "op": "asset.part", "params": {"objects": "Bolt *", "painted": true}},
+  {"op": "material.wear", "params": {"material": ["Bench Wood", "Bench Iron"], "amount": "=age"}}
+ ]
+}

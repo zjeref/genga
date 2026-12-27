@@ -1,0 +1,224 @@
+{
+ "recipe": "Chair",
+ "about": "A game-ready chair with slats, a panel or a ladder back, with or without armrests and cushion",
+ "tags": ["furniture", "seat", "dining", "wood", "game", "prop"],
+ "inputs": {
+  "width": {"value": 0.46, "min": 0.35, "max": 0.8, "unit": "m"},
+  "depth": {"value": 0.46, "min": 0.35, "max": 0.7, "unit": "m"},
+  "seat_height": {"value": 0.46, "min": 0.25, "max": 0.8, "unit": "m"},
+  "back_height": {"value": 0.48, "min": 0.15, "max": 0.9, "unit": "m"},
+  "back": {"value": "slats", "options": ["slats", "panel", "ladder"]},
+  "slats": {"value": 5, "min": 2, "max": 9, "unit": "count"},
+  "lean": {"value": 8, "min": 0, "max": 20, "unit": "degrees"},
+  "armrests": {"value": false},
+  "cushion": {"value": true},
+  "wood": {"value": "#8f6038", "unit": "color"},
+  "fabric": {"value": "#a3402f", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another one of the family"}
+ },
+ "vars": {"lx": "width/2 - 0.03", "ly": "depth/2 - 0.03"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Chair Wood", "preset": "timber", "color": "=wood"}},
+  {"$if": "=cushion", "op": "material.add", "params": {"name": "Chair Fabric", "preset": "fabric", "color": "=fabric"}},
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Seat",
+    "sections": [[-0.034, "=width*0.96", "=depth*0.96"], [-0.026, "=width", "=depth"], [-0.006, "=width", "=depth"], [0, "=width*0.97", "=depth*0.97"]],
+    "location": [0, 0, "=seat_height"],
+    "material": "Chair Wood",
+    "outline": "square",
+    "hard": 20
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Leg {s}",
+    "sections": [{"at": [0, 0, 0], "size": 0.032}, {"at": [0, 0.006, "=seat_height - 0.03"], "size": 0.044}],
+    "location": ["=(s*2 - 1)*lx", "=-ly", 0],
+    "material": "Chair Wood",
+    "outline": "square",
+    "level": true,
+    "hard": 0,
+    "grain": true
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Back Leg {s}",
+    "sections": [
+     {"at": [0, 0.03, 0], "size": 0.032},
+     {"at": [0, 0, "=seat_height*0.6"], "size": 0.042},
+     {"at": [0, 0, "=seat_height"], "size": 0.042},
+     {"at": [0, "=tan(lean)*back_height*0.5", "=seat_height + back_height*0.5"], "size": 0.038},
+     {"at": [0, "=tan(lean)*back_height*1.06", "=seat_height + back_height"], "size": 0.03}
+    ],
+    "location": ["=(s*2 - 1)*lx", "=ly", 0],
+    "material": "Chair Wood",
+    "outline": "square",
+    "level": true,
+    "hard": 25,
+    "grain": true
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Apron {s}", "size": ["=lx*2", 0.055, 0.02], "location": [0, "=(s*2 - 1)*ly", "=seat_height - 0.06"], "rotation": [90, 0, 0], "material": "Chair Wood"}
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Apron Side {s}", "size": ["=ly*2", 0.055, 0.02], "location": ["=(s*2 - 1)*lx", 0, "=seat_height - 0.06"], "rotation": [90, 0, 90], "material": "Chair Wood"}
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Stretcher {s}", "size": ["=ly*2", 0.026, 0.018], "location": ["=(s*2 - 1)*lx", 0.01, "=seat_height*0.42"], "rotation": [90, 0, 90], "material": "Chair Wood"}
+  },
+  {
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Stretcher Front", "size": ["=lx*2", 0.026, 0.018], "location": [0, 0, "=seat_height*0.42"], "rotation": [90, 0, 0], "material": "Chair Wood"}
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Top Rail",
+    "sections": [
+     {
+      "$repeat": {"j": 5},
+      "$let": {"x": "=j/2 - 1"},
+      "at": ["=x*(lx + 0.03)", "=ly + tan(lean)*back_height*0.93 + (1 - x*x)*0.022", "=seat_height + back_height*0.9 + (1 - x*x)*0.012"],
+      "size": ["=0.095 - x*x*0.02", 0.022]
+     }
+    ],
+    "location": [0, 0, 0],
+    "material": "Chair Wood",
+    "outline": "square",
+    "level": false,
+    "hard": 30,
+    "grain": true
+   }
+  },
+  {
+   "$if": "=back != 'ladder'",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Low Rail",
+    "size": ["=lx*2", 0.04, 0.02],
+    "location": [0, "=ly + tan(lean)*back_height*0.2", "=seat_height + back_height*0.2"],
+    "rotation": [90, 0, 0],
+    "material": "Chair Wood"
+   }
+  },
+  {
+   "$repeat": {"i": "=slats"},
+   "$if": "=back == 'slats'",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Slat {i}",
+    "sections": [{"at": [0, "=tan(lean)*back_height*0.2", "=back_height*0.2"], "size": [0.03, 0.012]}, {"at": [0, "=tan(lean)*back_height*0.9 + 0.012", "=back_height*0.9"], "size": [0.03, 0.012]}],
+    "location": ["=((i + 0.5)/slats - 0.5)*lx*1.85", "=ly", "=seat_height"],
+    "material": "Chair Wood",
+    "outline": "square",
+    "level": true,
+    "hard": 0,
+    "caps": false,
+    "grain": true
+   }
+  },
+  {
+   "$if": "=back == 'panel'",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Panel",
+    "sections": [
+     {"at": [0, "=tan(lean)*back_height*0.2", "=back_height*0.2"], "size": ["=lx*1.5", 0.014]},
+     {"at": [0, "=tan(lean)*back_height*0.9 + 0.012", "=back_height*0.9"], "size": ["=lx*1.5", 0.014]}
+    ],
+    "location": [0, "=ly", "=seat_height"],
+    "material": "Chair Wood",
+    "outline": "square",
+    "level": true,
+    "hard": 0,
+    "caps": false,
+    "grain": true
+   }
+  },
+  {
+   "$repeat": {"i": 3},
+   "$if": "=back == 'ladder'",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Rung {i}",
+    "sections": [
+     {
+      "$repeat": {"j": 5},
+      "$let": {"x": "=j/2 - 1", "h": "=back_height*pick(i, 0.22, 0.45, 0.68)"},
+      "at": ["=x*lx", "=ly + tan(lean)*h + (1 - x*x)*0.018", "=seat_height + h"],
+      "size": [0.05, 0.016]
+     }
+    ],
+    "location": [0, 0, 0],
+    "material": "Chair Wood",
+    "outline": "square",
+    "hard": 30,
+    "grain": true
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=armrests",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Arm {s}",
+    "sections": [{"at": [0, "=-ly*0.9", 0], "size": [0.04, 0.024]}, {"at": [0, "=ly*0.2", 0.01], "size": [0.05, 0.024]}, {"at": [0, "=ly + tan(lean)*0.22", 0.012], "size": [0.036, 0.024]}],
+    "location": ["=(s*2 - 1)*(lx + 0.004)", 0, "=seat_height + 0.22"],
+    "material": "Chair Wood",
+    "outline": "square",
+    "hard": 30,
+    "grain": true
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=armrests",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Arm Post {s}",
+    "sections": [[0, 0.03], [0.21, 0.026]],
+    "location": ["=(s*2 - 1)*lx", "=-ly*0.72", "=seat_height"],
+    "material": "Chair Wood",
+    "outline": "square",
+    "hard": 0,
+    "grain": true
+   }
+  },
+  {
+   "$if": "=cushion",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Cushion",
+    "sections": [
+     [0.0, "=width*0.8", "=depth*0.8"],
+     [0.014, "=width*0.87", "=depth*0.87"],
+     [0.032, "=width*0.86", "=depth*0.86"],
+     [0.046, "=width*0.72", "=depth*0.72"],
+     [0.05, "=width*0.4", "=depth*0.4"]
+    ],
+    "location": [0, "=-0.005", "=seat_height"],
+    "material": "Chair Fabric",
+    "outline": [[-0.5, -0.42], [-0.42, -0.5], [0.42, -0.5], [0.5, -0.42], [0.5, 0.42], [0.42, 0.5], [-0.42, 0.5], [-0.5, 0.42]],
+    "hard": 80
+   }
+  },
+  {"op": "material.wear", "params": {"material": "Chair Wood", "amount": "=age"}},
+  {"$if": "=cushion", "op": "material.wear", "params": {"material": "Chair Fabric", "amount": "=age", "like": "cloth"}}
+ ]
+}

@@ -1,0 +1,575 @@
+# Which field of a .blend file holds which property, found by changing one property at a time in Blender 5.3
+# and comparing the saved files.
+#   <kind of thing>
+#    <property> <field> [text | bit N | notbit N | each N N N | NAME=number ...]
+ShaderNodeBsdfPrincipled
+ distribution custom1 GGX=2 MULTI_GGX=4
+ subsurface_method custom2 BURLEY=3 RANDOM_WALK=6 RANDOM_WALK_SKIN=5 RANDOM_WALK_LEGACY=4
+ShaderNodeBsdfGlass
+ distribution custom1 BECKMANN=0 GGX=2 MULTI_GGX=4
+ShaderNodeBsdfToon
+ component custom1 DIFFUSE=0 GLOSSY=1
+ShaderNodeTexImage
+ interpolation storage.interpolation Linear=0 Closest=1 Cubic=2 Smart=3
+ projection storage.projection FLAT=0 BOX=1 SPHERE=2 TUBE=3
+ projection_blend storage.projection_blend
+ extension storage.extension REPEAT=0 EXTEND=1 CLIP=2 MIRROR=3
+ShaderNodeTexEnvironment
+ interpolation storage.interpolation Linear=0 Closest=1 Cubic=2 Smart=3
+ projection storage.projection EQUIRECTANGULAR=0 MIRROR_BALL=1
+ShaderNodeTexSky
+ sky_type storage.sky_model SINGLE_SCATTERING=2 MULTIPLE_SCATTERING=3 PREETHAM=0 HOSEK_WILKIE=1
+ sun_disc storage.sun_disc bit 1
+ sun_size storage.sun_size
+ sun_intensity storage.sun_intensity
+ sun_elevation storage.sun_elevation
+ sun_rotation storage.sun_rotation
+ altitude storage.altitude
+ air_density storage.air_density
+ ozone_density storage.ozone_density
+ShaderNodeTexNoise
+ noise_dimensions storage.dimensions 1D=1 2D=2 3D=3 4D=4
+ noise_type storage.type MULTIFRACTAL=0 RIDGED_MULTIFRACTAL=3 HYBRID_MULTIFRACTAL=2 FBM=1 HETERO_TERRAIN=4
+ normalize storage.normalize bit 1
+ShaderNodeTexVoronoi
+ voronoi_dimensions storage.dimensions 1D=1 2D=2 3D=3 4D=4
+ feature storage.feature F1=0 F2=1 SMOOTH_F1=2 DISTANCE_TO_EDGE=3 N_SPHERE_RADIUS=4
+ distance storage.distance EUCLIDEAN=0 MANHATTAN=1 CHEBYCHEV=2 MINKOWSKI=3
+ normalize storage.normalize bit 1
+ShaderNodeTexWave
+ wave_type storage.wave_type BANDS=0 RINGS=1
+ bands_direction storage.bands_direction X=0 Y=1 Z=2 DIAGONAL=3
+ rings_direction storage.rings_direction X=0 Y=1 Z=2 SPHERICAL=3
+ wave_profile storage.wave_profile SIN=0 SAW=1 TRI=2
+ShaderNodeTexMagic
+ turbulence_depth storage.depth
+ShaderNodeTexBrick
+ offset storage.offset
+ offset_frequency storage.offset_freq
+ squash storage.squash
+ squash_frequency storage.squash_freq
+ShaderNodeTexGradient
+ gradient_type storage.gradient_type LINEAR=0 QUADRATIC=1 EASING=2 DIAGONAL=3 SPHERICAL=6 QUADRATIC_SPHERE=5 RADIAL=4
+ShaderNodeTexWhiteNoise
+ noise_dimensions custom1 1D=1 2D=2 3D=3 4D=4
+ShaderNodeUVMap
+ uv_map storage.uv_map text
+ShaderNodeVertexColor
+ layer_name storage.layer_name text
+ShaderNodeTangent
+ direction_type storage.direction_type RADIAL=0 UV_MAP=1
+ axis storage.axis X=0 Y=1 Z=2
+ uv_map storage.uv_map text
+ShaderNodeWireframe
+ use_pixel_size custom1 bit 1
+ShaderNodeAmbientOcclusion
+ samples custom1
+ inside custom2 bit 1
+ShaderNodeMix
+ data_type storage.data_type FLOAT=0 VECTOR=1 RGBA=2 ROTATION=14
+ blend_type storage.blend_type MIX=0 DARKEN=7 MULTIPLY=2 BURN=11 LIGHTEN=8 SCREEN=4 DODGE=10 ADD=1 OVERLAY=9 SOFT_LIGHT=16 LINEAR_LIGHT=17 DIFFERENCE=6 EXCLUSION=18 SUBTRACT=3 DIVIDE=5 HUE=12 SATURATION=13 COLOR=15 VALUE=14
+ clamp_factor storage.clamp_factor bit 1
+ clamp_result storage.clamp_result bit 1
+ShaderNodeMixRGB
+ blend_type custom1 MIX=0 DARKEN=7 MULTIPLY=2 BURN=11 LIGHTEN=8 SCREEN=4 DODGE=10 ADD=1 OVERLAY=9 SOFT_LIGHT=16 LINEAR_LIGHT=17 DIFFERENCE=6 EXCLUSION=18 SUBTRACT=3 DIVIDE=5 HUE=12 SATURATION=13 COLOR=15 VALUE=14
+ use_clamp custom2 bit 2
+ShaderNodeMapping
+ vector_type custom1 POINT=0 TEXTURE=1 VECTOR=2 NORMAL=3
+ShaderNodeBump
+ invert custom1 bit 1
+ShaderNodeNormalMap
+ space storage.space TANGENT=0 OBJECT=1 WORLD=2 BLENDER_OBJECT=3 BLENDER_WORLD=4
+ uv_map storage.uv_map text
+ShaderNodeDisplacement
+ space custom1 OBJECT=1 WORLD=2
+ShaderNodeVectorRotate
+ rotation_type custom1 AXIS_ANGLE=0 X_AXIS=1 Y_AXIS=2 Z_AXIS=3 EULER_XYZ=4
+ invert custom2 bit 1
+ShaderNodeVectorTransform
+ vector_type storage.type POINT=1 VECTOR=0 NORMAL=2
+ convert_from storage.convert_from WORLD=0 OBJECT=1 CAMERA=2 LIGHT=3
+ convert_to storage.convert_to WORLD=0 OBJECT=1 CAMERA=2 LIGHT=3
+ShaderNodeMath
+ operation custom1 ADD=0 SUBTRACT=1 MULTIPLY=2 DIVIDE=3 MULTIPLY_ADD=36 POWER=10 LOGARITHM=11 SQRT=23 INVERSE_SQRT=24 ABSOLUTE=18 EXPONENT=26 MINIMUM=12 MAXIMUM=13 LESS_THAN=15 GREATER_THAN=16 SIGN=25 COMPARE=35 SMOOTH_MIN=38 SMOOTH_MAX=39 ROUND=14 FLOOR=20 CEIL=21 TRUNC=32 FRACT=22 MODULO=17 FLOORED_MODULO=40 WRAP=34 SNAP=33 PINGPONG=37 SINE=4 COSINE=5 TANGENT=6 ARCSINE=7 ARCCOSINE=8 ARCTANGENT=9 ARCTAN2=19 SINH=29 COSH=30 TANH=31 RADIANS=27 DEGREES=28
+ use_clamp custom2 bit 1
+ShaderNodeVectorMath
+ operation custom1 ADD=0 SUBTRACT=1 MULTIPLY=2 DIVIDE=3 MULTIPLY_ADD=26 CROSS_PRODUCT=4 PROJECT=5 REFLECT=6 REFRACT=24 FACEFORWARD=25 DOT_PRODUCT=7 DISTANCE=8 LENGTH=9 SCALE=10 NORMALIZE=11 ABSOLUTE=17 POWER=27 SIGN=28 MINIMUM=18 MAXIMUM=19 ROUND=29 FLOOR=13 CEIL=14 FRACTION=16 MODULO=15 WRAP=20 SNAP=12 SINE=21 COSINE=22 TANGENT=23
+ShaderNodeMapRange
+ interpolation_type storage.interpolation_type LINEAR=0 STEPPED=1 SMOOTHSTEP=2 SMOOTHERSTEP=3
+ clamp storage.clamp bit 1
+ShaderNodeClamp
+ clamp_type custom1 MINMAX=0 RANGE=1
+ShaderNodeSeparateColor
+ mode storage.mode RGB=0 HSV=1 HSL=2
+ShaderNodeCombineColor
+ mode storage.mode RGB=0 HSV=1 HSL=2
+MOD_SUBSURF
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ quality quality
+ subdivision_type subdivType CATMULL_CLARK=0 SIMPLE=1
+ levels levels
+ render_levels renderLevels
+ use_creases flags bit 16
+MOD_MULTIRES
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ quality quality
+ use_creases flags bit 4
+MOD_MIRROR
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ use_axis flag each 8 16 32
+ use_bisect_axis flag each 256 512 1024
+ use_bisect_flip_axis flag each 2048 4096 8192
+ use_clip flag bit 1
+ use_mirror_merge flag notbit 128
+ use_mirror_u flag bit 2
+ use_mirror_v flag bit 4
+ merge_threshold tolerance
+MOD_ARRAY
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ fit_type fit_type FIXED_COUNT=0 FIT_LENGTH=1 FIT_CURVE=2
+ count count
+ fit_length length
+ use_constant_offset offset_type bit 1
+ constant_offset_displace offset
+ use_relative_offset offset_type bit 2
+ relative_offset_displace scale
+ use_merge_vertices flags bit 1
+ merge_threshold merge_dist
+ use_object_offset offset_type bit 4
+MOD_SOLIDIFY
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ solidify_mode mode EXTRUDE=0 NON_MANIFOLD=1
+ thickness offset
+ use_thickness_angle_clamp flag bit 128
+ offset offset_fac
+ edge_crease_inner crease_inner
+ material_offset mat_ofs
+ use_rim flag bit 1
+ use_even_offset flag bit 2
+ invert_vertex_group flag bit 8
+ use_flip_normals flag bit 32
+ use_rim_only flag bit 64
+MOD_BEVEL
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ width value
+ width_pct value
+ segments res
+ affect affect_type VERTICES=0 EDGES=1
+ limit_method lim_flags NONE=0 ANGLE=8 WEIGHT=16 VGROUP=32
+ angle_limit bevel_angle
+ invert_vertex_group flags bit 4
+ offset_type val_flags OFFSET=0 WIDTH=1 DEPTH=2 PERCENT=3 ABSOLUTE=4
+ profile profile
+ harden_normals flags bit -32768
+MOD_BOOLEAN
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ operation operation INTERSECT=0 UNION=1 DIFFERENCE=2
+ operand_type flag OBJECT=2 COLLECTION=4
+MOD_DECIMATE
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ decimate_type mode COLLAPSE=0 UNSUBDIV=1 DISSOLVE=2
+ ratio percent
+ iterations iter
+ angle_limit angle
+ invert_vertex_group flag bit 1
+MOD_REMESH
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ mode mode BLOCKS=0 SMOOTH=1 SHARP=2 VOXEL=3
+ scale scale
+ threshold threshold
+ octree_depth depth
+ voxel_size voxel_size
+ use_smooth_shade flag bit 2
+MOD_TRIANGULATE
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+MOD_WELD
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ mode mode ALL=0 CONNECTED=1
+ merge_threshold merge_dist
+ invert_vertex_group flag bit 1
+ loose_edges flag bit 2
+MOD_WIREFRAME
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ thickness offset
+ offset offset_fac
+ use_replace flag bit 2
+ use_boundary flag bit 4
+ use_even_offset flag bit 8
+ use_relative_offset flag bit 16
+ material_offset mat_ofs
+ invert_vertex_group flag bit 1
+MOD_SCREW
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ steps steps
+ render_steps render_steps
+ iterations iter
+ axis axis X=0 Y=1 Z=2
+ angle angle
+ screw_offset screw_ofs
+ merge_threshold merge_dist
+ use_merge_vertices flag bit 256
+ use_smooth_shade flag bit 32
+MOD_SKIN
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ branch_smoothing branch_smoothing
+ use_smooth_shade flag bit 1
+ use_x_symmetry symmetry_axes bit 1
+MOD_BUILD
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ frame_start start
+ frame_duration length
+ use_reverse flag bit 2
+ use_random_order flag bit 1
+ seed seed
+MOD_MASK
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ mode mode VERTEX_GROUP=0 ARMATURE=1
+ invert_vertex_group flag bit 1
+ threshold threshold
+MOD_EDGE_SPLIT
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ split_angle split_angle
+ use_edge_angle flags bit 2
+ use_edge_sharp flags bit 4
+MOD_ARMATURE
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ use_bone_envelopes deformflag bit 2
+ use_vertex_groups deformflag bit 1
+ use_deform_preserve_volume deformflag bit 4
+ invert_vertex_group deformflag bit 16
+MOD_DISPLACE
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ mid_level midlevel
+ strength strength
+ direction direction X=0 Y=1 Z=2 NORMAL=3 CUSTOM_NORMAL=5 RGB_TO_XYZ=4
+ space space LOCAL=0 GLOBAL=1
+ invert_vertex_group flag bit 1
+ texture_coords texmapping LOCAL=0 GLOBAL=1 OBJECT=2 UV=3
+MOD_SIMPLE_DEFORM
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ deform_method mode TWIST=1 BEND=2 TAPER=3 STRETCH=4
+ deform_axis deform_axis X=0 Y=1 Z=2
+ factor factor
+ angle factor
+ limits limit
+ invert_vertex_group flag bit 1
+MOD_SMOOTH
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ use_x flag bit 2
+ use_y flag bit 4
+ use_z flag bit 8
+ factor fac
+ iterations repeat
+ invert_vertex_group flag bit 1
+MOD_CAST
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ cast_type type SPHERE=0 CYLINDER=1 CUBOID=2
+ invert_vertex_group flag bit 1
+ use_x flag bit 2
+ use_y flag bit 4
+ use_z flag bit 8
+ use_transform flag bit 16
+ factor fac
+ radius radius
+ size size
+MOD_WAVE
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ use_x flag bit 2
+ use_y flag bit 4
+ use_cyclic flag bit 8
+ use_normal flag bit 16
+ time_offset timeoffs
+ lifetime lifetime
+ falloff_radius falloff
+ invert_vertex_group flag bit 1
+ speed speed
+ height height
+ width width
+ narrowness narrow
+ texture_coords texmapping LOCAL=0 GLOBAL=1 OBJECT=2 UV=3
+MOD_SHRINKWRAP
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ wrap_method shrinkType NEAREST_SURFACEPOINT=0 PROJECT=1 NEAREST_VERTEX=2 TARGET_PROJECT=3
+ offset keepDist
+ invert_vertex_group modifier.flag bit 4
+MOD_CURVE
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ invert_vertex_group flag bit 1
+ deform_axis defaxis POS_X=1 POS_Y=2 POS_Z=3 NEG_X=4 NEG_Y=5 NEG_Z=6
+MOD_OCEAN
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+ geometry_mode geometry_mode GENERATE=0 DISPLACE=1
+ size size
+ resolution resolution
+ viewport_resolution viewport_resolution
+ spatial_size spatial_size
+ wind_velocity wind_velocity
+ damping damp
+ wave_scale wave_scale
+ depth depth
+ choppiness chop_amount
+ time time
+ spectrum spectrum PHILLIPS=0 PIERSON_MOSKOWITZ=1 JONSWAP=2 TEXEL_MARSEN_ARSLOE=3
+ random_seed seed
+ frame_start bakestart
+ frame_end bakeend
+MOD_COLLISION
+ show_viewport modifier.mode bit 1
+ show_render modifier.mode bit 2
+CLS
+ mass sim_parms.mass
+ gravity sim_parms.gravity
+ air_damping sim_parms.Cvi
+ quality sim_parms.stepsPerFrame
+ tension_damping sim_parms.tension_damp
+ tension_stiffness sim_parms.tension
+ bending_stiffness sim_parms.bending
+ use_pressure sim_parms.flags bit 32
+ uniform_pressure_force sim_parms.uniform_pressure_force
+CLC
+ distance_min coll_parms.epsilon
+ friction coll_parms.friction
+ damping coll_parms.damping
+ use_self_collision coll_parms.flags bit 4
+CON_COPY_LOCATION
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ head_tail headtail
+ subtarget data.subtarget text
+ use_x data.flag bit 1
+ use_y data.flag bit 2
+ use_z data.flag bit 4
+ invert_x data.flag bit 16
+ invert_y data.flag bit 32
+ invert_z data.flag bit 64
+ use_offset data.flag bit 128
+CON_COPY_ROTATION
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ subtarget data.subtarget text
+ use_x data.flag bit 1
+ use_y data.flag bit 2
+ use_z data.flag bit 4
+ invert_x data.flag bit 16
+ invert_y data.flag bit 32
+ invert_z data.flag bit 64
+ euler_order data.euler_order AUTO=0 XYZ=1 XZY=2 YXZ=3 YZX=4 ZXY=5 ZYX=6
+ mix_mode data.mix_mode REPLACE=0 ADD=2 BEFORE=3 AFTER=4 OFFSET=1
+ use_offset data.flag bit 128
+CON_COPY_SCALE
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ subtarget data.subtarget text
+ use_x data.flag bit 1
+ use_y data.flag bit 2
+ use_z data.flag bit 4
+ power data.power
+ use_make_uniform data.flag bit 32
+ use_offset data.flag bit 8
+CON_COPY_TRANSFORMS
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ head_tail headtail
+ subtarget data.subtarget text
+ mix_mode data.mix_mode REPLACE=0 BEFORE_FULL=5 BEFORE=1 BEFORE_SPLIT=3 AFTER_FULL=6 AFTER=2 AFTER_SPLIT=4
+CON_LIMIT_LOCATION
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ use_min_x data.flag bit 1
+ use_min_y data.flag bit 4
+ use_min_z data.flag bit 16
+ use_max_x data.flag bit 2
+ use_max_y data.flag bit 8
+ use_max_z data.flag bit 32
+ min_x data.xmin
+ min_y data.ymin
+ min_z data.zmin
+ max_x data.xmax
+ max_y data.ymax
+ max_z data.zmax
+CON_LIMIT_ROTATION
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ use_limit_x data.flag bit 1
+ use_limit_y data.flag bit 2
+ use_limit_z data.flag bit 4
+ min_x data.xmin
+ min_y data.ymin
+ min_z data.zmin
+ max_x data.xmax
+ max_y data.ymax
+ max_z data.zmax
+ euler_order data.euler_order AUTO=0 XYZ=1 XZY=2 YXZ=3 YZX=4 ZXY=5 ZYX=6
+CON_LIMIT_SCALE
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ use_min_x data.flag bit 1
+ use_min_y data.flag bit 4
+ use_min_z data.flag bit 16
+ use_max_x data.flag bit 2
+ use_max_y data.flag bit 8
+ use_max_z data.flag bit 32
+ min_x data.xmin
+ min_y data.ymin
+ min_z data.zmin
+ max_x data.xmax
+ max_y data.ymax
+ max_z data.zmax
+CON_LIMIT_DISTANCE
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ head_tail headtail
+ subtarget data.subtarget text
+ distance data.dist
+ limit_mode data.mode LIMITDIST_INSIDE=0 LIMITDIST_OUTSIDE=1 LIMITDIST_ONSURFACE=2
+CON_TRACK_TO
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ head_tail headtail
+ subtarget data.subtarget text
+ track_axis data.reserved1 TRACK_X=0 TRACK_Y=1 TRACK_Z=2 TRACK_NEGATIVE_X=3 TRACK_NEGATIVE_Y=4 TRACK_NEGATIVE_Z=5
+ up_axis data.reserved2 UP_X=0 UP_Y=1 UP_Z=2
+CON_DAMPED_TRACK
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ head_tail headtail
+ subtarget data.subtarget text
+ track_axis data.trackflag TRACK_X=0 TRACK_Y=1 TRACK_Z=2 TRACK_NEGATIVE_X=3 TRACK_NEGATIVE_Y=4 TRACK_NEGATIVE_Z=5
+CON_LOCKED_TRACK
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ head_tail headtail
+ subtarget data.subtarget text
+ track_axis data.trackflag TRACK_X=0 TRACK_Y=1 TRACK_Z=2 TRACK_NEGATIVE_X=3 TRACK_NEGATIVE_Y=4 TRACK_NEGATIVE_Z=5
+ lock_axis data.lockflag LOCK_X=0 LOCK_Y=1 LOCK_Z=2
+CON_STRETCH_TO
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ head_tail headtail
+ subtarget data.subtarget text
+ volume data.volmode VOLUME_XZX=0 VOLUME_X=1 VOLUME_Z=2 NO_VOLUME=3
+ rest_length data.orglength
+ keep_axis data.plane PLANE_X=0 SWING_Y=1 PLANE_Z=2
+ bulge data.bulge
+CON_FOLLOW_PATH
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ offset data.offset
+ offset_factor data.offset_fac
+ forward_axis data.trackflag FORWARD_X=0 FORWARD_Y=1 FORWARD_Z=2 TRACK_NEGATIVE_X=3 TRACK_NEGATIVE_Y=4 TRACK_NEGATIVE_Z=5
+ up_axis data.upflag UP_X=0 UP_Y=1 UP_Z=2
+ use_curve_follow data.followflag bit 1
+ use_fixed_location data.followflag bit 2
+CON_CHILD_OF
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ subtarget data.subtarget text
+ use_location_x data.flag bit 1
+ use_rotation_x data.flag bit 8
+ use_scale_x data.flag bit 64
+CON_IK
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ subtarget data.subtarget text
+ iterations data.iterations
+ pole_subtarget data.polesubtarget text
+ pole_angle data.poleangle
+ chain_count data.rootbone
+ use_rotation data.flag bit 2
+ use_stretch data.flag bit 16
+ limit_mode data.mode LIMITDIST_INSIDE=0 LIMITDIST_OUTSIDE=1 LIMITDIST_ONSURFACE=2
+ distance data.dist
+CON_FLOOR
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ subtarget data.subtarget text
+ floor_location data.minmaxflag FLOOR_X=0 FLOOR_Y=1 FLOOR_Z=2 FLOOR_NEGATIVE_X=3 FLOOR_NEGATIVE_Y=4 FLOOR_NEGATIVE_Z=5
+ use_rotation data.flag bit 4
+ offset data.offset
+CON_SHRINKWRAP
+ shrinkwrap_type data.shrinkType NEAREST_SURFACE=0 PROJECT=1 NEAREST_VERTEX=2 TARGET_PROJECT=3
+ wrap_mode data.shrinkMode ON_SURFACE=0 INSIDE=1 OUTSIDE=2 OUTSIDE_SURFACE=3 ABOVE_SURFACE=4
+ owner_space ownspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1
+ target_space tarspace WORLD=0 CUSTOM=5 POSE=2 LOCAL_WITH_PARENT=3 LOCAL=1 LOCAL_OWNER_ORIENT=6
+ mute flag bit 512
+ enabled flag notbit 512
+ influence enforce
+ distance data.dist
+ track_axis data.trackAxis TRACK_X=0 TRACK_Y=1 TRACK_Z=2 TRACK_NEGATIVE_X=3 TRACK_NEGATIVE_Y=4 TRACK_NEGATIVE_Z=5
+FM_CYCLES
+FM_NOISE
+FM_STEPPED

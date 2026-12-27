@@ -1,0 +1,48 @@
+# version: 0.0.0
+# FLUX.2 klein: new pictures after reference pictures. The weights are loaded once for all of them.
+var {
+    model_path = ""
+    text_path = ""
+    vae_path = ""
+#VARS
+}
+
+fn better(estimate, index, value) {
+    return (estimate + value / estimate) / 2
+}
+fn root(value) {
+    return fold(tensor::to_list(tensor::arange(0, 32)), value + 1.0, process = better, value = value)
+}
+# a reference is seen with as many pixels as the new picture gets, in steps of 16
+fn seen(picture, most) {
+    s = tensor::shape(picture)
+    w = root(math::min(most, s[0] * s[1]) * s[0] / s[1])
+    size = tensor::vector([math::round(w / 16) * 16, math::round(w * s[1] / s[0] / 16) * 16], dtype = "i64")
+    return tensor::interpolate(picture, size = tensor::maximum(size, tensor::full([2], 16, dtype = "i64")), mode = "bilinear")
+}
+fn open(path) {
+    return image::to_f32(image::load(path), channels = 3)
+}
+fn learn(path, vae, rng, most) {
+    return vae_to_dit_latents(vae, vae_encode(vae, seen(open(path), most), rng = rng))
+}
+fn draw(model, vae, words, paths, seed, width, height, output) {
+    known = map(paths, process = learn, vae = vae, rng = make_rng("cuda", seed = seed), most = width * height)
+    predict = predictor(model, words, ref_latents = known, ref_index_mode = "increase")
+    base = tensor::zeros(latent_shape(vae, width = width, height = height))
+    sigmas = make_sigmas(predict, latent = base, steps = 4, scheduler = "flux2")
+    rng = make_rng("cuda", seed = seed)
+    start = add_noise(predict, base, tensor::randn_like(base, rng = rng), sigma = sigmas[0])
+    latent = sample(start, sigmas, predict = predict, method = "euler", rng = rng)
+    return image::save(output, vae_decode(vae, dit_to_vae_latents(vae, latent)))
+}
+
+fn main() {
+    model = load_dit(model_path, family = "flux2_klein", params_backend = "cpu")
+    text = load_text_encoder(text_path, family = "flux2_klein", params_backend = "cpu")
+    vae = load_vae(vae_path, family = "flux2_klein", params_backend = "cpu")
+    # all words first: otherwise the two large models take turns on the card for every picture
+#WORDS
+#DRAW
+    return {done = 1}
+}

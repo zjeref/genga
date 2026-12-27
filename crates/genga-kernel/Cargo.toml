@@ -1,0 +1,14 @@
+[package]
+name = "genga-kernel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The render kernel: one no_std Rust source, compiled for RTX cores (OptiX), CUDA and the CPU"
+
+[lib]
+crate-type = ["rlib"]     # tools/build-kernel.sh builds it as a cdylib for nvptx64
+
+[dependencies]
+
+[lints]
+workspace = true

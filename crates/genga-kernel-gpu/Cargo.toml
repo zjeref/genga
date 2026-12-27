@@ -1,0 +1,27 @@
+# The GPU build of genga-kernel. Not part of the workspace: tools/build-kernel.sh compiles it with
+# nightly Rust to crates/genga-render/kernels/*.ptx, which genga-render includes.
+[package]
+name = "genga-kernel-gpu"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+optix = []
+cuda = []
+
+[dependencies]
+genga-kernel = { path = "../genga-kernel" }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false

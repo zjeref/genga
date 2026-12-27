@@ -1,0 +1,28 @@
+[package]
+name = "genga-py"
+description = "Python inside Genga, with a bpy module"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+genga-core.workspace = true
+genga-geo.workspace = true
+genga-ops.workspace = true
+bytemuck.workspace = true
+image.workspace = true
+rayon.workspace = true
+serde_json.workspace = true
+rustpython-vm = { version = "=0.6.0", default-features = false, features = ["compiler", "gc", "host_env", "importlib", "threading"] }
+rustpython-stdlib = { version = "=0.6.0", default-features = false, features = ["threading", "host_env"] }
+rustpython-pylib = { version = "=0.6.0", features = ["freeze-stdlib"] }
+# rustpython 0.6.0 does not compile with newer parser releases; hold the ones it was released with
+rustpython-ruff_python_ast = "=0.16.5"
+rustpython-ruff_python_parser = "=0.16.5"
+rustpython-ruff_python_trivia = "=0.16.5"
+rustpython-ruff_source_file = "=0.16.5"
+rustpython-ruff_text_size = "=0.16.5"
+pymath = "=0.2.0"
+
+[lints]
+workspace = true

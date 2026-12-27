@@ -1,0 +1,135 @@
+#![cfg_attr(target_arch = "nvptx64", no_std)]
+#![cfg_attr(target_arch = "nvptx64", feature(abi_ptx, asm_experimental_arch, stdarch_nvptx))]
+#[cfg(target_arch = "nvptx64")]
+#[panic_handler] fn panic(_: &core::panic::PanicInfo) -> ! { unsafe { core::arch::nvptx::trap() } }
+
+#[repr(C)] #[derive(Clone, Copy)] pub struct V { pub x: f32, pub y: f32, pub z: f32 }
+impl V {
+    #[inline(always)] pub fn new(x: f32, y: f32, z: f32) -> V { V { x, y, z } }
+    #[inline(always)] pub fn dot(self, o: V) -> f32 { self.x*o.x + self.y*o.y + self.z*o.z }
+    #[inline(always)] pub fn cross(self, o: V) -> V { V::new(self.y*o.z-self.z*o.y, self.z*o.x-self.x*o.z, self.x*o.y-self.y*o.x) }
+    #[inline(always)] pub fn add(self, o: V) -> V { V::new(self.x+o.x, self.y+o.y, self.z+o.z) }
+    #[inline(always)] pub fn sub(self, o: V) -> V { V::new(self.x-o.x, self.y-o.y, self.z-o.z) }
+    #[inline(always)] pub fn mul(self, s: f32) -> V { V::new(self.x*s, self.y*s, self.z*s) }
+    #[inline(always)] pub fn mulv(self, o: V) -> V { V::new(self.x*o.x, self.y*o.y, self.z*o.z) }
+    #[inline(always)] pub fn norm(self) -> V { self.mul(1.0/sqrt(self.dot(self))) }
+}
+#[cfg(target_arch = "nvptx64")] mod m {
+    use core::arch::asm;
+    #[inline(always)] pub fn sqrt(x: f32) -> f32 { let r: f32; unsafe { asm!("sqrt.approx.f32 {r}, {x};", r = out(reg32) r, x = in(reg32) x, options(pure, nomem, nostack)) }; r }
+    #[inline(always)] pub fn sin(x: f32) -> f32 { let r: f32; unsafe { asm!("sin.approx.f32 {r}, {x};", r = out(reg32) r, x = in(reg32) x, options(pure, nomem, nostack)) }; r }
+    #[inline(always)] pub fn cos(x: f32) -> f32 { let r: f32; unsafe { asm!("cos.approx.f32 {r}, {x};", r = out(reg32) r, x = in(reg32) x, options(pure, nomem, nostack)) }; r }
+}
+#[cfg(not(target_arch = "nvptx64"))] mod m {
+    #[inline(always)] pub fn sqrt(x: f32) -> f32 { x.sqrt() }
+    #[inline(always)] pub fn sin(x: f32) -> f32 { x.sin() }
+    #[inline(always)] pub fn cos(x: f32) -> f32 { x.cos() }
+}
+use m::*;
+#[inline(always)] fn min(a: f32, b: f32) -> f32 { a.min(b) }
+#[inline(always)] fn max(a: f32, b: f32) -> f32 { a.max(b) }
+
+/// two-child node: both child boxes in the parent (64 bytes)
+#[repr(C, align(16))] #[derive(Clone, Copy)] pub struct Node { pub lo0: [f32;3], pub c0: u32, pub hi0: [f32;3], pub n0: u32, pub lo1: [f32;3], pub c1: u32, pub hi1: [f32;3], pub n1: u32 }
+#[repr(C, align(16))] #[derive(Clone, Copy)] pub struct Inst { pub to_obj: [f32;12], pub to_world: [f32;12], pub root: u32, pub pad: [u32;3] }
+#[repr(C, align(16))] #[derive(Clone, Copy)] pub struct Tri { pub v0: [f32;4], pub e1: [f32;4], pub e2: [f32;4] }
+#[repr(C)] #[derive(Clone, Copy)] pub struct Params { pub nodes: *const Node, pub tris: *const Tri, pub insts: *const Inst, pub inst_idx: *const u32, pub out: *mut [f32;4], pub rays: *mut u32, pub tlas_root: u32, pub w: u32, pub h: u32, pub frame: u32, pub spp: u32, pub pad: u32 }
+unsafe impl Sync for Params {} unsafe impl Send for Params {}
+
+#[derive(Clone, Copy)] pub struct Hit { pub t: f32, pub tri: u32, pub inst: u32 }
+
+#[inline(always)] fn slab(lo: &[f32;3], hi: &[f32;3], o: V, inv: V, tmax: f32) -> (f32, bool) {
+    let (ax, bx) = ((lo[0]-o.x)*inv.x, (hi[0]-o.x)*inv.x); let (ay, by) = ((lo[1]-o.y)*inv.y, (hi[1]-o.y)*inv.y); let (az, bz) = ((lo[2]-o.z)*inv.z, (hi[2]-o.z)*inv.z);
+    let tn = max(max(min(ax,bx), min(ay,by)), max(min(az,bz), 0.0)); let tf = min(min(max(ax,bx), max(ay,by)), min(max(az,bz), tmax));
+    (tn, tn <= tf)
+}
+const TOP: u32 = 0xffff_fffe;
+#[inline(always)] unsafe fn trace(p: &Params, wo: V, wd: V, tmax: f32, any: bool) -> Hit { unsafe {
+    let mut hit = Hit { t: tmax, tri: !0, inst: !0 };
+    let mut stack = [0u32; 48]; let mut sp = 0usize;
+    let (mut o, mut d) = (wo, wd); let mut inv = V::new(1.0/d.x, 1.0/d.y, 1.0/d.z);
+    let mut cur_inst = !0u32; let mut cur = p.tlas_root; let mut cnt = 0u32;
+    loop {
+        if cnt == 0 {
+            let n = &*p.nodes.add(cur as usize);
+            let (t0, h0) = slab(&n.lo0, &n.hi0, o, inv, hit.t); let (t1, h1) = slab(&n.lo1, &n.hi1, o, inv, hit.t);
+            if h0 && h1 {
+                let near0 = t0 <= t1;
+                let (nc, nn, fc, fnn) = if near0 { (n.c0, n.n0, n.c1, n.n1) } else { (n.c1, n.n1, n.c0, n.n0) };
+                *stack.get_unchecked_mut(sp) = fc | (fnn << 27); sp += 1; cur = nc; cnt = nn; continue;
+            } else if h0 { cur = n.c0; cnt = n.n0; continue; } else if h1 { cur = n.c1; cnt = n.n1; continue; }
+        } else if cur_inst == !0 {
+            // TLAS leaf: enter instance
+            let ii = *p.inst_idx.add(cur as usize); let ins = &*p.insts.add(ii as usize); let m = &ins.to_obj;
+            cur_inst = ii; *stack.get_unchecked_mut(sp) = TOP; sp += 1;
+            o = V::new(m[0]*wo.x+m[1]*wo.y+m[2]*wo.z+m[3], m[4]*wo.x+m[5]*wo.y+m[6]*wo.z+m[7], m[8]*wo.x+m[9]*wo.y+m[10]*wo.z+m[11]);
+            d = V::new(m[0]*wd.x+m[1]*wd.y+m[2]*wd.z, m[4]*wd.x+m[5]*wd.y+m[6]*wd.z, m[8]*wd.x+m[9]*wd.y+m[10]*wd.z);
+            inv = V::new(1.0/d.x, 1.0/d.y, 1.0/d.z); cur = ins.root; cnt = 0; continue;
+        } else {
+            for k in cur..cur+cnt {
+                let t = &*p.tris.add(k as usize); let e1 = V::new(t.e1[0],t.e1[1],t.e1[2]); let e2 = V::new(t.e2[0],t.e2[1],t.e2[2]);
+                let pv = d.cross(e2); let det = e1.dot(pv); let id = 1.0/det; let tv = o.sub(V::new(t.v0[0],t.v0[1],t.v0[2]));
+                let u = tv.dot(pv)*id; let qv = tv.cross(e1); let v = d.dot(qv)*id; let tt = e2.dot(qv)*id;
+                if u >= 0.0 && v >= 0.0 && u+v <= 1.0 && tt > 1e-3 && tt < hit.t { hit = Hit { t: tt, tri: k, inst: cur_inst }; if any { return hit; } }
+            }
+        }
+        loop {
+            if sp == 0 { return hit; }
+            sp -= 1; let e = *stack.get_unchecked(sp);
+            if e == TOP { cur_inst = !0; o = wo; d = wd; inv = V::new(1.0/d.x, 1.0/d.y, 1.0/d.z); continue; }
+            cur = e & 0x07ff_ffff; cnt = e >> 27; break;
+        }
+    }
+} }
+#[inline(always)] fn rnd(s: &mut u32) -> f32 { *s = s.wrapping_mul(747796405).wrapping_add(2891336453); let w = ((*s >> ((*s >> 28)+4)) ^ *s).wrapping_mul(277803737); ((w >> 22) ^ w) as f32 * 2.3283064e-10 }
+
+pub trait Tr { unsafe fn tr(&self, p: &Params, o: V, d: V, tmax: f32, any: bool) -> Hit; #[inline(always)] unsafe fn reorder(&self, _k: u32) {} }
+pub struct Soft; impl Tr for Soft { #[inline(always)] unsafe fn tr(&self, p: &Params, o: V, d: V, tmax: f32, any: bool) -> Hit { unsafe { trace(p,o,d,tmax,any) } } }
+#[inline(always)] pub unsafe fn pixel(p: &Params, x: u32, y: u32) -> u32 { unsafe { pixel_t(&Soft, p, x, y) } }
+#[inline(always)] pub unsafe fn pixel_t<T: Tr>(tr: &T, p: &Params, x: u32, y: u32) -> u32 { unsafe {
+    let mut s = (y*p.w+x).wrapping_mul(9781).wrapping_add(p.frame.wrapping_mul(6271)+77); let mut col = V::new(0.,0.,0.); let mut rays = 0u32; let sun = V::new(0.5,0.8,0.3).norm();
+    let mut k = 0; while k < p.spp { k += 1;
+        let ux = (x as f32 + rnd(&mut s))/p.w as f32*2.0-1.0; let uy = (y as f32 + rnd(&mut s))/p.h as f32*2.0-1.0;
+        let mut o = V::new(0.,14.,34.); let mut d = V::new(ux*p.w as f32/p.h as f32*0.55, -uy*0.55-0.35, -1.0).norm(); let mut th = V::new(1.,1.,1.);
+        let mut b = 0; while b < 5 { b += 1;
+            let h = tr.tr(p, o, d, 1e6, false); rays += 1;
+            if h.tri == !0 { let m = max(d.y,0.0); col = col.add(th.mulv(V::new(0.9-0.55*m, 0.95-0.4*m, 1.0-0.05*m))); break; }
+            let t = &*p.tris.add(h.tri as usize); let ng = V::new(t.e1[0],t.e1[1],t.e1[2]).cross(V::new(t.e2[0],t.e2[1],t.e2[2])); let m = &(*p.insts.add(h.inst as usize)).to_world;
+            let mut n = V::new(m[0]*ng.x+m[1]*ng.y+m[2]*ng.z, m[4]*ng.x+m[5]*ng.y+m[6]*ng.z, m[8]*ng.x+m[9]*ng.y+m[10]*ng.z).norm(); if n.dot(d) > 0.0 { n = n.mul(-1.0); }
+            o = o.add(d.mul(h.t)).add(n.mul(0.002)); th = th.mulv(V::new(0.75,0.7,0.62)); rays += 1;
+            if tr.tr(p, o, sun, 1e6, true).tri == !0 { col = col.add(th.mul(max(n.dot(sun),0.0)*2.2*0.318)); }
+            let u1 = rnd(&mut s); let u2 = rnd(&mut s)*6.2831853; let r = sqrt(u1); let a = if n.x.abs() > 0.5 { V::new(0.,1.,0.) } else { V::new(1.,0.,0.) }; let tt = a.cross(n).norm(); let bt = n.cross(tt);
+            d = tt.mul(r*cos(u2)).add(bt.mul(r*sin(u2))).add(n.mul(sqrt(1.0-u1))).norm();
+        }
+    }
+    let q = 1.0/p.spp as f32; *p.out.add((y*p.w+x) as usize) = [col.x*q, col.y*q, col.z*q, 1.0]; rays
+} }
+#[cfg(target_arch = "nvptx64")]
+#[unsafe(no_mangle)] pub unsafe extern "ptx-kernel" fn render(pp: *const Params) { unsafe {
+    use core::arch::nvptx::*;
+    let p = *pp; let x = (_block_idx_x()*_block_dim_x() + _thread_idx_x()) as u32; let y = (_block_idx_y()*_block_dim_y() + _thread_idx_y()) as u32;
+    if x < p.w && y < p.h { let r = pixel(&p, x, y); *p.rays.add((y*p.w+x) as usize) = r; }
+} }
+
+#[cfg(target_arch = "nvptx64")]
+pub mod ox { use super::*; use core::arch::asm;
+    pub struct Rt { pub h: u64, pub ser: bool }
+    macro_rules! g32 { ($n:literal) => {{ let r: u32; asm!(concat!("call ({r}), ", $n, ", ();"), r = out(reg32) r); r }} }
+    impl Tr for Rt { #[inline(always)] unsafe fn tr(&self, _p: &Params, o: V, d: V, tmax: f32, any: bool) -> Hit { unsafe {
+        let flags: u32 = if any { 1 | 4 | 8 } else { 1 | 8 };
+        asm!("call ({o0},{o1},{o2},{o3},{o4},{o5},{o6},{o7},{o8},{o9},{o10},{o11},{o12},{o13},{o14},{o15},{o16},{o17},{o18},{o19},{o20},{o21},{o22},{o23},{o24},{o25},{o26},{o27},{o28},{o29},{o30},{o31}), _optix_hitobject_traverse, ({ty},{h},{ox},{oy},{oz},{dx},{dy},{dz},{t0},{t1},{tm},{vm},{fl},{so},{ss},{ms},{np},{i0},{i1},{i2},{i3},{i4},{i5},{i6},{i7},{i8},{i9},{i10},{i11},{i12},{i13},{i14},{i15},{i16},{i17},{i18},{i19},{i20},{i21},{i22},{i23},{i24},{i25},{i26},{i27},{i28},{i29},{i30},{i31});",
+            o0 = out(reg32) _, o1 = out(reg32) _, o2 = out(reg32) _, o3 = out(reg32) _, o4 = out(reg32) _, o5 = out(reg32) _, o6 = out(reg32) _, o7 = out(reg32) _, o8 = out(reg32) _, o9 = out(reg32) _, o10 = out(reg32) _, o11 = out(reg32) _, o12 = out(reg32) _, o13 = out(reg32) _, o14 = out(reg32) _, o15 = out(reg32) _, o16 = out(reg32) _, o17 = out(reg32) _, o18 = out(reg32) _, o19 = out(reg32) _, o20 = out(reg32) _, o21 = out(reg32) _, o22 = out(reg32) _, o23 = out(reg32) _, o24 = out(reg32) _, o25 = out(reg32) _, o26 = out(reg32) _, o27 = out(reg32) _, o28 = out(reg32) _, o29 = out(reg32) _, o30 = out(reg32) _, o31 = out(reg32) _, ty = in(reg32) 0u32, h = in(reg64) self.h, ox = in(reg32) o.x, oy = in(reg32) o.y, oz = in(reg32) o.z, dx = in(reg32) d.x, dy = in(reg32) d.y, dz = in(reg32) d.z,
+            t0 = in(reg32) 0.001f32, t1 = in(reg32) tmax, tm = in(reg32) 0f32, vm = in(reg32) 255u32, fl = in(reg32) flags, so = in(reg32) 0u32, ss = in(reg32) 0u32, ms = in(reg32) 0u32, np = in(reg32) 0u32, i0 = in(reg32) 0u32, i1 = in(reg32) 0u32, i2 = in(reg32) 0u32, i3 = in(reg32) 0u32, i4 = in(reg32) 0u32, i5 = in(reg32) 0u32, i6 = in(reg32) 0u32, i7 = in(reg32) 0u32, i8 = in(reg32) 0u32, i9 = in(reg32) 0u32, i10 = in(reg32) 0u32, i11 = in(reg32) 0u32, i12 = in(reg32) 0u32, i13 = in(reg32) 0u32, i14 = in(reg32) 0u32, i15 = in(reg32) 0u32, i16 = in(reg32) 0u32, i17 = in(reg32) 0u32, i18 = in(reg32) 0u32, i19 = in(reg32) 0u32, i20 = in(reg32) 0u32, i21 = in(reg32) 0u32, i22 = in(reg32) 0u32, i23 = in(reg32) 0u32, i24 = in(reg32) 0u32, i25 = in(reg32) 0u32, i26 = in(reg32) 0u32, i27 = in(reg32) 0u32, i28 = in(reg32) 0u32, i29 = in(reg32) 0u32, i30 = in(reg32) 0u32, i31 = in(reg32) 0u32);
+        if g32!("_optix_hitobject_is_hit") == 0 { return Hit { t: tmax, tri: !0, inst: !0 }; }
+        if any { return Hit { t: 0.0, tri: 0, inst: 0 }; }
+        if self.ser { asm!("call (), _optix_hitobject_reorder, ({a},{b});", a = in(reg32) 0u32, b = in(reg32) 0u32); }
+        let t: f32; asm!("call ({r}), _optix_hitobject_get_ray_tmax, ();", r = out(reg32) t);
+        Hit { t, tri: g32!("_optix_hitobject_get_primitive_idx"), inst: g32!("_optix_hitobject_get_instance_id") }
+    } } }
+    #[inline(always)] unsafe fn go(ser: bool) { unsafe {
+        let sbt: u64; asm!("call ({r}), _optix_get_sbt_data_ptr_64, ();", r = out(reg64) sbt); let q = sbt as *const u64; let p = *(*q as *const Params); let h = *q.add(1);
+        let x = g32!("_optix_get_launch_index_x"); let y = g32!("_optix_get_launch_index_y"); let r = pixel_t(&Rt { h, ser }, &p, x, y); *p.rays.add((y*p.w+x) as usize) = r;
+    } }
+    #[unsafe(no_mangle)] pub unsafe extern "ptx-kernel" fn __raygen__plain() { unsafe { go(false) } }
+    #[unsafe(no_mangle)] pub unsafe extern "ptx-kernel" fn __raygen__ser() { unsafe { go(true) } }
+}

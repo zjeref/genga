@@ -1,0 +1,137 @@
+{
+ "recipe": "Book",
+ "about": "A game-ready old book, lying flat: leather cover, ribs, pages, metal corners and clasp",
+ "tags": ["reading", "library", "magic", "study", "game", "prop"],
+ "inputs": {
+  "width": {"value": 0.17, "min": 0.05, "max": 0.4, "unit": "m"},
+  "height": {"value": 0.24, "min": 0.07, "max": 0.5, "unit": "m"},
+  "thickness": {"value": 0.05, "min": 0.01, "max": 0.15, "unit": "m"},
+  "ribs": {"value": 4, "min": 0, "max": 6, "unit": "count"},
+  "metal": {"value": true},
+  "color": {"value": "#6d2a24", "unit": "color"},
+  "accent": {"value": "#a8874a", "unit": "color"},
+  "paper": {"value": "#d8c9a2", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"}
+ },
+ "vars": {"cover": "clamp(thickness*0.09, 0.002, 0.008)"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Book Cover", "preset": "leather", "color": "=color", "scale": 2}},
+  {"op": "material.add", "params": {"name": "Book Pages", "preset": "matte", "color": "=paper"}},
+  {"op": "material.add", "params": {"name": "Book Metal", "preset": "iron", "color": "=accent"}},
+  {
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Pages", "size": ["=width - cover*2", "=height - cover*3", "=thickness - cover*2"], "location": ["=cover*0.4", 0, "=thickness/2"], "material": "Book Pages"}
+  },
+  {
+   "$repeat": {"i": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Cover {i}", "size": ["=width", "=height", "=cover"], "location": [0, 0, "=if(i, thickness - cover/2, cover/2)"], "material": "Book Cover"}
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Spine",
+    "sections": [["=-height/2", 1], ["=height/2", 1]],
+    "location": ["=-width/2", 0, "=thickness/2"],
+    "rotation": [90, 0, 0],
+    "material": "Book Cover",
+    "hard": 40,
+    "outline": [
+     ["=cover", "=-thickness/2"],
+     ["=cover", "=thickness/2"],
+     ["=-thickness*0.08", "=thickness/2 - cover*0.2"],
+     ["=-thickness*0.22", "=thickness*0.28"],
+     ["=-thickness*0.27", 0],
+     ["=-thickness*0.22", "=-thickness*0.28"],
+     ["=-thickness*0.08", "=-thickness/2 + cover*0.2"]
+    ]
+   }
+  },
+  {
+   "$repeat": {"i": "=ribs"},
+   "$if": "=ribs > 0",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Rib {i}",
+    "sections": [["=-height*0.018", 1], ["=height*0.018", 1]],
+    "location": ["=-width/2", "=((i + 0.5)/ribs - 0.5)*height*0.86", "=thickness/2"],
+    "rotation": [90, 0, 0],
+    "material": "Book Cover",
+    "hard": 40,
+    "outline": [
+     ["=cover", "=-thickness/2 - cover*0.6"],
+     ["=cover", "=thickness/2 + cover*0.6"],
+     ["=-thickness*0.12", "=thickness/2 + cover*0.4"],
+     ["=-thickness*0.29", "=thickness*0.3"],
+     ["=-thickness*0.35", 0],
+     ["=-thickness*0.29", "=-thickness*0.3"],
+     ["=-thickness*0.12", "=-thickness/2 - cover*0.4"]
+    ]
+   }
+  },
+  {
+   "$repeat": {"i": 2, "s": 1, "q": 2},
+   "$if": "=metal",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Corner {i}{s}{q}",
+    "sections": [[0, 1], ["=cover*1.7", 1]],
+    "location": ["=width/2 + cover*0.4 - s*0", "=(q*2 - 1)*(height/2 + cover*0.4)", "=if(i, thickness - cover*1.3, -cover*0.35)"],
+    "rotation": [0, 0, "=if(q, 180, 90)"],
+    "material": "Book Metal",
+    "hard": 0,
+    "outline": [[0, 0], ["=width*0.2", 0], ["=width*0.05", "=width*0.05"], [0, "=width*0.2"]]
+   }
+  },
+  {
+   "$if": "=metal",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Emblem",
+    "sections": [{"$repeat": {"j": 20}, "at": ["=cos(j*360/20)*(width*0.2)", "=sin(j*360/20)*(width*0.2)", 0], "size": ["=width*0.045", "=width*0.045"]}],
+    "location": ["=width*0.04", 0, "=thickness"],
+    "material": "Book Metal",
+    "closed": true,
+    "sides": 6
+   }
+  },
+  {
+   "$if": "=metal",
+   "op": "object.add",
+   "params": {
+    "type": "sphere",
+    "name": "Emblem Stone",
+    "size": ["=width*0.2", "=width*0.2", "=cover*1.2"],
+    "location": ["=width*0.04", 0, "=thickness"],
+    "material": "Book Metal",
+    "params": {"segments": 16, "rings": 8}
+   }
+  },
+  {
+   "$if": "=metal",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Clasp",
+    "sections": [[0, 1], ["=height*0.09", 1]],
+    "location": ["=width/2", "=height*0.045", 0],
+    "rotation": [90, 0, 0],
+    "material": "Book Metal",
+    "hard": 0,
+    "outline": [
+     ["=-width*0.16", "=thickness + cover*0.7"],
+     ["=-width*0.16", "=thickness - cover*0.1"],
+     ["=cover*0.5", "=thickness - cover*0.1"],
+     ["=cover*0.5", "=cover*0.1"],
+     ["=-width*0.12", "=cover*0.1"],
+     ["=-width*0.12", "=-cover*0.5"],
+     ["=cover*1.4", "=-cover*0.5"],
+     ["=cover*1.4", "=thickness + cover*0.7"]
+    ]
+   }
+  },
+  {"$if": "=metal", "op": "asset.part", "params": {"objects": ["Emblem*"], "painted": true}},
+  {"op": "material.wear", "params": {"material": ["Book Cover"], "amount": "=age", "like": "cloth", "edges": "=age"}},
+  {"$if": "=metal", "op": "material.wear", "params": {"material": "Book Metal", "amount": "=age"}},
+  {"op": "material.wear", "params": {"material": "Book Pages", "amount": "=age", "like": "cloth"}}
+ ]
+}

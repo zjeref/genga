@@ -1,0 +1,78 @@
+{
+ "form": "palm",
+ "height": 8,
+ "trunk": 0.02,
+ "tip": 0.012,
+ "flare": 0.75,
+ "lean": 0.2,
+ "clear": 0.9,
+ "crown": [
+  0.62,
+  1.12
+ ],
+ "wide": 0.36,
+ "clumps": 23,
+ "limbs": 0,
+ "rise": 40,
+ "lift": -0.6,
+ "gnarl": 0.05,
+ "cards": 1,
+ "card": 0.13,
+ "cup": 0.35,
+ "droop": 1.0,
+ "middle": 0.62,
+ "evergreen": true,
+ "near_wood": {
+  "sides": [
+   10,
+   0,
+   0,
+   0
+  ],
+  "pieces": [
+   14,
+   0,
+   0,
+   0
+  ]
+ },
+ "middle_wood": {
+  "sides": [
+   6,
+   0,
+   0,
+   0
+  ],
+  "pieces": [
+   6,
+   0,
+   0,
+   0
+  ]
+ },
+ "leaf": {
+  "sit": "frond",
+  "shape": "lance",
+  "length": 0.42,
+  "width": 0.062,
+  "branches": 34,
+  "top": "#64883a",
+  "bottom": "#3f6029",
+  "vein": "#a3ad60",
+  "twig": "#a39a55",
+  "vary": 0.12
+ },
+ "bark": {
+  "skin": "rings",
+  "size": 0.7,
+  "ridges": [
+   14,
+   6
+  ],
+  "gap": 0.2,
+  "deep": 0.9,
+  "crest": "#94826a",
+  "furrow": "#54463a",
+  "moss": 0.0
+ }
+}

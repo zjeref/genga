@@ -1,0 +1,274 @@
+{
+ "recipe": "Stairs",
+ "about": "A staircase: solid, open or spiral, with railings if wanted",
+ "tags": ["building", "architecture", "steps", "spiral"],
+ "inputs": {
+  "steps": {"value": 11, "min": 2, "max": 30, "unit": "count"},
+  "style": {"value": "solid", "options": ["solid", "open", "spiral"]},
+  "width": {"value": 1.1, "min": 0.5, "max": 3, "unit": "m"},
+  "rise": {"value": 0.17, "min": 0.1, "max": 0.24, "unit": "m", "about": "height of a step"},
+  "run": {"value": 0.28, "min": 0.2, "max": 0.45, "unit": "m", "about": "depth of a step"},
+  "turn": {"value": 26, "min": 12, "max": 40, "unit": "degrees", "about": "per step, only spiral"},
+  "railing": {"value": true},
+  "color": {"value": "#b9b2a6", "unit": "color"},
+  "tread_color": {"value": "#8a5a36", "unit": "color"},
+  "metal": {"value": "#2f3136", "unit": "color"}
+ },
+ "vars": {
+  "tread": 0.035,
+  "hub": 0.08,
+  "slope": "atan2(rise, if(style == 'spiral', (hub + width/2)*turn*pi/180, run))",
+  "head": "rise*(360/turn - 1.12) - 0.06",
+  "inner": "min(max(hub, rise/(turn*pi/180)/tan(42)), hub + width/2)"
+ },
+ "notes": [
+  {
+   "$if": "=slope > 45.01",
+   "$value": "these stairs rise {round(slope)} degrees; a CharacterBody3D of Godot climbs 45 at most (floor_max_angle): make \"rise\" smaller or \"{if(style == 'spiral', 'turn', 'run')}\" larger"
+  },
+  {"$if": "=railing and width < 0.86", "$value": "a player of the usual width, 0.7 m, does not fit between these railings: \"width\" from 0.9 on, or \"railing\": false"},
+  {
+   "$if": "=style == 'spiral' and (steps + 1)*turn > 360 and head < 1.95",
+   "$value": "between two turns of these stairs is only {round(head, 2)} m of room, so a player of 1.8 m hits the head: make \"rise\" larger or \"turn\" smaller"
+  }
+ ],
+ "steps": [
+  {"op": "material.add", "params": {"name": "Stair Body", "preset": "matte", "color": "=color"}},
+  {"op": "material.add", "params": {"name": "Stair Tread", "preset": "wood", "color": "=tread_color"}},
+  {"op": "material.add", "params": {"name": "Stair Rail", "preset": "metal", "color": "=metal", "roughness": 0.4}},
+  {
+   "$if": "=style == 'solid'",
+   "op": "clay.add",
+   "params": {
+    "name": "Body",
+    "shapes": [
+     {
+      "name": "Steps",
+      "shape": "extrude",
+      "height": "=width - 0.04",
+      "rotation": [90, 0, 90],
+      "outline": [{"$repeat": {"i": "=steps", "k": 2}, "$value": ["=i*run", "=max(0, (i + k)*rise - tread)"]}, ["=steps*run", "=steps*rise - tread"], ["=steps*run", 0]]
+     }
+    ],
+    "location": [0, 0, 0],
+    "material": "Stair Body"
+   }
+  },
+  {
+   "$repeat": {"i": "=steps"},
+   "$if": "=style != 'spiral'",
+   "op": "object.add",
+   "params": {
+    "type": "rounded_box",
+    "name": "Tread {i + 1}",
+    "size": ["=width", "=run + 0.03", "=tread"],
+    "location": [0, "=(i + 0.5)*run - 0.015", "=(i + 1)*rise - tread/2"],
+    "params": {"radius": 0.006, "segments": 3},
+    "material": "Stair Tread"
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=style == 'open'",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Stringer {s + 1}",
+    "size": [0.05, "=sqrt((steps*run)^2 + (steps*rise)^2)", 0.2],
+    "location": ["=(s*2 - 1) * (width/2 - 0.08)", "=steps*run/2 + run*0.1", "=steps*rise/2 - 0.08"],
+    "rotation": ["=atan2(rise, run)", 0, 0],
+    "material": "Stair Rail"
+   }
+  },
+  {
+   "$repeat": {"i": "=steps"},
+   "$if": "=style == 'spiral'",
+   "op": "clay.add",
+   "params": {
+    "name": "Tread {i + 1}",
+    "shapes": [
+     {
+      "name": "Wedge",
+      "shape": "extrude",
+      "height": "=tread*1.2",
+      "round": 0.004,
+      "outline": [
+       ["=hub*0.6*cos(-turn*0.56)", "=hub*0.6*sin(-turn*0.56)"],
+       ["=(hub + width)*cos(-turn*0.56)", "=(hub + width)*sin(-turn*0.56)"],
+       ["=(hub + width)*1.005", 0],
+       ["=(hub + width)*cos(turn*0.56)", "=(hub + width)*sin(turn*0.56)"],
+       ["=hub*0.6*cos(turn*0.56)", "=hub*0.6*sin(turn*0.56)"]
+      ]
+     }
+    ],
+    "location": [0, 0, "=(i + 1)*rise - tread*0.6"],
+    "rotation": [0, 0, "=i*turn"],
+    "material": "Stair Tread"
+   }
+  },
+  {
+   "$if": "=style == 'spiral'",
+   "op": "object.add",
+   "params": {
+    "type": "cylinder",
+    "name": "Column",
+    "size": ["=hub*2", "=hub*2", "=steps*rise + if(railing, 0.95, 0.05)"],
+    "location": [0, 0, "=(steps*rise + if(railing, 0.95, 0.05))/2"],
+    "material": "Stair Rail"
+   }
+  },
+  {
+   "$repeat": {"s": 2, "i": "=steps"},
+   "$if": "=railing and style != 'spiral'",
+   "op": "object.add",
+   "params": {
+    "type": "cylinder",
+    "name": "Baluster {s} {i}",
+    "size": [0.022, 0.022, 0.9],
+    "location": ["=(s*2 - 1) * (width/2 - 0.05)", "=(i + 0.5)*run", "=(i + 1)*rise + 0.45"],
+    "params": {"vertices": 12},
+    "material": "Stair Rail"
+   }
+  },
+  {
+   "$repeat": {"i": "=steps"},
+   "$if": "=railing and style == 'spiral'",
+   "op": "object.add",
+   "params": {
+    "type": "cylinder",
+    "name": "Baluster {i}",
+    "size": [0.022, 0.022, 0.9],
+    "location": ["=(hub + width - 0.06)*cos(i*turn)", "=(hub + width - 0.06)*sin(i*turn)", "=(i + 1)*rise + 0.45"],
+    "params": {"vertices": 12},
+    "material": "Stair Rail"
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=railing and style != 'spiral'",
+   "op": "clay.add",
+   "params": {
+    "name": "Handrail {s + 1}",
+    "shapes": [
+     {
+      "name": "Rail",
+      "shape": "capsule",
+      "from": ["=(s*2 - 1) * (width/2 - 0.05)", "=run*0.2", "=rise*0.7 + 0.91"],
+      "to": ["=(s*2 - 1) * (width/2 - 0.05)", "=(steps - 0.2)*run", "=(steps + 0.3)*rise + 0.91"],
+      "radius": 0.026
+     }
+    ],
+    "location": [0, 0, 0],
+    "material": "Stair Tread"
+   }
+  },
+  {
+   "$if": "=railing and style == 'spiral'",
+   "op": "clay.add",
+   "params": {
+    "name": "Handrail",
+    "shapes": [
+     {
+      "name": "Rail",
+      "shape": "tube",
+      "radius": 0.026,
+      "points": [{"$repeat": {"i": "=steps"}, "$value": ["=(hub + width - 0.06)*cos(i*turn)", "=(hub + width - 0.06)*sin(i*turn)", "=(i + 1)*rise + 0.91"]}]
+     }
+    ],
+    "location": [0, 0, 0],
+    "material": "Stair Tread"
+   }
+  },
+  {
+   "$if": "=style != 'spiral'",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Bump Ramp",
+    "sections": [["=-width/2", 1], ["=width/2", 1]],
+    "rotation": [90, 0, 90],
+    "hard": 0,
+    "outline": [
+     ["=-run - 0.03", 0],
+     ["=if(style == 'solid', steps*run, (rise + 0.25)*run/rise - run - 0.03)", 0],
+     ["=steps*run", "=if(style == 'solid', 0, steps*rise - 0.25 + 0.03*rise/run)"],
+     ["=steps*run", "=steps*rise"],
+     ["=(steps - 1)*run - 0.03", "=steps*rise"]
+    ]
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=railing and style != 'spiral'",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Bump Railing {s}",
+    "sections": [["=(s*2 - 1)*(width/2 - 0.05) - 0.025", 1], ["=(s*2 - 1)*(width/2 - 0.05) + 0.025", 1]],
+    "rotation": [90, 0, 90],
+    "hard": 0,
+    "outline": [[0, 0], ["=steps*run", "=steps*rise - 0.05"], ["=steps*run", "=steps*rise + 0.93"], [0, "=rise*0.7 + 0.93"]]
+   }
+  },
+  {
+   "$repeat": {"i": "=steps + 1"},
+   "$let": {
+    "a": "=(i - 1.56)*turn",
+    "b": "=a + if(i < steps, turn, turn*1.12)",
+    "c": "=(a + b)/2",
+    "low": "=i*rise",
+    "high": "=min(i + 1, steps)*rise",
+    "r": "=hub + width",
+    "t": 0.06
+   },
+   "$if": "=style == 'spiral'",
+   "op": "mesh.create",
+   "params": {
+    "name": "Bump Ramp {i}",
+    "vertices": [
+     ["=inner*cos(a)", "=inner*sin(a)", "=low"],
+     ["=r*cos(a)", "=r*sin(a)", "=low"],
+     ["=r*1.005*cos(c)", "=r*1.005*sin(c)", "=(low + high)/2"],
+     ["=r*cos(b)", "=r*sin(b)", "=high"],
+     ["=inner*cos(b)", "=inner*sin(b)", "=high"],
+     ["=inner*cos(a)", "=inner*sin(a)", "=max(0, low - t)"],
+     ["=r*cos(a)", "=r*sin(a)", "=max(0, low - t)"],
+     ["=r*1.005*cos(c)", "=r*1.005*sin(c)", "=max(0, (low + high)/2 - t)"],
+     ["=r*cos(b)", "=r*sin(b)", "=max(0, high - t)"],
+     ["=inner*cos(b)", "=inner*sin(b)", "=max(0, high - t)"]
+    ],
+    "faces": [[0, 1, 2, 3, 4], [9, 8, 7, 6, 5], [0, 5, 6, 1], [1, 6, 7, 2], [2, 7, 8, 3], [3, 8, 9, 4], [4, 9, 5, 0]]
+   }
+  },
+  {
+   "$repeat": {"i": "=steps - 1"},
+   "$let": {"q": "=hub + width - 0.085", "r": "=hub + width - 0.035", "a": "=i*turn", "b": "=(i + 1)*turn", "low": "=(i + 1)*rise", "high": "=(i + 2)*rise"},
+   "$if": "=railing and style == 'spiral'",
+   "op": "mesh.create",
+   "params": {
+    "name": "Bump Railing {i}",
+    "vertices": [
+     ["=q*cos(a)", "=q*sin(a)", "=low - 0.05"],
+     ["=r*cos(a)", "=r*sin(a)", "=low - 0.05"],
+     ["=r*cos(b)", "=r*sin(b)", "=high - 0.05"],
+     ["=q*cos(b)", "=q*sin(b)", "=high - 0.05"],
+     ["=q*cos(a)", "=q*sin(a)", "=low + 0.93"],
+     ["=r*cos(a)", "=r*sin(a)", "=low + 0.93"],
+     ["=r*cos(b)", "=r*sin(b)", "=high + 0.93"],
+     ["=q*cos(b)", "=q*sin(b)", "=high + 0.93"]
+    ],
+    "faces": [[3, 2, 1, 0], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]
+   }
+  },
+  {
+   "$if": "=style == 'spiral'",
+   "op": "object.add",
+   "params": {
+    "type": "cylinder",
+    "name": "Bump Column",
+    "size": ["=hub*2", "=hub*2", "=steps*rise + if(railing, 0.95, 0.05)"],
+    "location": [0, 0, "=(steps*rise + if(railing, 0.95, 0.05))/2"],
+    "params": {"vertices": 10}
+   }
+  },
+  {"op": "asset.part", "params": {"objects": "Bump*", "collision": true}}
+ ]
+}

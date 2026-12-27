@@ -1,0 +1,107 @@
+{
+ "recipe": "Rocket",
+ "about": "A toy rocket with fins, porthole and flame",
+ "tags": ["vehicle", "space", "toy", "cartoon", "launch"],
+ "inputs": {
+  "height": {"value": 2, "min": 0.3, "max": 30, "unit": "m"},
+  "width": {"value": 0.3, "min": 0.14, "max": 0.6, "about": "compared with the height"},
+  "belly": {"value": 0.6, "min": 0, "max": 1, "about": "how round it is"},
+  "fins": {"value": 3, "min": 3, "max": 8, "unit": "count"},
+  "portholes": {"value": 2, "min": 0, "max": 4, "unit": "count"},
+  "flame": {"value": false},
+  "color": {"value": "#f2efe6", "unit": "color"},
+  "accent": {"value": "#d63c2f", "unit": "color"},
+  "glass": {"value": "#7fc4e8", "unit": "color"}
+ },
+ "vars": {"w": "width/2"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Rocket Glass", "preset": "glossy_plastic", "color": "=glass"}},
+  {"$if": "=flame", "op": "material.add", "params": {"name": "Rocket Flame", "color": "#ff9a2e", "emission": "#ff8a1f", "emission_strength": 6}},
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Rocket",
+    "shapes": [
+     {
+      "name": "Body",
+      "shape": "revolve",
+      "smooth": true,
+      "outline": [
+       [0, 0.12],
+       ["=w*0.62", 0.12],
+       ["=w*(0.82 + 0.1*belly)", 0.24],
+       ["=w*(0.9 + 0.1*belly)", 0.45],
+       ["=w*(0.86 + 0.02*belly)", 0.66],
+       ["=w*0.52", 0.86],
+       ["=w*0.16", 0.975],
+       [0, 1]
+      ],
+      "color": "=color"
+     },
+     {"name": "Nose", "shape": "box", "size": [3, 3, 1], "location": [0, 0, 1.29], "op": "paint", "color": "=accent"},
+     {"name": "Ring", "shape": "box", "size": [3, 3, 0.05], "location": [0, 0, 0.27], "op": "paint", "color": "=accent"},
+     {
+      "name": "Fin",
+      "shape": "extrude",
+      "height": "=w*0.16",
+      "round": "=w*0.05",
+      "smooth": false,
+      "outline": [["=w*0.6", 0.38], ["=w*1.35", 0.2], ["=w*1.62", 0.0], ["=w*1.3", 0.03], ["=w*0.98", 0.1], ["=w*0.5", 0.14]],
+      "rotation": [90, 0, 0],
+      "count": "=fins",
+      "turn": "=360/fins",
+      "blend": "=w*0.09",
+      "color": "=accent"
+     },
+     {"name": "Nozzle", "shape": "cylinder", "radius": "=w*0.6", "top": "=w*0.42", "height": 0.08, "location": [0, 0, 0.09], "color": "#4a4d55"},
+     {"name": "Nozzle Hole", "shape": "cylinder", "radius": "=w*0.5", "top": "=w*0.34", "height": 0.08, "location": [0, 0, 0.07], "op": "cut", "color": "#26272b"},
+     {
+      "$repeat": {"i": "=portholes"},
+      "$let": {
+       "z": "=0.7 - i*0.36/max(portholes, 2)",
+       "s": "=w*0.34*(1 - i*0.1)*if(portholes > 2, 0.62, 1)",
+       "y": "=-w*(0.9 + 0.1*belly - 3.4*max(z - 0.5, 0)^2)",
+       "tilt": "=atan2(6.8*w*max(z - 0.5, 0), 1)"
+      },
+      "name": "Porthole {i + 1}",
+      "shape": "torus",
+      "radius": "=s",
+      "thick": "=w*0.07",
+      "rotation": ["=90 - tilt", 0, 0],
+      "location": [0, "=y", "=z"],
+      "color": "#c7ccd4"
+     },
+     {
+      "$repeat": {"i": "=portholes"},
+      "$let": {
+       "z": "=0.7 - i*0.36/max(portholes, 2)",
+       "s": "=w*0.34*(1 - i*0.1)*if(portholes > 2, 0.62, 1)",
+       "y": "=-w*(0.9 + 0.1*belly - 3.4*max(z - 0.5, 0)^2)",
+       "tilt": "=atan2(6.8*w*max(z - 0.5, 0), 1)"
+      },
+      "name": "Pane {i + 1}",
+      "shape": "sphere",
+      "size": ["=s*1.9", "=w*0.2", "=s*1.9"],
+      "rotation": ["=-tilt", 0, 0],
+      "location": [0, "=y", "=z"],
+      "material": "Rocket Glass"
+     }
+    ],
+    "location": [0, 0, "=if(flame, height*0.35, 0)"],
+    "scale": "=height",
+    "roughness": 0.35
+   }
+  },
+  {
+   "$if": "=flame",
+   "op": "clay.add",
+   "params": {
+    "name": "Flame",
+    "shapes": [{"name": "Flame", "shape": "revolve", "smooth": true, "outline": [[0, 0.09], ["=w*0.36", 0.07], ["=w*0.46", -0.06], ["=w*0.2", -0.22], [0, -0.34]]}],
+    "location": [0, 0, "=height*0.35"],
+    "scale": "=height",
+    "material": "Rocket Flame"
+   }
+  }
+ ]
+}

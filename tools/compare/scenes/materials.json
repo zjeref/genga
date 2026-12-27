@@ -1,0 +1,6532 @@
+{
+"f_diffuse": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.8,
+0.2,
+0.1,
+1
+]
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_diffuse": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.8,
+0.2,
+0.1,
+1
+]
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_diffuse_rough": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Roughness": 1.0
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_diffuse_rough": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Roughness": 1.0
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_plastic": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+]
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_plastic": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+]
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_plastic_sharp": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Roughness": 0.1
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_plastic_sharp": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Roughness": 0.1
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_plastic_mirror": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Roughness": 0.0
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_plastic_mirror": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Roughness": 0.0
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_plastic_rough": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Roughness": 1.0
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_plastic_rough": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Roughness": 1.0
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_plastic_ior2": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"IOR": 2.0,
+"Roughness": 0.3
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_plastic_ior2": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"IOR": 2.0,
+"Roughness": 0.3
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_spec_none": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Specular IOR Level": 0.0
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_spec_none": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Specular IOR Level": 0.0
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_spec_full": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Specular IOR Level": 1.0,
+"Roughness": 0.3
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_spec_full": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Specular IOR Level": 1.0,
+"Roughness": 0.3
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_spec_tint": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Specular Tint": [
+0.1,
+0.3,
+1,
+1
+],
+"Roughness": 0.3
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_spec_tint": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Specular Tint": [
+0.1,
+0.3,
+1,
+1
+],
+"Roughness": 0.3
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_chalk": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Diffuse Roughness": 1.0
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_chalk": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Diffuse Roughness": 1.0
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_metal_sharp": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+1,
+0.7,
+0.3,
+1
+],
+"Metallic": 1.0,
+"Roughness": 0.1
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_metal_sharp": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+1,
+0.7,
+0.3,
+1
+],
+"Metallic": 1.0,
+"Roughness": 0.1
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_metal": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+1,
+0.7,
+0.3,
+1
+],
+"Metallic": 1.0,
+"Roughness": 0.4
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_metal": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+1,
+0.7,
+0.3,
+1
+],
+"Metallic": 1.0,
+"Roughness": 0.4
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_metal_rough": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+1,
+0.7,
+0.3,
+1
+],
+"Metallic": 1.0,
+"Roughness": 0.9
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_metal_rough": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+1,
+0.7,
+0.3,
+1
+],
+"Metallic": 1.0,
+"Roughness": 0.9
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_metal_mirror": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.9,
+0.5,
+0.3,
+1
+],
+"Metallic": 1.0,
+"Roughness": 0.0
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_metal_mirror": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.9,
+0.5,
+0.3,
+1
+],
+"Metallic": 1.0,
+"Roughness": 0.0
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_metal_edge": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.6,
+0.5,
+0.4,
+1
+],
+"Specular Tint": [
+0.2,
+0.5,
+1,
+1
+],
+"Metallic": 1.0,
+"Roughness": 0.2
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_metal_edge": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.6,
+0.5,
+0.4,
+1
+],
+"Specular Tint": [
+0.2,
+0.5,
+1,
+1
+],
+"Metallic": 1.0,
+"Roughness": 0.2
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_metal_aniso": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.8,
+0.8,
+1
+],
+"Metallic": 1.0,
+"Roughness": 0.4,
+"Anisotropic": 0.8
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_metal_aniso": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.8,
+0.8,
+1
+],
+"Metallic": 1.0,
+"Roughness": 0.4,
+"Anisotropic": 0.8
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_half_metal": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Metallic": 0.5,
+"Roughness": 0.4
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_half_metal": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Metallic": 0.5,
+"Roughness": 0.4
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_glossy": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfGlossy",
+"inputs": {
+"Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Roughness": 0.3
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_glossy": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfGlossy",
+"inputs": {
+"Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Roughness": 0.3
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_glass": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfGlass",
+"inputs": {
+"Color": [
+1,
+1,
+1,
+1
+],
+"Roughness": 0.0,
+"IOR": 1.45
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_glass": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfGlass",
+"inputs": {
+"Color": [
+1,
+1,
+1,
+1
+],
+"Roughness": 0.0,
+"IOR": 1.45
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_glass_tint": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfGlass",
+"inputs": {
+"Color": [
+0.9,
+0.5,
+0.3,
+1
+],
+"Roughness": 0.0,
+"IOR": 1.45
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_glass_tint": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfGlass",
+"inputs": {
+"Color": [
+0.9,
+0.5,
+0.3,
+1
+],
+"Roughness": 0.0,
+"IOR": 1.45
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_glass_rough": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfGlass",
+"inputs": {
+"Color": [
+1,
+1,
+1,
+1
+],
+"Roughness": 0.4,
+"IOR": 1.45
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_glass_rough": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfGlass",
+"inputs": {
+"Color": [
+1,
+1,
+1,
+1
+],
+"Roughness": 0.4,
+"IOR": 1.45
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_p_glass": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.9,
+0.5,
+0.3,
+1
+],
+"Transmission Weight": 1.0,
+"Roughness": 0.0
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_p_glass": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.9,
+0.5,
+0.3,
+1
+],
+"Transmission Weight": 1.0,
+"Roughness": 0.0
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_p_glass_rough": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.9,
+0.5,
+0.3,
+1
+],
+"Transmission Weight": 1.0,
+"Roughness": 0.4
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_p_glass_rough": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.9,
+0.5,
+0.3,
+1
+],
+"Transmission Weight": 1.0,
+"Roughness": 0.4
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_half_glass": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.9,
+0.5,
+0.3,
+1
+],
+"Transmission Weight": 0.5,
+"Roughness": 0.2
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_half_glass": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.9,
+0.5,
+0.3,
+1
+],
+"Transmission Weight": 0.5,
+"Roughness": 0.2
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_refraction": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfRefraction",
+"inputs": {
+"Color": [
+1,
+1,
+1,
+1
+],
+"Roughness": 0.2,
+"IOR": 1.45
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_refraction": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfRefraction",
+"inputs": {
+"Color": [
+1,
+1,
+1,
+1
+],
+"Roughness": 0.2,
+"IOR": 1.45
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_translucent": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfTranslucent",
+"inputs": {
+"Color": [
+0.8,
+0.2,
+0.1,
+1
+]
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_translucent": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfTranslucent",
+"inputs": {
+"Color": [
+0.8,
+0.2,
+0.1,
+1
+]
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_coat": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Coat Weight": 1.0,
+"Roughness": 0.6
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_coat": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Coat Weight": 1.0,
+"Roughness": 0.6
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_coat_tint": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.8,
+0.8,
+1
+],
+"Coat Weight": 1.0,
+"Coat Tint": [
+1,
+0.3,
+0.1,
+1
+],
+"Coat Roughness": 0.2,
+"Roughness": 0.6
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_coat_tint": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.8,
+0.8,
+1
+],
+"Coat Weight": 1.0,
+"Coat Tint": [
+1,
+0.3,
+0.1,
+1
+],
+"Coat Roughness": 0.2,
+"Roughness": 0.6
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_coat_metal": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+1,
+0.7,
+0.3,
+1
+],
+"Metallic": 1.0,
+"Coat Weight": 1.0,
+"Coat Roughness": 0.03,
+"Roughness": 0.6
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_coat_metal": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+1,
+0.7,
+0.3,
+1
+],
+"Metallic": 1.0,
+"Coat Weight": 1.0,
+"Coat Roughness": 0.03,
+"Roughness": 0.6
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_coat_glow": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0,
+0,
+0,
+1
+],
+"Coat Weight": 1.0,
+"Coat Tint": [
+1,
+0.3,
+0.1,
+1
+],
+"Coat Roughness": 0.2,
+"Emission Color": [
+1,
+1,
+1,
+1
+],
+"Emission Strength": 1.0,
+"Specular IOR Level": 0.0
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_coat_glow": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0,
+0,
+0,
+1
+],
+"Coat Weight": 1.0,
+"Coat Tint": [
+1,
+0.3,
+0.1,
+1
+],
+"Coat Roughness": 0.2,
+"Emission Color": [
+1,
+1,
+1,
+1
+],
+"Emission Strength": 1.0,
+"Specular IOR Level": 0.0
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_sheen": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.1,
+0.1,
+0.3,
+1
+],
+"Sheen Weight": 1.0
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_sheen": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.1,
+0.1,
+0.3,
+1
+],
+"Sheen Weight": 1.0
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_sheen_sharp": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.1,
+0.1,
+0.3,
+1
+],
+"Sheen Weight": 1.0,
+"Sheen Roughness": 0.2,
+"Sheen Tint": [
+1,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_sheen_sharp": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.1,
+0.1,
+0.3,
+1
+],
+"Sheen Weight": 1.0,
+"Sheen Roughness": 0.2,
+"Sheen Tint": [
+1,
+0.5,
+0.5,
+1
+]
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_sheen_glow": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0,
+0,
+0,
+1
+],
+"Sheen Weight": 1.0,
+"Emission Color": [
+1,
+1,
+1,
+1
+],
+"Emission Strength": 1.0,
+"Specular IOR Level": 0.0
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_sheen_glow": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0,
+0,
+0,
+1
+],
+"Sheen Weight": 1.0,
+"Emission Color": [
+1,
+1,
+1,
+1
+],
+"Emission Strength": 1.0,
+"Specular IOR Level": 0.0
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_velvet": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfSheen",
+"inputs": {
+"Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Roughness": 0.4
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_velvet": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfSheen",
+"inputs": {
+"Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Roughness": 0.4
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_glow": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0,
+0,
+0,
+1
+],
+"Emission Color": [
+1,
+0.5,
+0.2,
+1
+],
+"Emission Strength": 1.0
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_glow": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0,
+0,
+0,
+1
+],
+"Emission Color": [
+1,
+0.5,
+0.2,
+1
+],
+"Emission Strength": 1.0
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_skin": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.5,
+0.4,
+1
+],
+"Subsurface Weight": 1.0,
+"Subsurface Scale": 0.05,
+"Roughness": 0.5
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_skin": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.5,
+0.4,
+1
+],
+"Subsurface Weight": 1.0,
+"Subsurface Scale": 0.05,
+"Roughness": 0.5
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_wax": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.7,
+0.3,
+1
+],
+"Subsurface Weight": 1.0,
+"Subsurface Scale": 0.3,
+"Subsurface Radius": [
+1,
+1,
+1
+],
+"Roughness": 0.3
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_wax": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.7,
+0.3,
+1
+],
+"Subsurface Weight": 1.0,
+"Subsurface Scale": 0.3,
+"Subsurface Radius": [
+1,
+1,
+1
+],
+"Roughness": 0.3
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_wax_half": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.7,
+0.3,
+1
+],
+"Subsurface Weight": 0.5,
+"Subsurface Scale": 0.3,
+"Roughness": 0.3
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_wax_half": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.7,
+0.3,
+1
+],
+"Subsurface Weight": 0.5,
+"Subsurface Scale": 0.3,
+"Roughness": 0.3
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_sss": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeSubsurfaceScattering",
+"inputs": {
+"Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Scale": 0.2,
+"Radius": [
+1,
+0.5,
+0.25
+]
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_sss": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeSubsurfaceScattering",
+"inputs": {
+"Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Scale": 0.2,
+"Radius": [
+1,
+0.5,
+0.25
+]
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_film_metal": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.8,
+0.8,
+1
+],
+"Metallic": 1.0,
+"Roughness": 0.2,
+"Thin Film Thickness": 400.0,
+"Thin Film IOR": 1.6
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_film_metal": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.8,
+0.8,
+1
+],
+"Metallic": 1.0,
+"Roughness": 0.2,
+"Thin Film Thickness": 400.0,
+"Thin Film IOR": 1.6
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_film_plastic": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.05,
+0.05,
+0.05,
+1
+],
+"Roughness": 0.1,
+"Thin Film Thickness": 400.0,
+"Thin Film IOR": 1.6
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_film_plastic": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.05,
+0.05,
+0.05,
+1
+],
+"Roughness": 0.1,
+"Thin Film Thickness": 400.0,
+"Thin Film IOR": 1.6
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_film_glass": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+1,
+1,
+1,
+1
+],
+"Transmission Weight": 1.0,
+"Roughness": 0.0,
+"Thin Film Thickness": 300.0
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_film_glass": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+1,
+1,
+1,
+1
+],
+"Transmission Weight": 1.0,
+"Roughness": 0.0,
+"Thin Film Thickness": 300.0
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+},
+"f_alpha": {
+"camera": {
+"location": [
+0,
+-6,
+0
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 90
+}
+},
+"world": [
+1,
+1,
+1
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Alpha": 0.4
+}
+}
+}
+],
+"size": [
+96,
+96
+],
+"samples": 512
+},
+"l_alpha": {
+"camera": {
+"location": [
+0,
+-6,
+1.5
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"lens": 70
+}
+},
+"world": [
+0.05,
+0.05,
+0.05
+],
+"size": [
+96,
+96
+],
+"samples": 2048,
+"lights": [
+{
+"type": "AREA",
+"location": [
+2.5,
+-3,
+3
+],
+"target": [
+0,
+0,
+0
+],
+"data": {
+"energy": 200,
+"shape": "SQUARE",
+"size": 1.5
+}
+},
+{
+"type": "POINT",
+"location": [
+-3,
+2,
+2
+],
+"data": {
+"energy": 300,
+"shadow_soft_size": 0.4
+}
+}
+],
+"objects": [
+{
+"type": "sphere",
+"material": {
+"node": "ShaderNodeBsdfPrincipled",
+"inputs": {
+"Base Color": [
+0.8,
+0.2,
+0.1,
+1
+],
+"Alpha": 0.4
+}
+}
+},
+{
+"type": "plane",
+"location": [
+0,
+0,
+-1
+],
+"scale": [
+10,
+10,
+1
+],
+"material": {
+"node": "ShaderNodeBsdfDiffuse",
+"inputs": {
+"Color": [
+0.5,
+0.5,
+0.5,
+1
+]
+}
+}
+}
+]
+}
+}

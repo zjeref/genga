@@ -1,0 +1,30 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # Tests of the window and the renderer need a graphics card or a quiet machine: run those at home.
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        crates:
+          - "-p genga-core -p genga-geo -p genga-io -p genga-fonts -p genga-vision"
+          - "-p genga-anime -p genga-nature -p genga-gen -p genga-video"
+          - "-p genga-ops"
+          - "-p genga-eval -p genga-sim -p genga-kernel -p genga-py"
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y libffi-dev
+      - run: cargo test --locked ${{ matrix.crates }}

@@ -1,0 +1,68 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+exclude = ["crates/genga-kernel-gpu"]   # GPU build, see tools/build-kernel.sh
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+# ours
+genga-core = { path = "crates/genga-core" }
+genga-geo = { path = "crates/genga-geo" }
+genga-eval = { path = "crates/genga-eval" }
+genga-kernel = { path = "crates/genga-kernel" }
+genga-render = { path = "crates/genga-render" }
+genga-video = { path = "crates/genga-video" }
+genga-io = { path = "crates/genga-io" }
+genga-sim = { path = "crates/genga-sim" }
+genga-anime = { path = "crates/genga-anime" }
+genga-gen = { path = "crates/genga-gen" }
+genga-nature = { path = "crates/genga-nature" }
+genga-ops = { path = "crates/genga-ops" }
+genga-py = { path = "crates/genga-py" }
+genga-agent = { path = "crates/genga-agent" }
+genga-gui = { path = "crates/genga-gui" }
+genga-fonts = { path = "crates/genga-fonts" }
+genga-vision = { path = "crates/genga-vision" }
+# third party (one version each; add here, not in the crates)
+glam = { version = "0.34", features = ["serde", "bytemuck"] }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+schemars = "1.2"
+indexmap = { version = "2", features = ["serde", "rayon"] }
+thiserror = "2"
+anyhow = "1"
+bytemuck = { version = "1.25", features = ["derive"] }
+rayon = "1.12"
+base64 = "0.22"
+flate2 = "1"
+libloading = "0.8"
+log = "0.4"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "hdr", "exr", "tga", "bmp", "webp", "gif", "rayon"] }
+
+[workspace.lints.cargo]
+unused_dependencies = "allow"
+unused_workspace_dependencies = "allow"
+unused_workspace_package_fields = "allow"
+
+[profile.dev]
+opt-level = 1            # geometry and tracing are unusably slow at 0
+debug = "line-tables-only"
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "unwind"         # a failing operator must not kill the app
+debug = false
+[profile.fast]           # quick optimised build for the edit-run loop
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true

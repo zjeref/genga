@@ -1,0 +1,571 @@
+# Every shader node Genga knows. One block per node:
+#   <type> "<label>" <category>
+#     in|out <Socket name>: float|vector|color|shader|int|bool [default...] [min..max]
+#     prop <name>: enum A B C | bool true|false | int N | float X | image | ramp | curves | string
+# Types, labels, socket names and defaults follow Blender 4/5 so existing scripts and files work.
+# Where Blender has two sockets with one name, the later ones get its identifier suffix (_001).
+
+ShaderNodeOutputMaterial "Material Output" output
+  in Surface: shader
+  in Volume: shader
+  in Displacement: vector 0 0 0
+ShaderNodeOutputWorld "World Output" output
+  in Surface: shader
+  in Volume: shader
+
+ShaderNodeBsdfPrincipled "Principled BSDF" shader
+  in Base Color: color 0.8 0.8 0.8 1
+  in Metallic: float 0 0..1
+  in Roughness: float 0.5 0..1
+  in IOR: float 1.5 1..4
+  in Alpha: float 1 0..1
+  in Normal: vector
+  in Diffuse Roughness: float 0 0..1
+  in Subsurface Weight: float 0 0..1
+  in Subsurface Radius: vector 1 0.2 0.1
+  in Subsurface Scale: float 0.05 0..10
+  in Subsurface IOR: float 1.4 1.01..3.8
+  in Subsurface Anisotropy: float 0 0..1
+  in Specular IOR Level: float 0.5 0..1
+  in Specular Tint: color 1 1 1 1
+  in Anisotropic: float 0 0..1
+  in Anisotropic Rotation: float 0 0..1
+  in Tangent: vector
+  in Transmission Weight: float 0 0..1
+  in Coat Weight: float 0 0..1
+  in Coat Roughness: float 0.03 0..1
+  in Coat IOR: float 1.5 1..4
+  in Coat Tint: color 1 1 1 1
+  in Coat Normal: vector
+  in Sheen Weight: float 0 0..1
+  in Sheen Roughness: float 0.5 0..1
+  in Sheen Tint: color 1 1 1 1
+  in Emission Color: color 1 1 1 1
+  in Emission Strength: float 0 0..1000000
+  in Thin Film Thickness: float 0 0..100000
+  in Thin Film IOR: float 1.33 1..1000
+  out BSDF: shader
+  prop distribution: enum MULTI_GGX GGX
+  prop subsurface_method: enum RANDOM_WALK BURLEY RANDOM_WALK_SKIN
+GengaToon "Anime Toon" shader
+  in Color: color 0.8 0.8 0.8 1
+  in Shade Color: color 0.45 0.4 0.55 1
+  in Shade Shift: float 0 -1..1
+  in Shade Softness: float 0.02 0..1
+  in Deep Shade Color: color 0.25 0.2 0.35 1
+  in Deep Shade Amount: float 0 0..1
+  in Shadow Strength: float 1 0..1
+  in Highlight Color: color 0 0 0 1
+  in Highlight Size: float 0.1 0..1
+  in Highlight Softness: float 0.02 0..1
+  in Highlight Stretch: float 0 0..1
+  in Rim Color: color 0 0 0 1
+  in Rim Width: float 0.3 0..1
+  in Rim Softness: float 0.05 0..1
+  in Rim Pixels: float 0 0..64
+  in Rim Direction: float 0 -1..1
+  in Matcap: color 0 0 0 1
+  in Ambient: float 0.15 0..1
+  in Emission Color: color 0 0 0 1
+  in Emission Strength: float 1 0..1000000
+  in Alpha: float 1 0..1
+  in See Through: float 0 0..1
+  in Auto Shade: float 0 0..1
+  in Simple Shadows: float 0 0..1
+  in Normal: vector
+  in Outline Width: float 1 0..10
+  in Outline Color: color 0.02 0.01 0.02 1
+  out BSDF: shader
+ShaderNodeBsdfDiffuse "Diffuse BSDF" shader
+  in Color: color 0.8 0.8 0.8 1
+  in Roughness: float 0 0..1
+  in Normal: vector
+  out BSDF: shader
+ShaderNodeBsdfGlossy "Glossy BSDF" shader
+  in Color: color 0.8 0.8 0.8 1
+  in Roughness: float 0.5 0..1
+  in Anisotropy: float 0 -1..1
+  in Rotation: float 0 0..1
+  in Normal: vector
+  in Tangent: vector
+  out BSDF: shader
+  prop distribution: enum MULTI_GGX GGX BECKMANN ASHIKHMIN_SHIRLEY
+ShaderNodeBsdfGlass "Glass BSDF" shader
+  in Color: color 1 1 1 1
+  in Roughness: float 0 0..1
+  in IOR: float 1.5 1..4
+  in Normal: vector
+  out BSDF: shader
+  prop distribution: enum MULTI_GGX GGX BECKMANN
+ShaderNodeBsdfRefraction "Refraction BSDF" shader
+  in Color: color 1 1 1 1
+  in Roughness: float 0 0..1
+  in IOR: float 1.45 1..4
+  in Normal: vector
+  out BSDF: shader
+ShaderNodeBsdfTranslucent "Translucent BSDF" shader
+  in Color: color 0.8 0.8 0.8 1
+  in Normal: vector
+  out BSDF: shader
+ShaderNodeBsdfTransparent "Transparent BSDF" shader
+  in Color: color 1 1 1 1
+  out BSDF: shader
+ShaderNodeBsdfToon "Toon BSDF" shader
+  in Color: color 0.8 0.8 0.8 1
+  in Size: float 0.5 0..1
+  in Smooth: float 0 0..1
+  in Normal: vector
+  out BSDF: shader
+  prop component: enum DIFFUSE GLOSSY
+ShaderNodeBsdfSheen "Sheen BSDF" shader
+  in Color: color 0.8 0.8 0.8 1
+  in Roughness: float 0.5 0..1
+  in Normal: vector
+  out BSDF: shader
+ShaderNodeSubsurfaceScattering "Subsurface Scattering" shader
+  in Color: color 0.8 0.8 0.8 1
+  in Scale: float 0.05 0..1000
+  in Radius: vector 1 0.2 0.1
+  in IOR: float 1.4 1.01..3.8
+  in Roughness: float 1 0..1
+  in Anisotropy: float 0 0..1
+  in Normal: vector
+  out BSSRDF: shader
+ShaderNodeEmission "Emission" shader
+  in Color: color 1 1 1 1
+  in Strength: float 1 0..1000000
+  out Emission: shader
+ShaderNodeBackground "Background" shader
+  in Color: color 0.8 0.8 0.8 1
+  in Strength: float 1 0..1000000
+  out Background: shader
+ShaderNodeHoldout "Holdout" shader
+  out Holdout: shader
+ShaderNodeMixShader "Mix Shader" shader
+  in Fac: float 0.5 0..1
+  in Shader: shader
+  in Shader_001: shader
+  out Shader: shader
+ShaderNodeAddShader "Add Shader" shader
+  in Shader: shader
+  in Shader_001: shader
+  out Shader: shader
+ShaderNodeVolumeAbsorption "Volume Absorption" shader
+  in Color: color 0.8 0.8 0.8 1
+  in Density: float 1 0..1000
+  out Volume: shader
+ShaderNodeVolumeScatter "Volume Scatter" shader
+  in Color: color 0.8 0.8 0.8 1
+  in Density: float 1 0..1000
+  in Anisotropy: float 0 -1..1
+  out Volume: shader
+ShaderNodeVolumePrincipled "Principled Volume" shader
+  in Color: color 0.5 0.5 0.5 1
+  in Density: float 1 0..1000
+  in Anisotropy: float 0 -1..1
+  in Absorption Color: color 0 0 0 1
+  in Emission Strength: float 0 0..1000
+  in Emission Color: color 1 1 1 1
+  in Blackbody Intensity: float 0 0..1
+  in Temperature: float 1000 0..6500
+  out Volume: shader
+
+ShaderNodeTexImage "Image Texture" texture
+  in Vector: vector
+  out Color: color
+  out Alpha: float
+  prop image: image
+  prop interpolation: enum Linear Closest Cubic Smart
+  prop projection: enum FLAT BOX SPHERE TUBE
+  prop projection_blend: float 0
+  prop extension: enum REPEAT EXTEND CLIP MIRROR
+ShaderNodeTexEnvironment "Environment Texture" texture
+  in Vector: vector
+  out Color: color
+  prop image: image
+  prop interpolation: enum Linear Closest Cubic Smart
+  prop projection: enum EQUIRECTANGULAR MIRROR_BALL
+ShaderNodeTexSky "Sky Texture" texture
+  in Vector: vector
+  out Color: color
+  prop sky_type: enum MULTIPLE_SCATTERING SINGLE_SCATTERING NISHITA HOSEK_WILKIE PREETHAM
+  prop sun_disc: bool true
+  prop sun_size: float 0.009512
+  prop sun_intensity: float 1
+  prop sun_elevation: float 0.261799
+  prop sun_rotation: float 0
+  prop altitude: float 0
+  prop air_density: float 1
+  prop dust_density: float 1
+  prop ozone_density: float 1
+GengaSkyAnime "Anime Sky" texture
+  in Vector: vector
+  in Zenith Color: color 0.05 0.22 0.65 1
+  in Horizon Color: color 0.45 0.75 0.95 1
+  in Ground Color: color 0.25 0.3 0.35 1
+  in Cloud Color: color 1 1 1 1
+  in Cloud Shade Color: color 0.6 0.7 0.88 1
+  in Cloud Amount: float 0.45 0..1
+  in Cloud Scale: float 1 0.05..20
+  in Cloud Softness: float 0.08 0..1
+  in Cloud Drift: float 0
+  in Sun Color: color 1 0.95 0.8 1
+  in Sun Size: float 0.06 0..1
+  in Star Amount: float 0 0..1
+  out Color: color
+  prop sun_elevation: float 0.7
+  prop sun_rotation: float 0
+ShaderNodeTexNoise "Noise Texture" texture
+  in Vector: vector
+  in W: float 0
+  in Scale: float 5
+  in Detail: float 2 0..15
+  in Roughness: float 0.5 0..1
+  in Lacunarity: float 2 0..1000
+  in Offset: float 0
+  in Gain: float 1 0..1000
+  in Distortion: float 0
+  out Fac: float
+  out Color: color
+  prop noise_dimensions: enum 3D 1D 2D 4D
+  prop noise_type: enum FBM MULTIFRACTAL RIDGED_MULTIFRACTAL HYBRID_MULTIFRACTAL HETERO_TERRAIN
+  prop normalize: bool true
+ShaderNodeTexVoronoi "Voronoi Texture" texture
+  in Vector: vector
+  in W: float 0
+  in Scale: float 5
+  in Detail: float 0 0..15
+  in Roughness: float 0.5 0..1
+  in Lacunarity: float 2 0..1000
+  in Smoothness: float 1 0..1
+  in Exponent: float 0.5 0..32
+  in Randomness: float 1 0..1
+  out Distance: float
+  out Color: color
+  out Position: vector
+  out W: float
+  out Radius: float
+  prop voronoi_dimensions: enum 3D 1D 2D 4D
+  prop feature: enum F1 F2 SMOOTH_F1 DISTANCE_TO_EDGE N_SPHERE_RADIUS
+  prop distance: enum EUCLIDEAN MANHATTAN CHEBYCHEV MINKOWSKI
+  prop normalize: bool false
+ShaderNodeTexWave "Wave Texture" texture
+  in Vector: vector
+  in Scale: float 5
+  in Distortion: float 0
+  in Detail: float 2 0..15
+  in Detail Scale: float 1
+  in Detail Roughness: float 0.5 0..1
+  in Phase Offset: float 0
+  out Color: color
+  out Fac: float
+  prop wave_type: enum BANDS RINGS
+  prop bands_direction: enum X Y Z DIAGONAL
+  prop rings_direction: enum X Y Z SPHERICAL
+  prop wave_profile: enum SIN SAW TRI
+ShaderNodeTexMagic "Magic Texture" texture
+  in Vector: vector
+  in Scale: float 5
+  in Distortion: float 1
+  out Color: color
+  out Fac: float
+  prop turbulence_depth: int 2
+ShaderNodeTexChecker "Checker Texture" texture
+  in Vector: vector
+  in Color1: color 0.8 0.8 0.8 1
+  in Color2: color 0.2 0.2 0.2 1
+  in Scale: float 5
+  out Color: color
+  out Fac: float
+ShaderNodeTexBrick "Brick Texture" texture
+  in Vector: vector
+  in Color1: color 0.8 0.8 0.8 1
+  in Color2: color 0.2 0.2 0.2 1
+  in Mortar: color 0 0 0 1
+  in Scale: float 5
+  in Mortar Size: float 0.02 0..0.125
+  in Mortar Smooth: float 0.1 0..1
+  in Bias: float 0 -1..1
+  in Brick Width: float 0.5 0.01..100
+  in Row Height: float 0.25 0.01..100
+  out Color: color
+  out Fac: float
+  prop offset: float 0.5
+  prop offset_frequency: int 2
+  prop squash: float 1
+  prop squash_frequency: int 2
+ShaderNodeTexGradient "Gradient Texture" texture
+  in Vector: vector
+  out Color: color
+  out Fac: float
+  prop gradient_type: enum LINEAR QUADRATIC EASING DIAGONAL SPHERICAL QUADRATIC_SPHERE RADIAL
+ShaderNodeTexWhiteNoise "White Noise Texture" texture
+  in Vector: vector
+  in W: float 0
+  out Value: float
+  out Color: color
+  prop noise_dimensions: enum 3D 1D 2D 4D
+
+ShaderNodeTexCoord "Texture Coordinate" input
+  out Generated: vector
+  out Normal: vector
+  out UV: vector
+  out Object: vector
+  out Camera: vector
+  out Window: vector
+  out Reflection: vector
+ShaderNodeUVMap "UV Map" input
+  out UV: vector
+  prop uv_map: string
+ShaderNodeAttribute "Attribute" input
+  out Color: color
+  out Vector: vector
+  out Fac: float
+  out Alpha: float
+  prop attribute_name: string
+ShaderNodeVertexColor "Color Attribute" input
+  out Color: color
+  out Alpha: float
+  prop layer_name: string
+ShaderNodeNewGeometry "Geometry" input
+  out Position: vector
+  out Normal: vector
+  out Tangent: vector
+  out True Normal: vector
+  out Incoming: vector
+  out Parametric: vector
+  out Backfacing: float
+  out Pointiness: float
+  out Random Per Island: float
+ShaderNodeObjectInfo "Object Info" input
+  out Location: vector
+  out Color: color
+  out Alpha: float
+  out Object Index: float
+  out Material Index: float
+  out Random: float
+ShaderNodeParticleInfo "Particle Info" input
+  out Index: float
+  out Random: float
+  out Age: float
+  out Lifetime: float
+  out Location: vector
+  out Size: float
+  out Velocity: vector
+ShaderNodeCameraData "Camera Data" input
+  out View Vector: vector
+  out View Z Depth: float
+  out View Distance: float
+ShaderNodeLightPath "Light Path" input
+  out Is Camera Ray: float
+  out Is Shadow Ray: float
+  out Is Diffuse Ray: float
+  out Is Glossy Ray: float
+  out Is Singular Ray: float
+  out Is Reflection Ray: float
+  out Is Transmission Ray: float
+  out Ray Length: float
+  out Ray Depth: float
+ShaderNodeFresnel "Fresnel" input
+  in IOR: float 1.5 0..1000
+  in Normal: vector
+  out Fac: float
+ShaderNodeLayerWeight "Layer Weight" input
+  in Blend: float 0.5 0..1
+  in Normal: vector
+  out Fresnel: float
+  out Facing: float
+ShaderNodeRGB "RGB" input
+  out Color: color 0.5 0.5 0.5 1
+ShaderNodeValue "Value" input
+  out Value: float 0.5
+ShaderNodeTangent "Tangent" input
+  out Tangent: vector
+  prop direction_type: enum RADIAL UV_MAP
+  prop axis: enum Z X Y
+  prop uv_map: string
+ShaderNodeWireframe "Wireframe" input
+  in Size: float 0.01 0..100
+  out Fac: float
+  prop use_pixel_size: bool false
+ShaderNodeAmbientOcclusion "Ambient Occlusion" input
+  in Color: color 1 1 1 1
+  in Distance: float 1 0..1000
+  in Normal: vector
+  out Color: color
+  out AO: float
+  prop samples: int 8
+  prop inside: bool false
+GengaTime "Time" input
+  out Seconds: float
+  out Frame: float
+
+ShaderNodeMix "Mix" color
+  in Factor: float 0.5 0..1
+  in A: color 0.5 0.5 0.5 1
+  in B: color 0.5 0.5 0.5 1
+  out Result: color
+  prop data_type: enum RGBA FLOAT VECTOR
+  prop blend_type: enum MIX DARKEN MULTIPLY BURN LIGHTEN SCREEN DODGE ADD OVERLAY SOFT_LIGHT LINEAR_LIGHT DIFFERENCE EXCLUSION SUBTRACT DIVIDE HUE SATURATION COLOR VALUE
+  prop clamp_factor: bool true
+  prop clamp_result: bool false
+ShaderNodeMixRGB "Mix (Legacy)" color
+  in Fac: float 0.5 0..1
+  in Color1: color 0.5 0.5 0.5 1
+  in Color2: color 0.5 0.5 0.5 1
+  out Color: color
+  prop blend_type: enum MIX DARKEN MULTIPLY BURN LIGHTEN SCREEN DODGE ADD OVERLAY SOFT_LIGHT LINEAR_LIGHT DIFFERENCE EXCLUSION SUBTRACT DIVIDE HUE SATURATION COLOR VALUE
+  prop use_clamp: bool false
+ShaderNodeRGBCurve "RGB Curves" color
+  in Fac: float 1 0..1
+  in Color: color 1 1 1 1
+  out Color: color
+  prop mapping: curves
+ShaderNodeHueSaturation "Hue/Saturation/Value" color
+  in Hue: float 0.5 0..1
+  in Saturation: float 1 0..2
+  in Value: float 1 0..2
+  in Fac: float 1 0..1
+  in Color: color 0.8 0.8 0.8 1
+  out Color: color
+ShaderNodeBrightContrast "Brightness/Contrast" color
+  in Color: color 1 1 1 1
+  in Bright: float 0 -100..100
+  in Contrast: float 0 -100..100
+  out Color: color
+ShaderNodeGamma "Gamma" color
+  in Color: color 1 1 1 1
+  in Gamma: float 1 0.001..10
+  out Color: color
+ShaderNodeInvert "Invert Color" color
+  in Fac: float 1 0..1
+  in Color: color 0 0 0 1
+  out Color: color
+
+ShaderNodeMapping "Mapping" vector
+  in Vector: vector
+  in Location: vector 0 0 0
+  in Rotation: vector 0 0 0
+  in Scale: vector 1 1 1
+  out Vector: vector
+  prop vector_type: enum POINT TEXTURE VECTOR NORMAL
+ShaderNodeBump "Bump" vector
+  in Strength: float 1 0..1
+  in Distance: float 1 0..1000
+  in Height: float 1
+  in Normal: vector
+  out Normal: vector
+  prop invert: bool false
+ShaderNodeNormalMap "Normal Map" vector
+  in Strength: float 1 0..10
+  in Color: color 0.5 0.5 1 1
+  out Normal: vector
+  prop space: enum TANGENT OBJECT WORLD BLENDER_OBJECT BLENDER_WORLD
+  prop uv_map: string
+ShaderNodeDisplacement "Displacement" vector
+  in Height: float 0
+  in Midlevel: float 0.5
+  in Scale: float 1
+  in Normal: vector
+  out Displacement: vector
+  prop space: enum OBJECT WORLD
+ShaderNodeNormal "Normal" vector
+  in Normal: vector 0 0 1
+  out Normal: vector 0 0 1
+  out Dot: float
+ShaderNodeVectorRotate "Vector Rotate" vector
+  in Vector: vector 0 0 0
+  in Center: vector 0 0 0
+  in Axis: vector 0 0 1
+  in Angle: float 0
+  in Rotation: vector 0 0 0
+  out Vector: vector
+  prop rotation_type: enum AXIS_ANGLE X_AXIS Y_AXIS Z_AXIS EULER_XYZ
+  prop invert: bool false
+ShaderNodeVectorTransform "Vector Transform" vector
+  in Vector: vector 0.5 0.5 0.5
+  out Vector: vector
+  prop vector_type: enum VECTOR POINT NORMAL
+  prop convert_from: enum WORLD OBJECT CAMERA
+  prop convert_to: enum OBJECT WORLD CAMERA
+
+ShaderNodeValToRGB "Color Ramp" converter
+  in Fac: float 0.5 0..1
+  out Color: color
+  out Alpha: float
+  prop color_ramp: ramp
+ShaderNodeMath "Math" converter
+  in Value: float 0.5
+  in Value_001: float 0.5
+  in Value_002: float 0.5
+  out Value: float
+  prop operation: enum ADD SUBTRACT MULTIPLY DIVIDE MULTIPLY_ADD POWER LOGARITHM SQRT INVERSE_SQRT ABSOLUTE EXPONENT MINIMUM MAXIMUM LESS_THAN GREATER_THAN SIGN COMPARE SMOOTH_MIN SMOOTH_MAX ROUND FLOOR CEIL TRUNC FRACT MODULO FLOORED_MODULO WRAP SNAP PINGPONG SINE COSINE TANGENT ARCSINE ARCCOSINE ARCTANGENT ARCTAN2 SINH COSH TANH RADIANS DEGREES
+  prop use_clamp: bool false
+ShaderNodeVectorMath "Vector Math" converter
+  in Vector: vector 0 0 0
+  in Vector_001: vector 0 0 0
+  in Vector_002: vector 0 0 0
+  in Scale: float 1
+  out Vector: vector
+  out Value: float
+  prop operation: enum ADD SUBTRACT MULTIPLY DIVIDE MULTIPLY_ADD CROSS_PRODUCT PROJECT REFLECT REFRACT FACEFORWARD DOT_PRODUCT DISTANCE LENGTH SCALE NORMALIZE ABSOLUTE POWER SIGN MINIMUM MAXIMUM ROUND FLOOR CEIL FRACTION MODULO WRAP SNAP SINE COSINE TANGENT
+ShaderNodeMapRange "Map Range" converter
+  in Value: float 1
+  in From Min: float 0
+  in From Max: float 1
+  in To Min: float 0
+  in To Max: float 1
+  in Steps: float 4
+  out Result: float
+  prop interpolation_type: enum LINEAR STEPPED SMOOTHSTEP SMOOTHERSTEP
+  prop clamp: bool true
+ShaderNodeClamp "Clamp" converter
+  in Value: float 1
+  in Min: float 0
+  in Max: float 1
+  out Result: float
+  prop clamp_type: enum MINMAX RANGE
+ShaderNodeSeparateXYZ "Separate XYZ" converter
+  in Vector: vector 0 0 0
+  out X: float
+  out Y: float
+  out Z: float
+ShaderNodeCombineXYZ "Combine XYZ" converter
+  in X: float 0
+  in Y: float 0
+  in Z: float 0
+  out Vector: vector
+ShaderNodeSeparateColor "Separate Color" converter
+  in Color: color 0.8 0.8 0.8 1
+  out Red: float
+  out Green: float
+  out Blue: float
+  prop mode: enum RGB HSV HSL
+ShaderNodeCombineColor "Combine Color" converter
+  in Red: float 0 0..1
+  in Green: float 0 0..1
+  in Blue: float 0 0..1
+  out Color: color
+  prop mode: enum RGB HSV HSL
+ShaderNodeRGBToBW "RGB to BW" converter
+  in Color: color 0.5 0.5 0.5 1
+  out Val: float
+ShaderNodeBlackbody "Blackbody" converter
+  in Temperature: float 1500 800..12000
+  out Color: color
+ShaderNodeWavelength "Wavelength" converter
+  in Wavelength: float 500 380..780
+  out Color: color
+ShaderNodeShaderToRGB "Shader to RGB" converter
+  in Shader: shader
+  out Color: color
+  out Alpha: float
+
+ShaderNodeGroup "Group" group
+  prop node_tree: string
+NodeGroupInput "Group Input" group
+NodeGroupOutput "Group Output" group
+NodeReroute "Reroute" layout
+  in Input: color 0 0 0 1
+  out Output: color
+NodeFrame "Frame" layout

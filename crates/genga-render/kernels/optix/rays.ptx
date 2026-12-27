@@ -1,0 +1,72 @@
+.version 7.0
+.target sm_70
+.address_size 64
+.visible .global .align 4 .b8 GENGA_LAUNCH_SIZE[4] = {112, 4};
+.visible .const .align 16 .b8 genga_launch[2048];
+.visible .entry __raygen__rays()
+{
+	.reg .pred 	%p<6>;
+	.reg .b32 	%r<93>;
+	.reg .b64 	%rd<10>;
+	call (%r11), _optix_get_launch_index_x, ();
+	call (%r12), _optix_get_launch_index_y, ();
+	shl.b32 	%r13, %r12, 12;
+	add.s32 	%r1, %r13, %r11;
+	ld.const.b32 	%r14, [genga_launch+48];
+	setp.ge.u32 	%p1, %r1, %r14;
+	@%p1 bra 	$L__BB0_6;
+	ld.const.b64 	%rd1, [genga_launch+16];
+	ld.const.b64 	%rd3, [genga_launch+32];
+	cvta.to.global.u64 	%rd4, %rd3;
+	cvt.u64.u32 	%rd2, %r1;
+	mul.wide.u32 	%rd5, %r1, 48;
+	add.s64 	%rd6, %rd4, %rd5;
+	ld.global.v4.b32 	{%r2, %r3, %r4, %r5}, [%rd6];
+	ld.global.v4.b32 	{%r6, %r7, %r8, %r9}, [%rd6+16];
+	ld.global.b32 	%r10, [%rd6+32];
+	ld.const.b32 	%r15, [genga_launch+52];
+	setp.ne.b32 	%p2, %r15, 0;
+	@!%p2 bra 	$L__BB0_2;
+	and.b32 	%r51, %r10, 128;
+	setp.eq.b32 	%p3, %r51, 0;
+	selp.b32 	%r49, 13, 1037, %p3;
+	mov.b32 	%r48, 0;
+	call (%r16,%r17,%r18,%r19,%r20,%r21,%r22,%r23,%r24,%r25,%r26,%r27,%r28,%r29,%r30,%r31,%r32,%r33,%r34,%r35,%r36,%r37,%r38,%r39,%r40,%r41,%r42,%r43,%r44,%r45,%r46,%r47), _optix_hitobject_traverse, (%r48,%rd1,%r2,%r3,%r4,%r6,%r7,%r8,%r5,%r9,%r48,%r10,%r49,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48,%r48);
+	call (%r50), _optix_hitobject_is_hit, ();
+	setp.eq.b32 	%p4, %r50, 0;
+	selp.b32 	%r92, -1, 0, %p4;
+	mov.b32 	%r91, 0f7F800000;
+	mov.b32 	%r89, 0f00000000;
+	mov.b32 	%r88, -1;
+	mov.b32 	%r90, %r89;
+	bra.uni 	$L__BB0_5;
+$L__BB0_2:
+	mov.b32 	%r84, 0;
+	mov.b32 	%r85, 9;
+	call (%r52,%r53,%r54,%r55,%r56,%r57,%r58,%r59,%r60,%r61,%r62,%r63,%r64,%r65,%r66,%r67,%r68,%r69,%r70,%r71,%r72,%r73,%r74,%r75,%r76,%r77,%r78,%r79,%r80,%r81,%r82,%r83), _optix_hitobject_traverse, (%r84,%rd1,%r2,%r3,%r4,%r6,%r7,%r8,%r5,%r9,%r84,%r10,%r85,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84,%r84);
+	call (%r86), _optix_hitobject_is_hit, ();
+	setp.eq.b32 	%p5, %r86, 0;
+	mov.b32 	%r91, 0f7F800000;
+	mov.b32 	%r89, 0f00000000;
+	mov.b32 	%r88, -1;
+	mov.b32 	%r90, %r89;
+	mov.b32 	%r92, %r88;
+	@%p5 bra 	$L__BB0_5;
+	call (%r91), _optix_hitobject_get_ray_tmax, ();
+	call (%r90), _optix_hitobject_get_attribute, (%r84);
+	mov.b32 	%r87, 1;
+	call (%r89), _optix_hitobject_get_attribute, (%r87);
+	call (%r88), _optix_hitobject_get_primitive_idx, ();
+	call (%r92), _optix_hitobject_get_instance_id, ();
+$L__BB0_5:
+	ld.const.b64 	%rd7, [genga_launch+40];
+	cvta.to.global.u64 	%rd8, %rd7;
+	mad.lo.s64 	%rd9, %rd2, 20, %rd8;
+	st.global.b32 	[%rd9], %r91;
+	st.global.b32 	[%rd9+4], %r90;
+	st.global.b32 	[%rd9+8], %r89;
+	st.global.b32 	[%rd9+12], %r88;
+	st.global.b32 	[%rd9+16], %r92;
+$L__BB0_6:
+	ret;
+}

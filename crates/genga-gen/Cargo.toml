@@ -1,0 +1,20 @@
+[package]
+name = "genga-gen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "From a picture or words to a 3D model: runs the generator programs, prepares pictures, compares and corrects the result"
+
+[dependencies]
+genga-core.workspace = true
+genga-geo.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+image.workspace = true
+log.workspace = true
+sha2 = "0.11"             # checks downloads
+libc = "0.2"              # the generator ends with Genga; free disk space
+
+[lints]
+workspace = true

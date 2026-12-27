@@ -1,0 +1,66 @@
+# version: 0.0.0
+# Wan 2.2 VACE-Fun: painted keys where they are known, a movement guide everywhere else
+var {
+    model_path = ""
+    high_model_path = ""
+    text_path = ""
+    vae_path = ""
+    low_lora = ""
+    high_lora = ""
+    keep_dir = ""
+    guide_dir = ""
+    mask_path = ""
+    ref_path = ""
+    output_path = ""
+    prompt = ""
+    negative_prompt = ""
+    use_ref = 0
+    strength = 1.0
+    seed = 7
+    width = 832
+    height = 464
+    frames = 33
+    fps = 16
+    low_steps = 2
+    high_steps = 2
+    shift = 5.0
+}
+
+fn pix(img, args) {
+    return tensor::unsqueeze(image::to_f32(img, channels = 3), axis = 2)
+}
+
+fn main() {
+    vae = load_vae(vae_path, family = "wan2", params_backend = "cpu")
+    text = load_text_encoder(text_path, family = "wan2", params_backend = "cpu", t5_path = text_path)
+    rng = make_rng("cuda", seed = seed)
+    tiles = tiling(enabled = true)
+
+    positive = encode_prompt(text, prompt, width = width, height = height)
+
+    keep_px = tensor::concat(map(image::load_dir(keep_dir), process = pix, args = {}), axis = 2)
+    guide_px = tensor::concat(map(image::load_dir(guide_dir), process = pix, args = {}), axis = 2)
+    inactive = vae_to_dit_latents(vae, vae_encode(vae, keep_px, rng = rng, tiling = tiles))
+    reactive = vae_to_dit_latents(vae, vae_encode(vae, guide_px, rng = rng, tiling = tiles))
+    mask = tensor::load(mask_path)
+    video = tensor::concat([inactive, reactive], axis = 3)
+    base = tensor::zeros(latent_shape(vae, width = width, height = height, frames = frames))
+
+    ref = vae_to_dit_latents(vae, vae_encode(vae, pix(image::load(ref_path), {}), rng = rng, tiling = tiles))
+    ref_context = tensor::concat([ref, tensor::zeros_like(ref)], axis = 3)
+    with_ref = tensor::concat([ref_context, video], axis = 2)
+    start_at = 1 - use_ref
+    context = tensor::concat([with_ref[:, :, start_at:], tensor::pad(mask, [0, 0, 0, 0, use_ref, 0])], axis = 3)
+    canvas = tensor::pad(base, [0, 0, 0, 0, use_ref, 0])
+
+    high = apply_loras(load_dit(high_model_path, family = "wan2", params_backend = "cpu"), load_loras([high_lora]), weights = [1.0])
+    low = apply_loras(load_dit(model_path, family = "wan2", params_backend = "cpu"), load_loras([low_lora]), weights = [1.0])
+    high_p = predictor(high, positive, vace_context = context, vace_strength = strength)
+    low_p = predictor(low, positive, vace_context = context, vace_strength = strength)
+    sigmas = make_sigmas(high_p, latent = canvas, steps = low_steps + high_steps, scheduler = "simple", flow_shift = shift)
+    start = add_noise(high_p, canvas, tensor::randn_like(canvas, rng = rng), sigma = sigmas[0])
+    moved = sample(start, sigmas[:high_steps + 1], predict = high_p, method = "euler", rng = rng)
+    drawn = sample(moved, sigmas[high_steps:], predict = low_p, method = "euler", rng = rng)
+    pictures = vae_decode(vae, dit_to_vae_latents(vae, drawn[:, :, use_ref:]), tiling = tiles)
+    return {output_path = tensor::save(output_path, pictures)}
+}

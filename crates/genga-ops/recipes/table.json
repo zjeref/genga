@@ -1,0 +1,218 @@
+{
+ "recipe": "Table",
+ "about": "A game-ready table: boards or a round top on four legs, splayed legs, a central foot or trestles",
+ "tags": ["furniture", "dining", "desk", "coffee", "wood", "game", "prop"],
+ "inputs": {
+  "width": {"value": 1.6, "min": 0.4, "max": 3.2, "unit": "m"},
+  "depth": {"value": 0.85, "min": 0.35, "max": 1.6, "unit": "m"},
+  "height": {"value": 0.75, "min": 0.3, "max": 1.15, "unit": "m"},
+  "shape": {"value": "rectangle", "options": ["rectangle", "round"]},
+  "legs": {"value": "four", "options": ["four", "splayed", "pedestal", "trestle"]},
+  "thickness": {"value": 0.04, "min": 0.02, "max": 0.1, "unit": "m"},
+  "wood": {"value": "#8a5f3b", "unit": "color"},
+  "leg_color": {"value": "#6d4a30", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another one of the family"}
+ },
+ "vars": {
+  "leg": "clamp(min(width, depth)*0.09, 0.04, 0.1)",
+  "under": "height - thickness",
+  "fit": "if(shape == 'round', 0.62, 1)",
+  "lx": "(width/2 - leg*1.2)*fit",
+  "ly": "(depth/2 - leg*1.1)*fit",
+  "apron": "min(0.1, height*0.15)",
+  "foot": "min(width, depth)*0.28",
+  "boards": "max(3, round(depth/0.19))",
+  "tie": "min(0.11, width*0.09)"
+ },
+ "steps": [
+  {"op": "material.add", "params": {"name": "Table Wood", "preset": "timber", "color": "=wood"}},
+  {"op": "material.add", "params": {"name": "Table Legs", "preset": "timber", "color": "=leg_color"}},
+  {
+   "$repeat": {"i": "=boards"},
+   "$if": "=shape == 'rectangle'",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Top {i}",
+    "size": ["=width - tie*1.6", "=depth/boards - 0.004", "=thickness"],
+    "location": [0, "=(i + 0.5)*depth/boards - depth/2", "=height - thickness/2 + (rand(i + 9) - 0.5)*0.003"],
+    "rotation": [0, 0, 0],
+    "material": "Table Wood"
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=shape == 'rectangle'",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Tie {s}",
+    "size": ["=depth + 0.016", "=tie", "=thickness + 0.008"],
+    "location": ["=(s*2 - 1)*(width - tie)/2", "=(rand(s + 30) - 0.5)*0.006", "=height - thickness/2 + 0.001"],
+    "rotation": [0, 0, 90],
+    "material": "Table Legs"
+   }
+  },
+  {
+   "$repeat": {"s": 2, "i": "=boards"},
+   "$if": "=shape == 'rectangle'",
+   "op": "object.add",
+   "params": {
+    "type": "sphere",
+    "name": "Peg {s}{i}",
+    "size": ["=tie*0.24", "=tie*0.24", 0.01],
+    "location": ["=(s*2 - 1)*(width - tie)/2", "=(i + 0.5)*depth/boards - depth/2", "=height + 0.004"],
+    "material": "Table Wood",
+    "params": {"segments": 8, "rings": 5}
+   }
+  },
+  {"$if": "=shape == 'rectangle'", "op": "asset.part", "params": {"objects": "Peg *", "painted": true}},
+  {
+   "$if": "=shape == 'round'",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Top Round",
+    "sections": [
+     ["=height - thickness", "=width*0.97", "=depth*0.97"],
+     ["=height - thickness*0.6", "=width", "=depth"],
+     ["=height - thickness*0.2", "=width", "=depth"],
+     ["=height", "=width*0.985", "=depth*0.985"]
+    ],
+    "location": [0, 0, 0],
+    "material": "Table Wood",
+    "sides": 24,
+    "hard": 30
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=legs == 'trestle' or legs == 'splayed'",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Cleat {s}",
+    "size": ["=depth*fit*0.9", "=leg", "=thickness*0.8"],
+    "location": ["=(s*2 - 1)*lx", 0, "=under - thickness*0.4"],
+    "rotation": [0, 0, 90],
+    "material": "Table Legs"
+   }
+  },
+  {
+   "$repeat": {"s": 2, "q": 2},
+   "$if": "=legs == 'four'",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Leg {s}{q}",
+    "sections": [[0, "=leg*0.8"], ["=under*0.3", "=leg*0.95"], ["=under", "=leg*1.05"]],
+    "location": ["=(s*2 - 1)*lx", "=(q*2 - 1)*ly", 0],
+    "material": "Table Legs",
+    "outline": "square",
+    "hard": 30,
+    "grain": true
+   }
+  },
+  {
+   "$repeat": {"s": 2, "q": 2},
+   "$if": "=legs == 'splayed'",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Leg Splayed {s}{q}",
+    "sections": [{"at": ["=(s*2 - 1)*(lx + leg*0.9)", "=(q*2 - 1)*(ly + leg*0.6)", 0], "size": "=leg*0.6"}, {"at": ["=(s*2 - 1)*lx*0.94", "=(q*2 - 1)*ly*0.9", "=under"], "size": "=leg*1.05"}],
+    "location": [0, 0, 0],
+    "material": "Table Legs",
+    "sides": 8,
+    "level": true,
+    "hard": 60,
+    "grain": true
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=legs == 'four'",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Apron {s}", "size": ["=lx*2", "=apron", 0.022], "location": [0, "=(s*2 - 1)*ly", "=under - apron/2"], "rotation": [90, 0, 0], "material": "Table Legs"}
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=legs == 'four'",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Apron Side {s}", "size": ["=ly*2", "=apron", 0.022], "location": ["=(s*2 - 1)*lx", 0, "=under - apron/2"], "rotation": [90, 0, 90], "material": "Table Legs"}
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=legs == 'four' and height > 0.55",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Bar Side {s}", "size": ["=ly*2", "=leg*0.75", "=leg*0.45"], "location": ["=(s*2 - 1)*lx", 0, "=under*0.24"], "rotation": [90, 0, 90], "material": "Table Legs"}
+  },
+  {
+   "$if": "=legs == 'four' and height > 0.55",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Bar", "size": ["=lx*2 + leg*1.1", "=leg*0.5", "=leg*0.36"], "location": [0, 0, "=under*0.24"], "rotation": [90, 0, 0], "material": "Table Legs"}
+  },
+  {
+   "$repeat": {"s": 2, "q": 2},
+   "$if": "=legs == 'trestle' and false",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Cross {s}{q}",
+    "size": ["=sqrt(under^2 + (depth*fit*0.75)^2) - leg*0.3", "=leg", "=leg*0.6"],
+    "location": ["=(s*2 - 1)*lx + (q - 0.5)*leg*0.62", 0, "=under/2"],
+    "rotation": ["=90", "=(q*2 - 1)*atan2(under, depth*fit*0.75)", 90],
+    "material": "Table Legs"
+   }
+  },
+  {
+   "$repeat": {"s": 2, "q": 2},
+   "$if": "=legs == 'trestle'",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Trestle {s}{q}",
+    "sections": [{"at": [0, "=(q*2 - 1)*depth*fit*0.4", "=leg*0.0"], "size": ["=leg*0.6", "=leg"]}, {"at": [0, "=-(q*2 - 1)*depth*fit*0.36", "=under - thickness*0.6"], "size": ["=leg*0.6", "=leg"]}],
+    "location": ["=(s*2 - 1)*lx + (q - 0.5)*leg*0.6", 0, 0],
+    "material": "Table Legs",
+    "outline": "square",
+    "level": true,
+    "hard": 0,
+    "grain": true
+   }
+  },
+  {
+   "$if": "=legs == 'trestle'",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Stretcher", "size": ["=lx*2 + leg*2.2", "=leg*0.9", "=leg*0.6"], "location": [0, 0, "=under*0.47"], "rotation": [0, 0, 0], "material": "Table Legs"}
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=legs == 'trestle'",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Wedge {s}", "size": ["=leg*0.3", "=leg*0.3", "=leg*1.5"], "location": ["=(s*2 - 1)*(lx + leg*0.8)", 0, "=under*0.47"], "material": "Table Legs"}
+  },
+  {
+   "$if": "=legs == 'pedestal'",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Foot",
+    "sections": [
+     [0, "=foot*2"],
+     [0.03, "=foot*2"],
+     [0.05, "=foot*1.4"],
+     ["=under*0.2", "=leg*1.7"],
+     ["=under*0.34", "=leg*2.3"],
+     ["=under*0.42", "=leg*1.5"],
+     ["=under*0.8", "=leg*1.3"],
+     ["=under*0.93", "=leg*2.2"],
+     ["=under - 0.02", "=foot*1.3"],
+     ["=under", "=foot*1.3"]
+    ],
+    "location": [0, 0, 0],
+    "material": "Table Legs",
+    "sides": 12,
+    "hard": 35,
+    "grain": true
+   }
+  },
+  {"op": "material.wear", "params": {"material": ["Table Wood", "Table Legs"], "amount": "=age"}}
+ ]
+}

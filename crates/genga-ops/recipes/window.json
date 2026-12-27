@@ -1,0 +1,127 @@
+{
+ "recipe": "Window",
+ "about": "A window with panes, sill and optional shutters, to put into a wall",
+ "tags": ["building", "architecture", "house", "glass"],
+ "inputs": {
+  "width": {"value": 1.1, "min": 0.3, "max": 3, "unit": "m"},
+  "height": {"value": 1.3, "min": 0.3, "max": 3, "unit": "m"},
+  "columns": {"value": 2, "min": 1, "max": 6, "unit": "count"},
+  "rows": {"value": 2, "min": 1, "max": 6, "unit": "count"},
+  "frame": {"value": 0.06, "min": 0.03, "max": 0.14, "unit": "m", "about": "width of the frame"},
+  "depth": {"value": 0.12, "min": 0.05, "max": 0.4, "unit": "m"},
+  "sill": {"value": true},
+  "shutters": {"value": false},
+  "open": {"value": 150, "min": 0, "max": 175, "unit": "degrees", "about": "how far the shutters are open"},
+  "color": {"value": "#f4f1ea", "unit": "color"},
+  "shutter_color": {"value": "#4f7a6b", "unit": "color"}
+ },
+ "vars": {"iw": "width - frame*2", "bar": "frame*0.55", "slats": "clamp(round(height / 0.09), 3, 30)"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Window Frame", "preset": "plastic", "color": "=color", "roughness": 0.45}},
+  {"op": "material.add", "params": {"name": "Window Glass", "preset": "glass", "color": "#dcebf2", "roughness": 0.02}},
+  {"$if": "=shutters", "op": "material.add", "params": {"name": "Shutter", "preset": "wood", "color": "=shutter_color", "scale": 2.2}},
+  {"$if": "=shutters", "op": "material.add", "params": {"name": "Shutter Upright", "preset": "wood", "color": "=shutter_color", "scale": 2.2}},
+  {"$if": "=shutters", "op": "node.set", "params": {"owner": "Shutter Upright", "node": "Stretch", "inputs": {"Scale": [6.6, 6.6, 0.77], "Rotation": [0, 1.5708, 0]}}},
+  {
+   "$if": "=shutters",
+   "op": "node.set",
+   "params": {"owner": "Shutter Upright", "node": "Fibre Stretch", "inputs": {"Scale": [286.0, 286.0, 8.8], "Rotation": [0, 1.5708, 0]}}
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Side {s + 1}",
+    "size": ["=frame", "=depth", "=height"],
+    "location": ["=(s*2 - 1) * (width - frame)/2", 0, "=height/2"],
+    "material": "Window Frame"
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Beam {s + 1}",
+    "size": ["=width - frame*2", "=depth", "=frame"],
+    "location": [0, 0, "=frame/2 + s*(height - frame)"],
+    "material": "Window Frame"
+   }
+  },
+  {
+   "$repeat": {"i": "=columns - 1"},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Bar {i + 1}",
+    "size": ["=bar", "=depth*0.45", "=height - frame*2 + 0.01"],
+    "location": ["=(i + 1) / columns * iw - iw/2", 0, "=height/2"],
+    "material": "Window Frame"
+   }
+  },
+  {
+   "$repeat": {"i": "=rows - 1"},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Rail {i + 1}",
+    "size": ["=iw + 0.01", "=depth*0.42", "=bar"],
+    "location": [0, 0, "=frame + (i + 1) / rows * (height - frame*2)"],
+    "material": "Window Frame"
+   }
+  },
+  {
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Glass", "size": ["=iw", 0.006, "=height - frame*2"], "location": [0, 0, "=height/2"], "material": "Window Glass"}
+  },
+  {
+   "$if": "=sill",
+   "op": "object.add",
+   "params": {
+    "type": "rounded_box",
+    "name": "Sill",
+    "size": ["=width + frame*2", "=depth + 0.1", 0.035],
+    "location": [0, -0.05, "=-0.0165"],
+    "params": {"radius": 0.008, "segments": 3},
+    "material": "Window Frame"
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=shutters",
+   "op": "object.add",
+   "params": {"type": "empty", "name": "Hinge {s + 1}", "size": null, "location": ["=(s*2 - 1) * width/2", "=-depth/2 - 0.014", "=height/2"]}
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=shutters",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Shutter {s + 1}",
+    "size": ["=width/2 - 0.01", 0.022, "=height"],
+    "location": ["=(s*2 - 1) * width/4", "=-depth/2 - 0.014", "=height/2"],
+    "parent": "Hinge {s + 1}",
+    "material": "Shutter Upright"
+   }
+  },
+  {
+   "$repeat": {"s": 2, "i": "=slats"},
+   "$if": "=shutters and width > 0.35",
+   "op": "object.add",
+   "params": {
+    "type": "rounded_box",
+    "name": "Slat {s + 1} {i + 1}",
+    "size": ["=width/2 - 0.09", 0.03, "=height / slats * 0.62"],
+    "location": ["=(s*2 - 1) * width/4", "=-depth/2 - 0.024", "=(i + 0.5) / slats * (height - 0.1) + 0.05"],
+    "rotation": [-16, 0, 0],
+    "params": {"radius": 0.004, "segments": 3},
+    "parent": "Hinge {s + 1}",
+    "material": "Shutter"
+   }
+  },
+  {"$if": "=shutters", "op": "object.transform", "params": {"objects": "Hinge 1", "rotation": [0, 0, "=-open"]}},
+  {"$if": "=shutters", "op": "object.transform", "params": {"objects": "Hinge 2", "rotation": [0, 0, "=open"]}}
+ ]
+}

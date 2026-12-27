@@ -1,0 +1,117 @@
+{
+ "recipe": "Barrel",
+ "about": "A game-ready barrel: bent staves, iron hoops and a bung",
+ "tags": ["container", "storage", "game", "medieval", "pirate", "prop"],
+ "inputs": {
+  "radius": {"value": 0.32, "min": 0.12, "max": 0.7, "unit": "m", "about": "in the middle"},
+  "height": {"value": 0.92, "min": 0.3, "max": 1.8, "unit": "m"},
+  "waist": {"value": 0.8, "min": 0.6, "max": 1, "about": "ends compared with the middle; 1 = straight"},
+  "staves": {"value": 14, "min": 8, "max": 24, "unit": "count"},
+  "bung": {"value": true},
+  "wood": {"value": "#7d5636", "unit": "color"},
+  "iron": {"value": "#5b5c60", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another one of the family"}
+ },
+ "vars": {"lean": "8*radius*(1 - waist)"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Barrel Wood", "preset": "timber", "color": "=wood"}},
+  {"op": "material.add", "params": {"name": "Barrel Iron", "preset": "iron", "color": "=iron"}},
+  {"op": "material.add", "params": {"name": "Barrel Dark", "color": "#0c0a08", "roughness": 0.9}},
+  {
+   "$repeat": {"i": "=staves"},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Stave {i}",
+    "sections": [
+     {
+      "$repeat": {"j": 7},
+      "$let": {"z": "=j*height/6"},
+      "at": ["=z + if(j == 0 or j == 6, (rand(i + j*31) - 0.5)*height*0.008, 0)", "=-(radius*(1 - (1 - waist)*(2*z/height - 1)^2)) + (rand(i + 11) - 0.5)*radius*0.016", 0],
+      "size": ["=2*(radius*(1 - (1 - waist)*(2*z/height - 1)^2))*tan(180/staves)*0.985", "=radius*0.09"]
+     }
+    ],
+    "location": [0, 0, 0],
+    "rotation": [0, -90, "=i*360/staves"],
+    "material": "Barrel Wood",
+    "outline": [[-0.5, 0], [0.5, 0], [0.42, 1], [-0.42, 1]],
+    "hard": 35
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Head {s}",
+    "sections": [["=if(s, height - radius*0.17, radius*0.1)", "=radius*waist*1.9"], ["=if(s, height - radius*0.1, radius*0.17)", "=radius*waist*1.9"]],
+    "location": [0, 0, 0],
+    "rotation": [0, 0, 0],
+    "material": "Barrel Wood",
+    "sides": "=staves"
+   }
+  },
+  {
+   "$repeat": {"s": 2, "j": 4},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Seam {s}{j}",
+    "size": ["=radius*2*sqrt(max(0.05, waist*waist - ((j - 1.5)*0.42)^2))", "=radius*0.018", "=radius*0.02"],
+    "location": [0, "=(j - 1.5)*0.42*radius", "=if(s, height - radius*0.096, radius*0.096)"],
+    "material": "Barrel Dark"
+   }
+  },
+  {
+   "$repeat": {"i": 4},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Hoop {i}",
+    "sections": [
+     {
+      "$repeat": {"j": "=staves"},
+      "$let": {"z": "=height*pick(i, 0.055, 0.27, 0.73, 0.945)", "a": "=(j + 0.5)*360/staves"},
+      "at": ["=cos(a)*((radius*(1 - (1 - waist)*(2*z/height - 1)^2))/cos(180/staves) + radius*0.014)", "=sin(a)*((radius*(1 - (1 - waist)*(2*z/height - 1)^2))/cos(180/staves) + radius*0.014)", 0]
+     }
+    ],
+    "location": [0, 0, "=height*pick(i, 0.055, 0.27, 0.73, 0.945)"],
+    "rotation": [0, 0, 0],
+    "material": "Barrel Iron",
+    "outline": [
+     ["=radius*-0.02 - lean*-0.031*pick(i, 0.055, 0.27, 0.73, 0.945) + lean*-0.031*0.5", "=height*-0.031"],
+     ["=radius*0.02 - lean*-0.031*pick(i, 0.055, 0.27, 0.73, 0.945) + lean*-0.031*0.5", "=height*-0.031"],
+     ["=radius*0.02 - lean*0.031*pick(i, 0.055, 0.27, 0.73, 0.945) + lean*0.031*0.5", "=height*0.031"],
+     ["=radius*-0.02 - lean*0.031*pick(i, 0.055, 0.27, 0.73, 0.945) + lean*0.031*0.5", "=height*0.031"]
+    ],
+    "closed": true,
+    "hard": 50
+   }
+  },
+  {
+   "$repeat": {"i": 4, "j": 2},
+   "$let": {"z": "=height*pick(i, 0.055, 0.27, 0.73, 0.945)"},
+   "op": "object.add",
+   "params": {
+    "type": "sphere",
+    "name": "Rivet {i}{j}",
+    "size": ["=height*0.022", "=radius*0.03", "=height*0.022"],
+    "location": ["=(j - 0.5)*radius*0.12", "=-(radius*(1 - (1 - waist)*(2*z/height - 1)^2)) - radius*0.028", "=z"],
+    "material": "Barrel Iron",
+    "params": {"segments": 8, "rings": 5}
+   }
+  },
+  {
+   "$if": "=bung",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Bung",
+    "sections": [[0, "=radius*0.16"], ["=radius*0.07", "=radius*0.13"]],
+    "location": [0, "=-radius - radius*0.0", "=height*0.5"],
+    "rotation": [90, 0, 0],
+    "material": "Barrel Wood",
+    "sides": 8
+   }
+  },
+  {"op": "material.wear", "params": {"material": ["Barrel Wood", "Barrel Iron"], "amount": "=age"}},
+  {"op": "asset.part", "params": {"objects": ["Rivet *", "Seam *"], "painted": true}}
+ ]
+}

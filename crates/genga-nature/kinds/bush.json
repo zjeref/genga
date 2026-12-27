@@ -1,0 +1,94 @@
+{
+ "height": 1.4,
+ "trunk": 0.02,
+ "tip": 0.004,
+ "flare": 0.2,
+ "lean": 0.1,
+ "roots": [
+  3,
+  3
+ ],
+ "clear": 0.03,
+ "crown": [
+  -0.12,
+  1.0
+ ],
+ "wide": 0.62,
+ "uneven": 0.25,
+ "aside": 0.1,
+ "clumps": 9,
+ "clump": 0.33,
+ "flat": 0.8,
+ "low": -0.75,
+ "fork": 0.08,
+ "limbs": 4,
+ "rise": 40,
+ "hug": 0.4,
+ "lift": 0.4,
+ "gnarl": 0.15,
+ "cards": 9,
+ "card": 0.4,
+ "cup": 0.16,
+ "outward": 0.3,
+ "droop": 0.1,
+ "middle": 0.36,
+ "soft": true,
+ "near_wood": {
+  "sides": [
+   3,
+   3,
+   0,
+   0
+  ],
+  "pieces": [
+   2,
+   1,
+   0,
+   0
+  ]
+ },
+ "middle_wood": {
+  "sides": [
+   3,
+   0,
+   0,
+   0
+  ],
+  "pieces": [
+   2,
+   0,
+   0,
+   0
+  ]
+ },
+ "leaf": {
+  "sit": "pairs",
+  "shape": "oval",
+  "length": 0.125,
+  "width": 0.62,
+  "branches": 10,
+  "top": "#5f8238",
+  "bottom": "#3d6030",
+  "vein": "#8ea85a",
+  "twig": "#5f5638",
+  "vary": 0.2,
+  "autumn": [
+   "#b8541f",
+   "#c9862a",
+   "#97662a"
+  ],
+  "tuft": 5
+ },
+ "bark": {
+  "size": 0.3,
+  "ridges": [
+   8,
+   4
+  ],
+  "gap": 0.12,
+  "deep": 0.4,
+  "crest": "#85745f",
+  "furrow": "#5a4838",
+  "moss": 0.0
+ }
+}

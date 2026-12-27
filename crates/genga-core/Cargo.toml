@@ -1,0 +1,20 @@
+[package]
+name = "genga-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Genga scene data model: everything a .genga file holds, with no algorithms that need other crates"
+
+[dependencies]
+glam.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+indexmap.workspace = true
+thiserror.workspace = true
+bytemuck.workspace = true
+rayon.workspace = true
+base64.workspace = true
+flate2.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,213 @@
+# Faulty scripts. After `===`: the exception and words that the message must contain ("|" between them).
+# Each is run in Blender too; there only the exception's type is compared. `!` = Genga says it differently on purpose.
+import bpy
+bpy.data.objects["Cub"].location.x = 1
+=== KeyError | line 2 | Cub | Cube
+import bpy
+bpy.context.object.locaton = (1, 2, 3)
+=== AttributeError | line 2 | locaton | location
+import bpy
+o = bpy.context.object
+o.location = (1, 2)
+=== ValueError | line 3 | 3
+import bpy
+bpy.context.object.location = "up"
+=== TypeError | ValueError | line 2
+import bpy
+bpy.context.object.name = 5
+=== TypeError | line 2 | string
+import bpy
+bpy.ops.mesh.primitive_cube_add(sise=2)
+=== TypeError | line 2 | sise | size
+import bpy
+bpy.ops.mesh.primitve_cube_add(size=2)
+=== AttributeError | line 2 | primitve_cube_add | primitive_cube_add
+import bpy
+bpy.ops.mesh.primitive_cube_add(size="big")
+=== TypeError | line 2 | size
+import bpy
+bpy.ops.object.modifier_add(type='SUBSURFACE')
+=== TypeError | line 2 | SUBSURFACE | SUBSURF
+import bpy
+bpy.context.object.modifiers.new("x", 'BEVELL')
+=== TypeError | line 2 | BEVELL | BEVEL
+import bpy
+m = bpy.data.materials["Material"]
+m.node_tree.nodes["Principled BSDF"].inputs["Specular Tintt"].default_value = 1
+=== KeyError | line 3 | Specular Tint
+import bpy
+m = bpy.data.materials["Material"]
+m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (1, 0, 0)
+=== ValueError | line 3 | 4
+import bpy
+n = bpy.data.materials["Material"].node_tree.nodes.new("ShaderNodePrincipledBSDF")
+=== RuntimeError | line 2 | ShaderNodeBsdfPrincipled
+import bpy
+bpy.data.materials["Material"].node_tree.nodes["Principled BSDF"].outputs["Colour"]
+=== KeyError | line 2 | Colour
+import bpy
+bpy.context.object.keyframe_insert("locations", frame=1)
+=== TypeError | line 2 | locations
+import bpy
+bpy.context.object.keyframe_insert("location", index=7, frame=1)
+=== TypeError | line 2
+import bpy
+bpy.data.objects.new("x", bpy.data.materials["Material"])
+=== TypeError | line 2
+import bpy
+bpy.data.objects.new("x")
+=== TypeError | line 2
+import bpy
+me = bpy.data.meshes.new("m")
+me.from_pydata([(0, 0, 0), (1, 0, 0)], [], [(0, 1, 2)])
+=== ! | RuntimeError | line 3 | only 2 vertices
+import bpy, bmesh
+bm = bmesh.new()
+a = bm.verts.new((0, 0, 0))
+b = bm.verts.new((1, 0, 0))
+c = bm.verts.new((1, 1, 0))
+bm.faces.new((a, b, c))
+bm.faces.new((a, b, c))
+=== ValueError | line 7 | exists
+import bpy, bmesh
+bm = bmesh.new()
+bmesh.ops.create_cub(bm, size=1)
+=== AttributeError | line 3 | create_cub
+import bpy, bmesh
+bm = bmesh.new()
+bmesh.ops.create_cube(bm, siz=1)
+=== TypeError | line 3 | siz
+import bpy, bmesh
+bm = bmesh.new()
+bm.free()
+bm.verts.new((0, 0, 0))
+=== ReferenceError | line 4 | removed
+import bpy
+o = bpy.context.object
+bpy.data.objects.remove(o)
+print(o.name)
+=== ReferenceError | line 4 | removed
+import bpy
+bpy.ops.object.mode_set(mode='EDITT')
+=== TypeError | line 2 | EDITT | EDIT
+import bpy
+bpy.ops.object.select_all(action='NONE')
+=== TypeError | line 2 | NONE | DESELECT
+import bpy
+bpy.context.view_layer.objects.active = None
+bpy.ops.object.mode_set(mode='EDIT')
+=== RuntimeError | line 3 | view_layer.objects.active
+import bpy
+bpy.ops.mesh.subdivide(number_cuts=2)
+=== RuntimeError | line 2 | mode_set
+import bpy
+bpy.context.scene.render.engine = 'EEVEE'
+=== TypeError | line 2 | BLENDER_EEVEE | CYCLES
+import bpy
+bpy.context.scene.collection.objects.link(bpy.context.object)
+bpy.context.scene.collection.objects.link(bpy.context.object)
+=== RuntimeError | already
+import bpy
+bpy.context.scene.objects.link(bpy.data.objects.new("x", None))
+=== AttributeError | line 2 | collection.objects.link
+import bpy
+bpy.context.object.select = True
+bpy.context.scene.objects.active = bpy.context.object
+=== AttributeError | select_set
+import bpy
+bpy.data.objects["Cube"].data.materials.append("Material")
+=== TypeError | line 2 | Material
+import bpy
+bpy.data.images.load("/nowhere/at/all.png")
+=== RuntimeError | line 2 | all.png
+import bpy
+bpy.context.object.constraints.new('TRACKTO')
+=== TypeError | line 2 | TRACK_TO
+import bpy
+bpy.context.object.rotation_mode = 'YZ'
+=== TypeError | line 2 | YZX
+import bpy
+bpy.context.object.matrix_world = 5
+=== TypeError | ValueError | line 2
+import bpy
+from mathutils import Vector
+print(Vector((1, 2, 3)) * Vector((1, 2)))
+=== ValueError | line 3
+import bpy
+from mathutils import Matrix
+Matrix.Rotation(1.0, 4, 'W')
+=== ValueError | line 3 | X
+import bpy
+from mathutils import Matrix, Vector
+print(Matrix() * Vector((1, 2, 3)) + 1)
+=== TypeError | line 3
+def f():
+    return undefined_name
+f()
+=== NameError | line 2 | line 3 | undefined_name
+import bpy
+print("a"
+=== SyntaxError | line 2
+import bpy
+  x = 1
+=== IndentationError | line 2
+import bpy
+raise RuntimeError("my own words")
+=== RuntimeError | line 2 | my own words
+import bpy
+import bl_ui
+from scipy import spatial
+=== ! | ImportError | ModuleNotFoundError | bl_ui
+import bpy
+bpy.context.object.vertex_groups["Arm"].add([0], 1.0, 'REPLACE')
+=== KeyError | line 2 | Arm
+import bpy
+g = bpy.context.object.vertex_groups.new(name="Arm")
+g.add([0], 1.0, 'SET')
+=== TypeError | line 3 | REPLACE
+import bpy
+bpy.context.object.data.vertices[0].co = (1, 2, 3, 4)
+=== ValueError | line 2 | 3
+import bpy
+bpy.context.object.data.vertices.foreach_set("co", [0.0] * 5)
+=== RuntimeError | TypeError | line 2
+import bpy
+bpy.context.object.modifiers["Array"].count = 3
+=== KeyError | line 2 | Array
+import bpy
+bpy.context.scene.frame_start = "one"
+=== TypeError | line 2
+import bpy
+bpy.data.lights.new("L", 'LAMP')
+=== TypeError | line 2 | POINT
+import bpy
+bpy.data.curves.new("L", 'BEZIER')
+=== TypeError | line 2 | CURVE
+import bpy
+c = bpy.data.curves.new("L", 'CURVE')
+c.splines.new('CUBIC')
+=== TypeError | line 3 | BEZIER
+import bpy
+bpy.ops.object.parent_set(type='BONES')
+=== TypeError | line 2 | BONE
+import bpy
+bpy.context.object.parent = "Camera"
+=== TypeError | line 2
+import bpy
+bpy.data.objects.remove("Cube")
+=== TypeError | line 2
+import bpy
+class Op(bpy.types.Operator):
+    bl_idname = "Bad Name"
+    bl_label = "x"
+bpy.utils.register_class(Op)
+=== RuntimeError | ValueError | line 5 | Bad Name
+import bpy
+class Op(bpy.types.Operator):
+    bl_idname = "test.op"
+    bl_label = "x"
+    def execute(self, context):
+        return 'FINISHED'
+bpy.utils.register_class(Op)
+bpy.ops.test.op()
+=== RuntimeError | TypeError | FINISHED

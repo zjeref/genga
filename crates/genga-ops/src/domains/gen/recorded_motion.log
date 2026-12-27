@@ -1,0 +1,107 @@
+[W] --diffusion-fa is deprecated; use --attn-type off,diffusion=flash instead. --- common.cpp:773
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 8123 MiB):
+  Device 0: NVIDIA GeForce RTX 5060 Laptop GPU, compute capability 12.0, VMM: yes, VRAM: 8123 MiB
+[I] Detected model family: Wan 2.2 I2V (animegen_low_Q4_K_M.gguf) --- generation.cpp:139
+[I] using mmap for '/models/animegen_low_Q4_K_M.gguf' --- model_loader.cpp:980
+[I] Wan2.2-I2V-14B --- wan.hpp:963
+[I] conv2d direct auto: CUDA0 -> on (implicit GEMM) --- conv_direct.cpp:87
+[I] conv3d direct auto: CUDA0 -> on (implicit GEMM) --- conv_direct.cpp:87
+[I] Diffusion model weights: 9212.52 MiB --- model_runtime.cpp:513
+[I] using mmap for '/models/umt5-xxl-encoder-Q5_K_M.gguf' --- model_loader.cpp:980
+[I] Conditioner model weights: 3947.75 MiB --- model_runtime.cpp:513
+[I] using mmap for '/models/wan_2.1_vae.safetensors' --- model_loader.cpp:980
+[I] using VAE for encoding / decoding --- component_builders.cpp:187
+[I] VAE weights: 242.10 MiB --- model_runtime.cpp:513
+[I] using mmap for '/models/animegen_high_Q4_K_M.gguf' --- model_loader.cpp:980
+[I] Wan2.2-I2V-14B --- wan.hpp:963
+[I] Diffusion model weights: 9212.52 MiB --- model_runtime.cpp:513
+[I] Wan2.2-I2V-14B --- wan.hpp:963
+[I] Diffusion model weights: 9212.52 MiB --- model_runtime.cpp:513
+[I] LoRA apply mode: forward --- lora.cpp:151
+[I] memory-mapped 0 tensors in 0 files (0.00 MB), taking 0.00s --- model_loader.cpp:1213
+[I] loading 86/194 tensors from /models/wan_2.1_vae.safetensors --- model_loader.cpp:1319
+[I] loading tensors completed, taking 0.21s (read: 0.07s, memcpy: 0.00s, convert: 0.04s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+  |=====>                                            |  1/10 -   2.62s/it - ETA 00:23[K
+  |==========>                                       |  2/10 -   1.64s/it - ETA 00:17[K
+  |===============>                                  |  3/10 -   1.52s/it - ETA 00:13[K
+  |====================>                             |  4/10 -   1.60s/it - ETA 00:11[K
+  |=========================>                        |  5/10 -   1.53s/it - ETA 00:08[K
+  |==============================>                   |  6/10 -   1.61s/it - ETA 00:07[K
+  |===================================>              |  7/10 -   1.56s/it - ETA 00:05[K
+  |========================================>         |  8/10 -   1.66s/it - ETA 00:03[K
+  |=============================================>    |  9/10 -   1.59s/it - ETA 00:01[K
+  |==================================================| 10/10 -   1.56s/it[K
+[I] vae_encode completed in 16.99 s --- executor.cpp:22
+[I] Wan2.2-I2V-14B --- wan.hpp:963
+[I] Diffusion model weights: 9212.52 MiB --- model_runtime.cpp:513
+[I] LoRA apply mode: forward --- lora.cpp:151
+[I] memory-mapped 242 tensors in 1 files (3947.75 MB), taking 0.00s --- model_loader.cpp:1213
+[I] loading 242/242 tensors from /models/umt5-xxl-encoder-Q5_K_M.gguf --- model_loader.cpp:1319
+[I] loading tensors completed, taking 0.01s (read: 0.00s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+[I] encode_prompt completed in 6.15 s --- executor.cpp:22
+[I] running in FLOW mode --- denoising_parameterization.cpp:67
+[I] running in FLOW mode --- denoising_parameterization.cpp:67
+[I] get_sigmas with discrete scheduler --- denoiser.hpp:1131
+[I] sampling started: method=euler, steps=2 --- sampling.cpp:59
+[I] using mmap for '/models/animegen_high_Q4_K_M.gguf' --- model_loader.cpp:980
+[I] memory-mapped 1 tensors in 1 files (0.02 MB), taking 0.00s --- model_loader.cpp:1213
+[I] memory-mapped 37 tensors in 1 files (661.89 MB), taking 0.00s --- model_loader.cpp:1213
+[I] memory-mapped 3 tensors in 1 files (0.66 MB), taking 0.00s --- model_loader.cpp:1213
+  |=========================>                        | 1/2 -  37.65s/it - ETA 00:37[K
+  |==================================================| 2/2 -  26.63s/it[K
+[I] diffusion: (1200 / 1200) LoRA tensors have been applied, lora_file_path = /models/lora_i2v4_high.safetensors --- lora.hpp:1154
+[I] sample completed in 64.36 s --- executor.cpp:22
+[I] sampling started: method=euler, steps=2 --- sampling.cpp:59
+[I] using mmap for '/models/animegen_low_Q4_K_M.gguf' --- model_loader.cpp:980
+  |=========================>                        | 1/2 -  39.09s/it - ETA 00:39[K
+  |==================================================| 2/2 -  26.69s/it[K
+[I] diffusion: (1200 / 1200) LoRA tensors have been applied, lora_file_path = /models/lora_i2v4_low.safetensors --- lora.hpp:1154
+[I] sample completed in 65.83 s --- executor.cpp:22
+[I] loading 108/194 tensors from /models/wan_2.1_vae.safetensors --- model_loader.cpp:1319
+[I] loading tensors completed, taking 0.27s (read: 0.05s, memcpy: 0.00s, convert: 0.04s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+  |=====>                                            |  1/10 -   3.36s/it - ETA 00:30[K
+  |==========>                                       |  2/10 -   2.88s/it - ETA 00:24[K
+  |===============>                                  |  3/10 -   2.88s/it - ETA 00:21[K
+  |====================>                             |  4/10 -   2.85s/it - ETA 00:17[K
+  |=========================>                        |  5/10 -   3.06s/it - ETA 00:15[K
+  |==============================>                   |  6/10 -   2.90s/it - ETA 00:11[K
+  |===================================>              |  7/10 -   3.11s/it - ETA 00:09[K
+  |========================================>         |  8/10 -   2.97s/it - ETA 00:06[K
+  |=============================================>    |  9/10 -   3.07s/it - ETA 00:03[K
+  |==================================================| 10/10 -   2.97s/it[K
+[I] vae_decode completed in 30.08 s --- executor.cpp:22
+[I] DGL execution completed in 185.72 s --- executor.cpp:22
+[I] save result image 0 to '/models/d_000.png' (success) --- main.cpp:481
+[I] save result image 1 to '/models/d_001.png' (success) --- main.cpp:481
+[I] save result image 2 to '/models/d_002.png' (success) --- main.cpp:481
+[I] save result image 3 to '/models/d_003.png' (success) --- main.cpp:481
+[I] save result image 4 to '/models/d_004.png' (success) --- main.cpp:481
+[I] save result image 5 to '/models/d_005.png' (success) --- main.cpp:481
+[I] save result image 6 to '/models/d_006.png' (success) --- main.cpp:481
+[I] save result image 7 to '/models/d_007.png' (success) --- main.cpp:481
+[I] save result image 8 to '/models/d_008.png' (success) --- main.cpp:481
+[I] save result image 9 to '/models/d_009.png' (success) --- main.cpp:481
+[I] save result image 10 to '/models/d_010.png' (success) --- main.cpp:481
+[I] save result image 11 to '/models/d_011.png' (success) --- main.cpp:481
+[I] save result image 12 to '/models/d_012.png' (success) --- main.cpp:481
+[I] save result image 13 to '/models/d_013.png' (success) --- main.cpp:481
+[I] save result image 14 to '/models/d_014.png' (success) --- main.cpp:481
+[I] save result image 15 to '/models/d_015.png' (success) --- main.cpp:481
+[I] save result image 16 to '/models/d_016.png' (success) --- main.cpp:481
+[I] save result image 17 to '/models/d_017.png' (success) --- main.cpp:481
+[I] save result image 18 to '/models/d_018.png' (success) --- main.cpp:481
+[I] save result image 19 to '/models/d_019.png' (success) --- main.cpp:481
+[I] save result image 20 to '/models/d_020.png' (success) --- main.cpp:481
+[I] save result image 21 to '/models/d_021.png' (success) --- main.cpp:481
+[I] save result image 22 to '/models/d_022.png' (success) --- main.cpp:481
+[I] save result image 23 to '/models/d_023.png' (success) --- main.cpp:481
+[I] save result image 24 to '/models/d_024.png' (success) --- main.cpp:481
+[I] save result image 25 to '/models/d_025.png' (success) --- main.cpp:481
+[I] save result image 26 to '/models/d_026.png' (success) --- main.cpp:481
+[I] save result image 27 to '/models/d_027.png' (success) --- main.cpp:481
+[I] save result image 28 to '/models/d_028.png' (success) --- main.cpp:481
+[I] save result image 29 to '/models/d_029.png' (success) --- main.cpp:481
+[I] save result image 30 to '/models/d_030.png' (success) --- main.cpp:481
+[I] save result image 31 to '/models/d_031.png' (success) --- main.cpp:481
+[I] save result image 32 to '/models/d_032.png' (success) --- main.cpp:481
+[I] 33/33 images saved --- main.cpp:514

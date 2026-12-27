@@ -1,0 +1,27 @@
+[package]
+name = "genga-vision"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Seeing: people in pictures and films, skeletons for meshes, the camera of a photo, depth"
+
+[dependencies]
+genga-core.workspace = true
+genga-geo.workspace = true
+genga-io.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rayon.workspace = true
+image.workspace = true
+flate2.workspace = true
+log.workspace = true
+rten = "0.28"
+rten-tensor = "0.28"
+ureq = { version = "3.6", default-features = false, features = ["rustls"] }
+sha2 = "0.11.3"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+genga-eval.workspace = true

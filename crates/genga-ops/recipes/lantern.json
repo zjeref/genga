@@ -1,0 +1,151 @@
+{
+ "recipe": "Lantern",
+ "about": "A game-ready iron lantern with four panes; the origin is below it, hang it by the ring",
+ "tags": ["light", "lamp", "dungeon", "camping", "game", "prop"],
+ "inputs": {
+  "height": {"value": 0.36, "min": 0.15, "max": 0.9, "unit": "m"},
+  "w": {"value": 0.16, "min": 0.08, "max": 0.4, "unit": "m", "about": "width"},
+  "lit": {"value": true},
+  "light": {"value": true, "about": "a warm light that a game takes along, when it is lit"},
+  "iron": {"value": "#4a4b4f", "unit": "color"},
+  "glass": {"value": "#ffc66b", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"}
+ },
+ "steps": [
+  {"op": "material.add", "params": {"name": "Lantern Iron", "preset": "iron", "color": "=iron"}},
+  {"op": "material.add", "params": {"name": "Lantern Glass", "preset": "glass", "color": "=glass", "roughness": 0.08, "emission": "=glass", "emission_strength": "=if(lit, 0.2, 0)"}},
+  {"$if": "=lit", "op": "material.add", "params": {"name": "Lantern Glow", "preset": "glow", "color": "=mix(glass, '#ff9a3c', 0.4)", "emission_strength": 3}},
+  {"op": "material.add", "params": {"name": "Lantern Candle", "preset": "matte", "color": "#efe3c6"}},
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Base",
+    "sections": [[0, "=w*1.16"], ["=height*0.045", "=w*1.16"], ["=height*0.075", "=w*0.98"], ["=height*0.1", "=w*0.98"]],
+    "location": [0, 0, 0],
+    "material": "Lantern Iron",
+    "outline": "square",
+    "hard": 20
+   }
+  },
+  {
+   "$repeat": {"s": 2, "q": 2},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Post {s}{q}",
+    "sections": [["=height*0.1", "=w*0.1"], ["=height*0.62", "=w*0.1"]],
+    "location": ["=(s*2 - 1)*w*0.43", "=(q*2 - 1)*w*0.43", 0],
+    "material": "Lantern Iron",
+    "outline": "square",
+    "hard": 0,
+    "caps": false
+   }
+  },
+  {
+   "$repeat": {"i": 4},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Glass {i}",
+    "size": ["=if(i < 2, w*0.8, w*0.016)", "=if(i < 2, w*0.016, w*0.8)", "=height*0.53"],
+    "location": ["=pick(i, 0, 0, -0.405, 0.405)*w", "=pick(i, -0.405, 0.405, 0, 0)*w", "=height*0.36"],
+    "material": "Lantern Glass"
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Candle",
+    "sections": [["=height*0.095", "=w*0.26"], ["=height*0.3", "=w*0.26"], ["=height*0.31", "=w*0.2"], ["=height*0.3", "=w*0.05"], ["=height*0.33", "=w*0.025"]],
+    "location": [0, 0, 0],
+    "material": "Lantern Candle",
+    "sides": 10,
+    "hard": 40
+   }
+  },
+  {
+   "$if": "=lit",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Flame",
+    "sections": [["=height*0.315", "=w*0.03"], ["=height*0.345", "=w*0.115"], ["=height*0.37", "=w*0.12"], ["=height*0.41", "=w*0.06"], ["=height*0.45", "=w*0.01"]],
+    "location": [0, 0, 0],
+    "material": "Lantern Glow",
+    "sides": 8
+   }
+  },
+  {
+   "$repeat": {"i": 4},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Bar {i}",
+    "size": ["=if(i < 2, w*0.86, w*0.045)", "=if(i < 2, w*0.045, w*0.86)", "=height*0.016"],
+    "location": ["=pick(i, 0, 0, -0.425, 0.425)*w", "=pick(i, -0.425, 0.425, 0, 0)*w", "=height*0.36"],
+    "material": "Lantern Iron"
+   }
+  },
+  {
+   "$repeat": {"i": 4},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Upright {i}",
+    "size": ["=w*0.04", "=w*0.04", "=height*0.52"],
+    "location": ["=pick(i, 0, 0, -0.425, 0.425)*w", "=pick(i, -0.425, 0.425, 0, 0)*w", "=height*0.36"],
+    "material": "Lantern Iron"
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Roof",
+    "sections": [
+     ["=height*0.61", "=w*1.0"],
+     ["=height*0.63", "=w*1.24"],
+     ["=height*0.655", "=w*1.24"],
+     ["=height*0.76", "=w*0.6"],
+     ["=height*0.78", "=w*0.6"],
+     ["=height*0.8", "=w*0.42"],
+     ["=height*0.84", "=w*0.3"],
+     ["=height*0.86", "=w*0.12"]
+    ],
+    "location": [0, 0, 0],
+    "material": "Lantern Iron",
+    "outline": "square",
+    "hard": 20
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Ring",
+    "sections": [{"$repeat": {"j": 12}, "at": ["=cos(j*360/12)*(w*0.2)", "=sin(j*360/12)*(w*0.2)", 0], "size": ["=w*0.055", "=w*0.055"]}],
+    "location": [0, 0, "=height*0.875 + w*0.16"],
+    "rotation": [90, 0, 0],
+    "material": "Lantern Iron",
+    "closed": true,
+    "sides": 6
+   }
+  },
+  {
+   "$repeat": {"i": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Hinge {i}", "size": ["=w*0.05", "=w*0.1", "=height*0.05"], "location": ["=w*0.48", "=-w*0.43", "=height*(0.22 + i*0.28)"], "material": "Lantern Iron"}
+  },
+  {
+   "$repeat": {"s": 2, "q": 2, "z": 2},
+   "op": "object.add",
+   "params": {
+    "type": "sphere",
+    "name": "Bolt {s}{q}{z}",
+    "size": "=w*0.06",
+    "location": ["=(s*2 - 1)*w*0.43", "=(q*2 - 1)*w*0.482", "=height*pick(z, 0.13, 0.59)"],
+    "material": "Lantern Iron",
+    "params": {"segments": 8, "rings": 5}
+   }
+  },
+  {"$if": "=lit and light", "op": "light.add", "params": {"type": "point", "name": "Light", "location": [0, 0, "=height*0.36"], "energy": "=height*35", "color": "=glass", "size": "=w*0.2"}},
+  {"op": "asset.part", "params": {"objects": "Bolt *", "painted": true}},
+  {"op": "material.wear", "params": {"material": "Lantern Iron", "amount": "=age"}}
+ ]
+}

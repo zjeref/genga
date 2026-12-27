@@ -1,0 +1,16 @@
+{
+ "height": 0.14,
+ "mushrooms": {
+  "count": [
+   3,
+   5
+  ],
+  "cap": 0.5,
+  "stem": 0.13,
+  "color": "#c23a22",
+  "rim": "#8f2416",
+  "flesh": "#eadfc6",
+  "dots": 1.0,
+  "flat": 0.42
+ }
+}

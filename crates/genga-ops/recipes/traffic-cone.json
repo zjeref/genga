@@ -1,0 +1,71 @@
+{
+ "recipe": "Traffic Cone",
+ "about": "A game-ready traffic cone with reflecting bands",
+ "tags": ["road", "street", "city", "construction", "game", "prop"],
+ "inputs": {
+  "height": {"value": 0.72, "min": 0.3, "max": 1.2, "unit": "m"},
+  "foot": {"value": 0.38, "min": 0.2, "max": 0.6, "unit": "m", "about": "width of the foot"},
+  "color": {"value": "#e2551f", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"}
+ },
+ "steps": [
+  {"op": "material.add", "params": {"name": "Cone Rubber", "preset": "plastic", "color": "=color", "roughness": 0.55}},
+  {"op": "material.add", "params": {"name": "Cone Band", "preset": "plastic", "color": "#e6e6e2", "roughness": 0.35}},
+  {"op": "material.add", "params": {"name": "Cone Foot", "preset": "rubber", "color": "#26272a"}},
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Foot",
+    "sections": [[0, "=foot"], [0.022, "=foot"], [0.034, "=foot*0.93"]],
+    "location": [0, 0, 0],
+    "material": "Cone Foot",
+    "outline": [[-0.38, -0.5], [0.38, -0.5], [0.5, -0.38], [0.5, 0.38], [0.38, 0.5], [-0.38, 0.5], [-0.5, 0.38], [-0.5, -0.38]],
+    "hard": 20
+   }
+  },
+  {
+   "$repeat": {"i": 6},
+   "$let": {
+    "z0": "=lerp(0.034, height - 0.014, pick(i, 0, 0.1, 0.36, 0.56, 0.68, 0.8))",
+    "z1": "=lerp(0.034, height - 0.014, pick(i, 0.1, 0.36, 0.56, 0.68, 0.8, 1))",
+    "wide": "=foot*0.72",
+    "thin": "=foot*0.16"
+   },
+   "$if": "=i < 6",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Cone {i}",
+    "sections": [["=z0", "=lerp(wide, thin, (z0 - 0.034)/(height - 0.034))"], ["=z1", "=lerp(wide, thin, (z1 - 0.034)/(height - 0.034))"]],
+    "location": [0, 0, 0],
+    "material": "=if(i == 2 or i == 4, 'Cone Band', 'Cone Rubber')",
+    "sides": 16,
+    "hard": 50,
+    "caps": false
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Tip",
+    "sections": [["=height - 0.014", "=foot*0.166"], ["=height - 0.004", "=foot*0.166"], ["=height", "=foot*0.14"], ["=height - 0.03", "=foot*0.1"]],
+    "location": [0, 0, 0],
+    "material": "Cone Rubber",
+    "sides": 16,
+    "hard": 40
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Collar",
+    "sections": [[0.03, "=foot*0.86"], [0.045, "=foot*0.8"], [0.055, "=foot*0.72"]],
+    "location": [0, 0, 0],
+    "material": "Cone Rubber",
+    "sides": 16,
+    "hard": 50,
+    "caps": false
+   }
+  },
+  {"op": "material.wear", "params": {"material": ["Cone Rubber", "Cone Band", "Cone Foot"], "amount": "=age", "like": "plain"}}
+ ]
+}

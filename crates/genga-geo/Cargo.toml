@@ -1,0 +1,27 @@
+[package]
+name = "genga-geo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Geometry: mesh editing, selection, UVs, sculpting, modifiers, booleans, curves, 3D text"
+
+[dependencies]
+genga-core.workspace = true
+genga-fonts.workspace = true
+rayon.workspace = true
+image.workspace = true
+serde.workspace = true
+schemars.workspace = true
+serde_json.workspace = true
+spade = "2.15"            # constrained Delaunay triangulation, exact predicates
+i_overlay = "9.4"         # 2D union of outlines
+rustybuzz = "0.20"        # text shaping: kerning, ligatures, Arabic, Indic scripts
+unicode-bidi = "0.3"      # right-to-left text
+unicode-linebreak = "0.1" # where lines may wrap
+unicode-script = "0.5"
+roxmltree = "0.21"        # .svg files
+rustfft = "6.4"           # ocean waves
+boolmesh = { version = "0.2.3", features = ["rayon"] } # cuts closed triangle meshes with each other
+
+[lints]
+workspace = true

@@ -1,0 +1,121 @@
+{
+ "height": 2.1,
+ "pictures": [
+  {
+   "stems": {
+    "count": 1,
+    "low": "#54702f",
+    "high": "#83a048",
+    "leaves": 0
+   }
+  },
+  {
+   "stems": {
+    "count": 1,
+    "low": "#54702f",
+    "high": "#83a048",
+    "leaves": 0
+   }
+  },
+  {
+   "blades": {
+    "count": 1,
+    "width": 0.36,
+    "low": "#3d5c26",
+    "high": "#86a746",
+    "dry": 0.0,
+    "lean": 0.02
+   }
+  },
+  {
+   "blades": {
+    "count": 1,
+    "width": 0.36,
+    "low": "#3d5c26",
+    "high": "#7b9c40",
+    "dry": 0.0,
+    "lean": 0.02
+   }
+  },
+  {
+   "blades": {
+    "count": 9,
+    "width": 0.012,
+    "low": "#8c8a45",
+    "high": "#c9ab5b",
+    "dry": 0.5,
+    "ears": 6,
+    "lean": 0.3
+   }
+  }
+ ],
+ "strips": [
+  {
+   "cells": [
+    0,
+    1
+   ],
+   "count": 2,
+   "around": 0.0,
+   "rise": [
+    89,
+    89
+   ],
+   "length": [
+    0.9,
+    0.92
+   ],
+   "half": 0.42,
+   "pieces": 1,
+   "middle": 1.0
+  },
+  {
+   "cells": [
+    2,
+    3
+   ],
+   "count": 11,
+   "around": 0.01,
+   "rise": [
+    62,
+    42
+   ],
+   "droop": 95,
+   "length": [
+    0.42,
+    0.62
+   ],
+   "half": 0.1,
+   "pieces": 4,
+   "fold": 0.3,
+   "middle": 0.6,
+   "up": [
+    0.78,
+    0.1
+   ]
+  },
+  {
+   "cells": [
+    4,
+    4
+   ],
+   "count": 2,
+   "around": 0.0,
+   "rise": [
+    88,
+    86
+   ],
+   "length": [
+    0.16,
+    0.2
+   ],
+   "half": 0.1,
+   "pieces": 1,
+   "middle": 0.5,
+   "up": [
+    0.76,
+    0.76
+   ]
+  }
+ ]
+}

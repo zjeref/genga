@@ -1,0 +1,140 @@
+{
+ "recipe": "Bottle",
+ "about": "A glass bottle with liquid, label and cork or cap",
+ "tags": ["glass", "wine", "drink", "kitchen", "potion"],
+ "inputs": {
+  "height": {"value": 0.3, "min": 0.05, "max": 0.6, "unit": "m"},
+  "radius": {"value": 0.038, "min": 0.012, "max": 0.12, "unit": "m"},
+  "neck": {"value": 0.36, "min": 0.2, "max": 0.8, "about": "width of the neck compared with the body"},
+  "shoulder": {"value": 0.62, "min": 0.3, "max": 0.8, "about": "where the neck begins"},
+  "fill": {"value": 0.7, "min": 0, "max": 0.95},
+  "label": {"value": true},
+  "stopper": {"value": "cork", "options": ["cork", "cap", "none"]},
+  "glass": {"value": "#5b8f5a", "unit": "color"},
+  "liquid": {"value": "#901430", "unit": "color"},
+  "clear": {"value": false, "about": "a liquid that one sees through, like water; for pictures, in a game a solid one looks better"},
+  "label_color": {"value": "#efe4c8", "unit": "color"}
+ },
+ "vars": {"nr": "radius*neck", "sh": "height*shoulder*0.86", "nk": "sh + (height - sh)*0.5", "wall": "radius*0.07"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Bottle Glass", "preset": "glass", "color": "=glass", "roughness": 0.02}},
+  {"$if": "=fill > 0.03", "op": "material.add", "params": {"name": "Bottle Liquid", "preset": "=if(clear, 'glass', 'glossy_plastic')", "color": "=liquid", "roughness": 0.02}},
+  {"$if": "=label", "op": "material.add", "params": {"name": "Bottle Label", "preset": "matte", "color": "=label_color"}},
+  {
+   "$if": "=stopper != 'none'",
+   "op": "material.add",
+   "params": {"name": "Bottle Stopper", "preset": "=if(stopper == 'cork', 'wood', 'metal')", "color": "=if(stopper == 'cork', '#c79a62', '#b98d35')"}
+  },
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Glass",
+    "shapes": [
+     {
+      "name": "Outside",
+      "shape": "revolve",
+      "outline": [
+       [0, 0],
+       ["=radius*0.92", 0],
+       ["=radius", "=radius*0.12"],
+       ["=radius", "=sh"],
+       ["=radius*0.86", "=sh + (nk - sh)*0.4"],
+       ["=nr*1.12", "=nk"],
+       ["=nr", "=nk + (height - nk)*0.2"],
+       ["=nr", "=height"],
+       [0, "=height"]
+      ],
+      "round": "=radius*0.03"
+     },
+     {"name": "Lip", "shape": "torus", "radius": "=nr", "thick": "=radius*0.09", "location": [0, 0, "=height - radius*0.12"], "blend": "=radius*0.03"},
+     {
+      "name": "Label",
+      "shape": "cylinder",
+      "radius": "=radius*1.045",
+      "height": "=sh*0.5",
+      "round": "=radius*0.008",
+      "location": [0, 0, "=sh*0.5"],
+      "material": "Bottle Label",
+      "$if": "=label"
+     },
+     {
+      "name": "Inside",
+      "shape": "revolve",
+      "op": "cut",
+      "outline": [
+       [0, "=wall*2.2"],
+       ["=radius*0.9 - wall", "=wall*1.5"],
+       ["=radius - wall", "=radius*0.12 + wall"],
+       ["=radius - wall", "=sh"],
+       ["=radius*0.86 - wall", "=sh + (nk - sh)*0.4"],
+       ["=nr*1.12 - wall", "=nk"],
+       ["=nr - wall", "=nk + (height - nk)*0.2"],
+       ["=nr - wall", "=height*1.1"],
+       [0, "=height*1.1"]
+      ]
+     }
+    ],
+    "location": [0, 0, 0],
+    "material": "Bottle Glass"
+   }
+  },
+  {
+   "$if": "=fill > 0.03",
+   "op": "clay.add",
+   "params": {
+    "name": "Liquid",
+    "shapes": [
+     {
+      "name": "Liquid",
+      "shape": "revolve",
+      "outline": [
+       [0, "=wall*1.6"],
+       ["=radius*0.9 - wall*0.6", "=wall*0.9"],
+       ["=radius - wall*0.6", "=radius*0.12 + wall"],
+       ["=radius - wall*0.6", "=sh"],
+       ["=radius*0.86 - wall*0.6", "=sh + (nk - sh)*0.4"],
+       ["=nr*1.12 - wall*0.6", "=nk"],
+       ["=nr - wall*0.6", "=nk + (height - nk)*0.2"],
+       ["=nr - wall*0.6", "=height"],
+       [0, "=height"]
+      ]
+     },
+     {"name": "Level", "shape": "box", "size": ["=radius*4", "=radius*4", "=height*2"], "location": [0, 0, "=height*(fill + 1)"], "op": "cut"},
+     {"$if": "=label and not clear and height*fill > sh*0.75", "name": "Behind Label", "shape": "cylinder", "radius": "=radius*1.02", "height": "=sh*0.46", "location": [0, 0, "=sh*0.5"]}
+    ],
+    "location": [0, 0, 0],
+    "material": "Bottle Liquid"
+   }
+  },
+  {
+   "$if": "=stopper != 'none'",
+   "op": "clay.add",
+   "params": {
+    "name": "Stopper",
+    "shapes": [
+     {
+      "name": "Stopper",
+      "shape": "cylinder",
+      "radius": "=if(stopper == 'cork', nr - wall*1.02, nr*1.25)",
+      "top": "=if(stopper == 'cork', nr*0.98, nr*1.2)",
+      "height": "=if(stopper == 'cork', radius*0.8, radius*0.34)",
+      "round": "=nr*0.1"
+     },
+     {
+      "name": "Teeth",
+      "shape": "cylinder",
+      "radius": "=nr*0.08",
+      "height": "=radius*0.5",
+      "location": ["=nr*1.27", 0, 0],
+      "count": 18,
+      "turn": 20,
+      "op": "cut",
+      "$if": "=stopper == 'cap'"
+     }
+    ],
+    "location": [0, 0, "=height + if(stopper == 'cork', radius*0.12, radius*0.06)"],
+    "material": "Bottle Stopper"
+   }
+  }
+ ]
+}

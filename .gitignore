@@ -1,0 +1,6 @@
+/target*
+/out
+*.log
+!/crates/genga-ops/src/domains/gen/recorded*.log
+.genga-cache/
+__pycache__/

@@ -1,0 +1,59 @@
+{
+ "recipe": "Rock",
+ "about": "A chunky rock: smooth boulder to sharp crag, with moss if wanted",
+ "tags": ["stone", "nature", "boulder", "outdoor"],
+ "inputs": {
+  "size": {"value": 1, "min": 0.1, "max": 6, "unit": "m"},
+  "flatness": {"value": 0.7, "min": 0.35, "max": 1.4, "about": "height compared with the width"},
+  "edges": {"value": 14, "min": 5, "max": 30, "unit": "count", "about": "how many faces are cut"},
+  "softness": {"value": 0.18, "min": 0, "max": 1},
+  "moss": {"value": false},
+  "color": {"value": "#8b867c", "unit": "color"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another arrangement"}
+ },
+ "steps": [
+  {"op": "material.add", "params": {"name": "Rock Stone", "preset": "stone", "color": "=color", "scale": "=1.4/size"}},
+  {"$if": "=moss", "op": "material.add", "params": {"name": "Rock Moss", "preset": "grass", "color": "#6b8f3a", "scale": "=3/size"}},
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Rock",
+    "shapes": [
+     {"name": "Lump", "shape": "sphere", "size": [1, "=0.75 + 0.35*rand(1)", "=flatness"]},
+     {
+      "name": "Lump 2",
+      "shape": "sphere",
+      "size": ["=0.5 + 0.3*rand(2)", 0.6, "=flatness*0.7"],
+      "location": ["=0.4*(rand(3) - 0.3)", "=0.35*(rand(4) - 0.5)", "=-flatness*0.12"],
+      "blend": 0.15
+     },
+     {
+      "$repeat": {"i": "=edges"},
+      "$let": {"a": "=i*137.5 + rand(i)*50", "t": "=-20 + 105*((i + 0.5)/edges)^0.8", "d": "=0.29 + 0.14*rand(i + 50)"},
+      "name": "Cut {i + 1}",
+      "shape": "box",
+      "size": [3, 3, 1],
+      "location": ["=cos(a)*cos(t)*(d + 0.5)", "=sin(a)*cos(t)*(d + 0.5)", "=sin(t)*(d*flatness + 0.5)"],
+      "rotation": [0, "=90 - t", "=a"],
+      "op": "cut",
+      "blend": "=softness*0.09 + 0.006"
+     },
+     {"name": "Ground", "shape": "box", "size": [4, 4, 1], "location": [0, 0, "=-flatness*0.33 - 0.5"], "op": "cut", "blend": 0.02},
+     {
+      "name": "Moss",
+      "shape": "box",
+      "size": [2, 2, 0.5],
+      "location": [0, 0, "=flatness*0.5 + 0.1"],
+      "op": "paint",
+      "blend": 0.02,
+      "material": "Rock Moss",
+      "$if": "=moss"
+     }
+    ],
+    "location": [0, 0, "=flatness*0.33*size*0.94"],
+    "scale": "=size",
+    "material": "Rock Stone"
+   }
+  }
+ ]
+}

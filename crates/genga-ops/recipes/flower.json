@@ -1,0 +1,100 @@
+{
+ "recipe": "Flower",
+ "about": "A flower with stem and leaves: daisy, tulip-like cup or sunflower by its numbers",
+ "tags": ["plant", "nature", "garden", "bouquet"],
+ "inputs": {
+  "height": {"value": 0.35, "min": 0.05, "max": 2.5, "unit": "m"},
+  "size": {"value": 0.11, "min": 0.02, "max": 0.6, "unit": "m", "about": "of the blossom"},
+  "petals": {"value": 12, "min": 4, "max": 28, "unit": "count"},
+  "layers": {"value": 1, "min": 1, "max": 3, "unit": "count"},
+  "cup": {"value": 18, "min": -15, "max": 78, "unit": "degrees", "about": "how far the petals point up"},
+  "center": {"value": 0.32, "min": 0.12, "max": 0.55, "about": "size of the middle"},
+  "leaves": {"value": 2, "min": 0, "max": 5, "unit": "count"},
+  "tilt": {"value": 20, "min": 0, "max": 60, "unit": "degrees", "about": "of the blossom"},
+  "color": {"value": "#fdfaf0", "unit": "color"},
+  "center_color": {"value": "#f2b632", "unit": "color"},
+  "green": {"value": "#4f8a3c", "unit": "color"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another arrangement"}
+ },
+ "vars": {"thick": "clamp(height*0.013, size*0.02, size*0.06)", "bow": "height*0.06", "ll": "min(height*0.42, size*1.6)"},
+ "steps": [
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Plant",
+    "shapes": [
+     {
+      "name": "Stem",
+      "shape": "tube",
+      "radius": "=thick",
+      "points": [[0, 0, 0], ["=bow*0.7", 0, "=height*0.45"], ["=bow*0.2", 0, "=height*0.85"], ["=-sin(tilt)*size*0.1", 0, "=height"]],
+      "color": "=green"
+     },
+     {
+      "$repeat": {"i": "=leaves"},
+      "name": "Leaf {i + 1}",
+      "shape": "extrude",
+      "height": "=thick*0.7",
+      "smooth": true,
+      "outline": [[0, 0], ["=ll*0.3", "=ll*0.17"], ["=ll*0.7", "=ll*0.13"], ["=ll", 0], ["=ll*0.7", "=-ll*0.13"], ["=ll*0.3", "=-ll*0.17"]],
+      "bend": "=70/ll*0.4",
+      "location": ["=bow*0.4", 0, "=height*(0.12 + 0.12*i)"],
+      "rotation": [0, "=-38", "=i*150 + rand(i)*40"],
+      "blend": "=thick*0.5",
+      "color": "=mix(green, '#a8c25a', 0.25)"
+     }
+    ],
+    "location": [0, 0, 0],
+    "roughness": 0.6
+   }
+  },
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Blossom",
+    "shapes": [
+     {
+      "$repeat": {"l": "=layers"},
+      "$let": {"r": "=size/2*(1 - l*0.2)", "c": "=min(cup + l*14, 84)"},
+      "name": "Petals {l + 1}",
+      "shape": "group",
+      "count": "=petals",
+      "turn": "=360/petals",
+      "location": [0, 0, 0],
+      "color": "=mix(color, center_color, l*0.12)",
+      "shapes": [
+       {
+        "name": "Petal",
+        "shape": "sphere",
+        "size": ["=r*0.86", "=min(r*0.75, r*4.4/petals)", "=r*0.1"],
+        "location": ["=cos(c)*r*0.5 + r*0.06 + sin(c)*size*center*0.34*(1 - l*0.22)", 0, "=sin(c)*r*0.46"],
+        "rotation": [0, "=-c", 0]
+       }
+      ]
+     },
+     {"name": "Middle", "shape": "sphere", "size": ["=size*center", "=size*center", "=size*center*0.62"], "location": [0, 0, "=size*0.03"], "color": "=center_color"},
+     {
+      "name": "Seeds",
+      "shape": "sphere",
+      "size": "=size*center*0.16",
+      "location": ["=size*center*0.36", 0, "=size*0.03 + size*center*0.2"],
+      "count": 9,
+      "turn": 40,
+      "color": "=mix(center_color, '#8a4b12', 0.45)"
+     },
+     {
+      "name": "Green",
+      "shape": "sphere",
+      "size": ["=size*center*0.8", "=size*center*0.8", "=size*center*0.7"],
+      "location": [0, 0, "=-size*center*0.2"],
+      "blend": "=size*0.02",
+      "color": "=green"
+     }
+    ],
+    "location": ["=-sin(tilt)*size*0.1", 0, "=height + size*center*0.2"],
+    "rotation": [0, "=-tilt", 0],
+    "roughness": 0.55
+   }
+  }
+ ]
+}

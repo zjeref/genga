@@ -1,0 +1,77 @@
+{
+ "form": "whorls",
+ "height": 13,
+ "trunk": 0.0165,
+ "tip": 0.0009,
+ "flare": 0.6,
+ "lean": 0.012,
+ "clear": 0.07,
+ "crown": [
+  0.05,
+  1.0
+ ],
+ "wide": 0.225,
+ "clumps": 6,
+ "limbs": 17,
+ "rise": 5,
+ "lift": 0.18,
+ "gnarl": 0.05,
+ "cards": 9,
+ "card": 0.12,
+ "cup": 0.1,
+ "droop": 0.4,
+ "middle": 0.42,
+ "evergreen": true,
+ "near_wood": {
+  "sides": [
+   8,
+   3,
+   3,
+   0
+  ],
+  "pieces": [
+   7,
+   2,
+   2,
+   0
+  ]
+ },
+ "middle_wood": {
+  "sides": [
+   5,
+   0,
+   0,
+   0
+  ],
+  "pieces": [
+   4,
+   0,
+   0,
+   0
+  ]
+ },
+ "leaf": {
+  "sit": "spray",
+  "shape": "lance",
+  "length": 0.052,
+  "width": 0.1,
+  "branches": 15,
+  "top": "#4c6f45",
+  "bottom": "#1f3a29",
+  "vein": "#6e8c58",
+  "twig": "#5a4332",
+  "vary": 0.16
+ },
+ "bark": {
+  "size": 0.6,
+  "ridges": [
+   10,
+   8
+  ],
+  "gap": 0.12,
+  "deep": 0.7,
+  "crest": "#86705c",
+  "furrow": "#3c2f26",
+  "moss": 0.12
+ }
+}

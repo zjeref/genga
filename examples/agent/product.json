@@ -1,0 +1,20 @@
+[
+{"op": "scene.set", "width": 1200, "height": 1500},
+{"op": "object.add", "type": "rounded_box", "name": "Bottle", "size": [0.075, 0.036, 0.09], "location": [0, 0, 0.045]},
+{"op": "material.add", "name": "Bottle Glass", "preset": "glass", "objects": "Bottle"},
+{"op": "object.add", "type": "rounded_box", "name": "Perfume", "size": [0.063, 0.025, 0.066], "location": [0, 0, 0.04], "parent": "Bottle"},
+{"op": "material.add", "name": "Amber", "preset": "glass", "color": "#f0a04a", "objects": "Perfume"},
+{"op": "object.add", "type": "cylinder", "name": "Collar", "size": [0.021, 0.021, 0.008]},
+{"op": "place.on", "objects": "Collar", "target": "Bottle"},
+{"op": "object.add", "type": "rounded_box", "name": "Cap", "size": [0.026, 0.026, 0.03]},
+{"op": "place.on", "objects": "Cap", "target": "Collar"},
+{"op": "material.add", "name": "Brushed Gold", "preset": "gold", "roughness": 0.22, "objects": ["Collar", "Cap"]},
+{"op": "object.add", "type": "cylinder", "name": "Plinth", "size": [0.17, 0.17, 0.03], "location": [0, 0, -0.015], "params": {"vertices": 96}},
+{"op": "material.add", "name": "Travertine", "preset": "marble", "color": "#d9c3a5", "scale": 6, "objects": "Plinth"},
+{"op": "object.add", "type": "plane", "name": "Ground", "size": 3, "location": [0, 0, -0.03], "color": "#c98d6a"},
+{"op": "object.add", "type": "sphere", "name": "Pebble", "size": [0.05, 0.042, 0.03], "location": [0.1, -0.05, 0], "color": "#8d5a42"},
+{"op": "place.drop", "objects": "Pebble", "onto": "Ground"},
+{"op": "camera.frame", "objects": ["Bottle", "Cap", "Plinth"], "direction": [0.35, -1, 0.22], "lens": 85, "margin": 0.3},
+{"op": "light.rig", "preset": "product", "target": "Bottle"},
+{"op": "camera.focus", "target": "Bottle", "fstop": 4}
+]

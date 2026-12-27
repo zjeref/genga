@@ -1,0 +1,81 @@
+{
+ "recipe": "Pocket Watch",
+ "about": "An old pocket watch, lying with its face up and the crown to +Y, with lid and chain",
+ "tags": ["clock", "time", "prop", "gold", "antique", "hand"],
+ "inputs": {
+  "radius": {"value": 0.025, "min": 0.012, "max": 0.2, "unit": "m"},
+  "hour": {"value": 5, "min": 0, "max": 12},
+  "minute": {"value": 47, "min": 0, "max": 60},
+  "open": {"value": 125, "min": 0, "max": 175, "about": "how far the lid is open, 0 = closed"},
+  "lid": {"value": 1, "min": 0, "max": 1, "about": "0 = no lid"},
+  "chain": {"value": 10, "min": 0, "max": 60, "about": "links of the chain, 0 = none"},
+  "hang": {"value": 1, "min": 0, "max": 1, "about": "1 = the chain hangs down behind the crown, 0 = lies flat"},
+  "color": {"value": "#d9a23c", "unit": "color"},
+  "face": {"value": "#fbf4df", "unit": "color"},
+  "ink": {"value": "#2b2230", "unit": "color"}
+ },
+ "vars": {"r": "radius", "t": "radius*0.40", "step": "radius*0.44", "bend": "radius*0.34*3/(pi/2)"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Watch Gold", "preset": "gold", "color": "=color"}},
+  {"op": "material.add", "params": {"name": "Watch Face", "color": "=face", "roughness": 0.4}},
+  {"op": "material.add", "params": {"name": "Watch Ink", "color": "=ink", "roughness": 0.5}},
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Case",
+    "shapes": [
+     {"name": "Body", "shape": "cylinder", "radius": "=r", "height": "=t", "round": "=t*0.42", "location": [0, 0, 0]},
+     {"name": "Bezel", "shape": "torus", "radius": "=r*0.93", "thick": "=r*0.065", "location": [0, 0, "=t*0.46"], "blend": "=r*0.03"},
+     {"name": "Dial", "shape": "cylinder", "radius": "=r*0.86", "height": "=t", "location": [0, 0, "=t*0.88"], "op": "cut"},
+     {"name": "Stem", "shape": "cylinder", "radius": "=r*0.12", "height": "=r*0.34", "location": [0, "=r*1.06", 0], "rotation": [90, 0, 0], "blend": "=r*0.05"},
+     {"name": "Crown", "shape": "cylinder", "radius": "=r*0.19", "height": "=r*0.20", "round": "=r*0.05", "location": [0, "=r*1.25", 0], "rotation": [90, 0, 0]},
+     {"name": "Bow", "shape": "torus", "radius": "=r*0.27", "thick": "=r*0.050", "location": [0, "=r*1.46", 0]}
+    ],
+    "material": "Watch Gold"
+   }
+  },
+  {"op": "object.add", "params": {"type": "cylinder", "name": "Dial", "size": ["=r*1.76", "=r*1.76", "=t*0.10"], "location": [0, 0, "=t*0.40"], "params": {"vertices": 48}, "material": "Watch Face", "parent": "Case"}},
+  {
+   "$repeat": {"i": 12},
+   "op": "object.add",
+   "params": {
+    "type": "cube", "name": "Mark {i + 1}",
+    "size": ["=r*if(i - 3*floor(i/3) == 0, 0.075, 0.035)", "=r*if(i - 3*floor(i/3) == 0, 0.21, 0.14)", "=t*0.03"],
+    "location": ["=r*0.70*sin(i*30)", "=r*0.70*cos(i*30)", "=t*0.46"], "rotation": [0, 0, "=0 - i*30"],
+    "material": "Watch Ink", "parent": "Dial"
+   }
+  },
+  {"op": "object.add", "params": {"type": "cube", "name": "Hour Hand", "size": ["=r*0.085", "=r*0.46", "=t*0.03"], "location": ["=r*0.18*sin((hour + minute/60)*30)", "=r*0.18*cos((hour + minute/60)*30)", "=t*0.49"], "rotation": [0, 0, "=0 - (hour + minute/60)*30"], "material": "Watch Ink", "parent": "Dial"}},
+  {"op": "object.add", "params": {"type": "cube", "name": "Minute Hand", "size": ["=r*0.055", "=r*0.72", "=t*0.03"], "location": ["=r*0.30*sin(minute*6)", "=r*0.30*cos(minute*6)", "=t*0.52"], "rotation": [0, 0, "=0 - minute*6"], "material": "Watch Ink", "parent": "Dial"}},
+  {"op": "object.add", "params": {"type": "cylinder", "name": "Pin", "size": ["=r*0.12", "=r*0.12", "=t*0.10"], "location": [0, 0, "=t*0.50"], "params": {"vertices": 16}, "material": "Watch Gold", "parent": "Dial"}},
+  {
+   "op": "clay.add",
+   "$if": "=lid > 0.5",
+   "params": {
+    "name": "Lid",
+    "location": ["=0 - r*1.02", 0, "=t*0.52"],
+    "rotation": [0, "=0 - open", 0],
+    "shapes": [
+     {"name": "Shell", "shape": "cylinder", "radius": "=r*0.99", "height": "=t*0.22", "round": "=t*0.10", "location": ["=r*1.02", 0, "=t*0.10"]},
+     {"name": "Hollow", "shape": "cylinder", "radius": "=r*0.88", "height": "=t*0.20", "location": ["=r*1.02", 0, "=0 - t*0.02"], "op": "cut"},
+     {"name": "Joint", "shape": "cylinder", "radius": "=r*0.055", "height": "=r*0.40", "location": [0, 0, 0], "rotation": [90, 0, 0]}
+    ],
+    "material": "Watch Gold",
+    "parent": "Case"
+   }
+  },
+  {
+   "$repeat": {"i": "=chain"},
+   "$let": {"s": "=(i + 0.6)*step", "a": "=min((i + 0.6)*step/bend*180/pi, 90)"},
+   "op": "object.add",
+   "params": {
+    "type": "torus", "name": "Link {i + 1}",
+    "size": ["=r*0.36", "=r*0.6", "=r*0.1"], "params": {"major_segments": 8, "minor_segments": 4},
+    "location": [0, "=r*1.62 + if(hang > 0.5, bend*sin(a), s)", "=if(hang > 0.5, 0 - bend*(1 - cos(a)) - max(s - bend*pi/2, 0), 0)"],
+    "rotation": ["=if(hang > 0.5, 0 - a, 0)", "=if(i - 2*floor(i/2) == 0, 0, 90)", 0],
+    "material": "Watch Gold", "parent": "Case"
+   }
+  },
+  {"op": "asset.part", "params": {"objects": "Mark *", "painted": true}}
+ ]
+}

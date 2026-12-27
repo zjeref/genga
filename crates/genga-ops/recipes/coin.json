@@ -1,0 +1,113 @@
+{
+ "recipe": "Coin",
+ "about": "A game-ready coin that stands to be picked up, or piles of coins",
+ "tags": ["money", "gold", "loot", "pickup", "game", "prop"],
+ "inputs": {
+  "size": {"value": 0.06, "min": 0.015, "max": 0.6, "unit": "m"},
+  "count": {"value": 1, "min": 1, "max": 40, "unit": "count"},
+  "points": {"value": 5, "min": 3, "max": 8, "unit": "count", "about": "of the star"},
+  "metal": {"value": "#e0b04a", "unit": "color"},
+  "age": {"value": 0.2, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another one of the family"}
+ },
+ "vars": {"t": "size*0.11", "tall": "8"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Coin Gold", "preset": "metal", "color": "=metal", "roughness": 0.27}},
+  {
+   "$repeat": {"i": "=count"},
+   "$let": {"h": "=floor(i/tall)", "ox": "=pick(h, 0, 1.12, 0.5, -0.62, -0.5)*size", "oy": "=pick(h, 0, 0.1, 0.98, 0.95, -0.98)*size"},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Coin {i}",
+    "sections": [["=-t/2", "=size*0.95"], ["=-t*0.3", "=size"], ["=t*0.3", "=size"], ["=t/2", "=size*0.95"]],
+    "location": ["=if(count == 1, 0, ox + (rand(i + 5) - 0.5)*size*0.16)", "=if(count == 1, 0, oy + (rand(i + 25) - 0.5)*size*0.16)", "=if(count == 1, size/2, (i % tall + 0.5)*t)"],
+    "rotation": ["=if(count == 1, 90, 0)", 0, "=if(count == 1, 0, rand(i)*360)"],
+    "material": "Coin Gold",
+    "sides": 20,
+    "hard": 20
+   }
+  },
+  {
+   "$repeat": {"i": "=count"},
+   "$let": {
+    "h": "=floor(i/tall)",
+    "px": "=if(count == 1, 0, pick(h, 0, 1.12, 0.5, -0.62, -0.5)*size + (rand(i + 5) - 0.5)*size*0.16)",
+    "py": "=if(count == 1, 0, pick(h, 0, 0.1, 0.98, 0.95, -0.98)*size + (rand(i + 25) - 0.5)*size*0.16)",
+    "pz": "=if(count == 1, size/2, (i % tall + 0.5)*t)"
+   },
+   "$if": "=count == 1 or (i % tall == tall - 1 or i == count - 1) and 0 == 1",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Rim 0 {i}",
+    "sections": [{"$repeat": {"j": 24}, "at": ["=cos(j*360/24)*(size*0.42)", "=sin(j*360/24)*(size*0.42)", 0], "size": ["=size*0.045", "=size*0.045"]}],
+    "location": ["=px", "=if(count == 1, py + -1*t/2, py)", "=if(count == 1, pz, pz + -1*t/2)"],
+    "rotation": ["=if(count == 1, 90, 0)", 0, 0],
+    "material": "Coin Gold",
+    "closed": true,
+    "sides": 6
+   }
+  },
+  {
+   "$repeat": {"i": "=count"},
+   "$let": {
+    "h": "=floor(i/tall)",
+    "px": "=if(count == 1, 0, pick(h, 0, 1.12, 0.5, -0.62, -0.5)*size + (rand(i + 5) - 0.5)*size*0.16)",
+    "py": "=if(count == 1, 0, pick(h, 0, 0.1, 0.98, 0.95, -0.98)*size + (rand(i + 25) - 0.5)*size*0.16)",
+    "pz": "=if(count == 1, size/2, (i % tall + 0.5)*t)"
+   },
+   "$if": "=count == 1 or (i % tall == tall - 1 or i == count - 1) and 0 == 1",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Star 0 {i}",
+    "sections": [["=-size*0.018", "=size*0.5"], ["=0", "=size*0.56"], ["=size*0.018", "=size*0.5"]],
+    "location": ["=px", "=if(count == 1, py + -1*t/2, py)", "=if(count == 1, pz, pz + -1*t/2)"],
+    "rotation": ["=if(count == 1, 90, 0)", 0, "=if(count == 1, 0, rand(i)*360)"],
+    "material": "Coin Gold",
+    "outline": [{"$repeat": {"n": "=points*2"}, "$value": ["=cos(n*180/points + 90)*if(n % 2, 0.22, 0.5)", "=sin(n*180/points + 90)*if(n % 2, 0.22, 0.5)"]}],
+    "hard": 20
+   }
+  },
+  {
+   "$repeat": {"i": "=count"},
+   "$let": {
+    "h": "=floor(i/tall)",
+    "px": "=if(count == 1, 0, pick(h, 0, 1.12, 0.5, -0.62, -0.5)*size + (rand(i + 5) - 0.5)*size*0.16)",
+    "py": "=if(count == 1, 0, pick(h, 0, 0.1, 0.98, 0.95, -0.98)*size + (rand(i + 25) - 0.5)*size*0.16)",
+    "pz": "=if(count == 1, size/2, (i % tall + 0.5)*t)"
+   },
+   "$if": "=count == 1 or (i % tall == tall - 1 or i == count - 1) and 1 == 1",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Rim 1 {i}",
+    "sections": [{"$repeat": {"j": 24}, "at": ["=cos(j*360/24)*(size*0.42)", "=sin(j*360/24)*(size*0.42)", 0], "size": ["=size*0.045", "=size*0.045"]}],
+    "location": ["=px", "=if(count == 1, py + 1*t/2, py)", "=if(count == 1, pz, pz + 1*t/2)"],
+    "rotation": ["=if(count == 1, 90, 0)", 0, 0],
+    "material": "Coin Gold",
+    "closed": true,
+    "sides": 6
+   }
+  },
+  {
+   "$repeat": {"i": "=count"},
+   "$let": {
+    "h": "=floor(i/tall)",
+    "px": "=if(count == 1, 0, pick(h, 0, 1.12, 0.5, -0.62, -0.5)*size + (rand(i + 5) - 0.5)*size*0.16)",
+    "py": "=if(count == 1, 0, pick(h, 0, 0.1, 0.98, 0.95, -0.98)*size + (rand(i + 25) - 0.5)*size*0.16)",
+    "pz": "=if(count == 1, size/2, (i % tall + 0.5)*t)"
+   },
+   "$if": "=count == 1 or (i % tall == tall - 1 or i == count - 1) and 1 == 1",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Star 1 {i}",
+    "sections": [["=-size*0.018", "=size*0.5"], ["=0", "=size*0.56"], ["=size*0.018", "=size*0.5"]],
+    "location": ["=px", "=if(count == 1, py + 1*t/2, py)", "=if(count == 1, pz, pz + 1*t/2)"],
+    "rotation": ["=if(count == 1, 90, 0)", 0, "=if(count == 1, 0, rand(i)*360)"],
+    "material": "Coin Gold",
+    "outline": [{"$repeat": {"n": "=points*2"}, "$value": ["=cos(n*180/points + 90)*if(n % 2, 0.22, 0.5)", "=sin(n*180/points + 90)*if(n % 2, 0.22, 0.5)"]}],
+    "hard": 20
+   }
+  },
+  {"op": "asset.part", "params": {"objects": ["Rim *", "Star *"], "painted": true}},
+  {"op": "material.wear", "params": {"material": "Coin Gold", "amount": "=age", "edges": "=age*0.7", "rust": 0}}
+ ]
+}

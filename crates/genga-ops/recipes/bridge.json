@@ -1,0 +1,89 @@
+{
+ "recipe": "Bridge",
+ "about": "An arched stone bridge with walls",
+ "tags": ["building", "architecture", "river", "road", "medieval"],
+ "inputs": {
+  "length": {"value": 9, "min": 3, "max": 30, "unit": "m"},
+  "width": {"value": 2.6, "min": 1.2, "max": 6, "unit": "m"},
+  "rise": {"value": 1.2, "min": 0.3, "max": 4, "unit": "m", "about": "height of the arch"},
+  "arches": {"value": 1, "min": 1, "max": 4, "unit": "count"},
+  "wall": {"value": 0.6, "min": 0, "max": 1.2, "unit": "m", "about": "height of the side walls"},
+  "stone": {"value": "#a8a092", "unit": "color"},
+  "path": {"value": "#8a7a66", "unit": "color"}
+ },
+ "vars": {"deck": "0.55 + rise*0.45", "span": "length*0.86/arches", "slope": "atan2(rise*2.2, length)"},
+ "notes": [
+  {"$if": "=slope > 45", "$value": "the way over this bridge rises {round(slope)} degrees at its ends; a CharacterBody3D of Godot climbs 45 at most (floor_max_angle): make \"rise\" smaller or \"length\" larger"}
+ ],
+ "steps": [
+  {"op": "material.add", "params": {"name": "Bridge Stone", "preset": "stone", "color": "=stone", "scale": 0.6}},
+  {"op": "material.add", "params": {"name": "Bridge Path", "preset": "stone", "color": "=path", "scale": 1.4}},
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Bridge",
+    "shapes": [
+     {
+      "name": "Body",
+      "shape": "extrude",
+      "height": "=width",
+      "rotation": [90, 0, 0],
+      "outline": [{"$repeat": {"i": 25}, "$value": ["=(i/24 - 0.5)*length", "=deck + rise*(1 - (i/12 - 1)^2)*0.55 + wall"]}, ["=length/2", -0.4], ["=-length/2", -0.4]]
+     },
+     {
+      "$repeat": {"i": "=arches"},
+      "name": "Ring {i + 1}",
+      "shape": "cylinder",
+      "radius": 0.5,
+      "height": "=width + 0.1",
+      "rotation": [90, 0, 0],
+      "scale": ["=span*0.8 + 0.44", "=2*(deck + rise*(1 - (2*((i + 0.5)/arches - 0.5)*0.86)^2)*0.55 + 0.05 + 0.22)", 1],
+      "location": ["=((i + 0.5)/arches - 0.5)*length*0.86", 0, -0.4]
+     },
+     {
+      "$repeat": {"i": "=arches"},
+      "name": "Arch {i + 1}",
+      "shape": "cylinder",
+      "radius": 0.5,
+      "height": "=width*1.5",
+      "rotation": [90, 0, 0],
+      "scale": ["=span*0.8", "=2*(deck + rise*(1 - (2*((i + 0.5)/arches - 0.5)*0.86)^2)*0.55 + 0.05)", 1],
+      "location": ["=((i + 0.5)/arches - 0.5)*length*0.86", 0, -0.4],
+      "op": "cut"
+     },
+     {"name": "Ground", "shape": "plane", "location": [0, 0, -0.4], "op": "cut"},
+     {
+      "name": "Way",
+      "shape": "extrude",
+      "height": "=width - 0.44",
+      "rotation": [90, 0, 0],
+      "outline": [
+       {"$repeat": {"i": 25}, "$value": ["=(i/24 - 0.5)*length*1.01", "=deck + rise*(1 - (i/12 - 1)^2)*0.55"]},
+       ["=length/2*1.01", "=deck + rise + wall + 5"],
+       ["=-length/2*1.01", "=deck + rise + wall + 5"]
+      ],
+      "op": "cut",
+      "material": "Bridge Path"
+     }
+    ],
+    "location": [0, 0, 0],
+    "material": "Bridge Stone"
+   }
+  },
+  {
+   "$repeat": {"s": 2, "e": 2},
+   "$let": {"k": "=1 + s + e*2"},
+   "$if": "=wall > 0.05",
+   "op": "clay.add",
+   "params": {
+    "name": "Post {k}",
+    "shapes": [
+     {"name": "Post", "shape": "box", "size": [0.36, 0.36, "=wall + 0.55"], "round": 0.03},
+     {"name": "Ball", "shape": "sphere", "radius": 0.17, "location": [0, 0, "=(wall + 0.55)/2 + 0.12"], "blend": 0.03}
+    ],
+    "location": ["=(s*2 - 1)*(length/2 - 0.12)", "=(e*2 - 1)*(width/2 - 0.1)", "=deck + (wall + 0.55)/2 - 0.35"],
+    "material": "Bridge Stone"
+   }
+  }
+ ]
+}

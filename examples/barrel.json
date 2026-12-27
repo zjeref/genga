@@ -1,0 +1,3 @@
+[{"op": "recipe.run", "name": "Barrel", "as": "Old Barrel", "height": 0.8, "age": 0.7},
+ {"op": "asset.finish", "objects": "Old Barrel", "name": "barrel", "texture": 1024},
+ {"op": "asset.export", "object": "barrel", "path": "game/barrel"}]

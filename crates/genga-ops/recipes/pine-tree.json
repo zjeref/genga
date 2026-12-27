@@ -1,0 +1,73 @@
+{
+ "recipe": "Pine Tree",
+ "about": "A stylised fir or pine, with snow if wanted",
+ "tags": ["plant", "nature", "forest", "christmas", "winter"],
+ "inputs": {
+  "height": {"value": 5, "min": 0.8, "max": 16, "unit": "m"},
+  "width": {"value": 2.4, "min": 0.4, "max": 7, "unit": "m"},
+  "layers": {"value": 5, "min": 3, "max": 9, "unit": "count"},
+  "points": {"value": 9, "min": 5, "max": 14, "unit": "count", "about": "tips per layer"},
+  "snow": {"value": false},
+  "needles": {"value": "#2f6b45", "unit": "color"},
+  "bark": {"value": "#6b4a30", "unit": "color"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another arrangement"}
+ },
+ "steps": [
+  {"op": "material.add", "params": {"name": "Pine Bark", "preset": "wood", "color": "=bark", "scale": 1.4, "roughness": 0.9}},
+  {"op": "material.add", "params": {"name": "Pine Bark Upright", "preset": "wood", "color": "=bark", "scale": 1.4, "roughness": 0.9}},
+  {"op": "node.set", "params": {"owner": "Pine Bark Upright", "node": "Stretch", "inputs": {"Scale": [4.2, 4.2, 0.49], "Rotation": [0, 1.5708, 0]}}},
+  {"op": "node.set", "params": {"owner": "Pine Bark Upright", "node": "Fibre Stretch", "inputs": {"Scale": [182.0, 182.0, 5.6], "Rotation": [0, 1.5708, 0]}}},
+  {"op": "material.add", "params": {"name": "Pine Needles", "preset": "matte", "color": "=needles"}},
+  {"$if": "=snow", "op": "material.add", "params": {"name": "Pine Snow", "preset": "snow"}},
+  {
+   "op": "object.add",
+   "params": {
+    "type": "cone",
+    "name": "Trunk",
+    "size": ["=width*0.16", "=width*0.16", "=height*0.5"],
+    "location": [0, 0, "=height*0.25"],
+    "params": {"radius1": 0.5, "radius2": 0.3},
+    "smooth": true,
+    "material": "Pine Bark Upright"
+   }
+  },
+  {
+   "$repeat": {"i": "=layers"},
+   "$let": {"r": "=width/2*(1 - 0.82*(i/(layers - 0.3))^0.9)", "h": "=height*0.8/layers*1.5"},
+   "op": "clay.add",
+   "params": {
+    "name": "Layer {i + 1}",
+    "shapes": [
+     {"name": "Cone", "shape": "cylinder", "radius": "=r", "top": "=r*0.1", "height": "=h"},
+     {"name": "Under", "shape": "cylinder", "radius": "=r*0.86", "top": 0, "height": "=h*0.42", "location": [0, 0, "=-h*0.3"], "op": "cut"},
+     {
+      "name": "Gap",
+      "shape": "capsule",
+      "from": ["=r*1.05", 0, "=-h*0.62"],
+      "to": ["=r*0.72", 0, "=-h*0.1"],
+      "radius": "=r*2.4/points",
+      "end": "=r*0.3/points",
+      "count": "=points",
+      "turn": "=360/points",
+      "op": "cut",
+      "blend": "=r*0.03"
+     },
+     {
+      "name": "Snow",
+      "shape": "cylinder",
+      "radius": "=r*0.74",
+      "top": "=r*0.12",
+      "height": "=h*0.8",
+      "location": [0, 0, "=h*0.13"],
+      "op": "add",
+      "material": "Pine Snow",
+      "$if": "=snow"
+     }
+    ],
+    "location": ["=(rand(i) - 0.5)*width*0.02", 0, "=height*0.2 + height*0.8*(i + 0.5)/layers + h*0.06"],
+    "rotation": ["=(rand(i + 30) - 0.5)*5", "=(rand(i + 40) - 0.5)*5", "=rand(i + 10)*90"],
+    "material": "Pine Needles"
+   }
+  }
+ ]
+}

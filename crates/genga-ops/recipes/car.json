@@ -1,0 +1,269 @@
+{
+ "recipe": "Car",
+ "about": "A small cartoon car; long, short, high or flat by its numbers",
+ "tags": ["vehicle", "automobile", "traffic", "street", "cartoon"],
+ "inputs": {
+  "length": {"value": 3.9, "min": 2.6, "max": 5.6, "unit": "m"},
+  "width": {"value": 1.7, "min": 1.3, "max": 2.2, "unit": "m"},
+  "height": {"value": 1.45, "min": 1.1, "max": 2.1, "unit": "m"},
+  "cabin": {"value": 0.52, "min": 0.3, "max": 0.75, "about": "length of the cabin compared with the car"},
+  "cabin_place": {"value": 0.08, "min": -0.15, "max": 0.2, "about": "further back"},
+  "wheels": {"value": 0.35, "min": 0.22, "max": 0.6, "unit": "m", "about": "radius"},
+  "roundness": {"value": 0.6, "min": 0.1, "max": 1},
+  "spoiler": {"value": false},
+  "rack": {"value": false},
+  "color": {"value": "#d8412f", "unit": "color"},
+  "roof_color": {"value": "#f3ead8", "unit": "color"}
+ },
+ "vars": {
+  "low": "wheels*0.72",
+  "body": "(height - low)*0.5",
+  "cy": "length*cabin_place",
+  "ax": "length/2 - wheels*1.55",
+  "tyre": "0.13 + wheels*0.28",
+  "glass_h": "(height - low - body)*0.66",
+  "glass_z": "low + body + (height - low - body)*0.46"
+ },
+ "steps": [
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Body",
+    "shapes": [
+     {
+      "name": "Body",
+      "shape": "box",
+      "size": ["=width", "=length", "=body"],
+      "round": "=body*0.44*roundness + 0.02",
+      "location": [0, 0, "=low + body/2"],
+      "color": "=color"
+     },
+     {
+      "name": "Cabin",
+      "shape": "box",
+      "size": ["=width*0.88", "=length*cabin", "=height - low - body*0.7"],
+      "round": "=0.08 + 0.2*roundness",
+      "taper": "=-0.16 - 0.1*roundness",
+      "location": [0, "=cy", "=(height + low + body*0.7)/2"],
+      "blend": "=0.05 + 0.1*roundness",
+      "color": "=color"
+     },
+     {"name": "Roof", "shape": "box", "size": ["=width*2", "=length*2", 1], "location": [0, 0, "=height - 0.11 + 0.5"], "op": "paint", "color": "=roof_color"},
+     {
+      "name": "Arch",
+      "shape": "cylinder",
+      "radius": "=wheels*1.17",
+      "height": "=width*0.3",
+      "location": ["=width/2", "=ax", "=wheels"],
+      "rotation": [0, 90, 0],
+      "op": "cut",
+      "blend": 0.03,
+      "mirror": "xy",
+      "color": "#1b1b1f"
+     },
+     {
+      "name": "Side Window",
+      "shape": "box",
+      "size": [0.24, "=length*cabin - 0.42", "=glass_h"],
+      "round": 0.07,
+      "location": ["=width*0.44 - 0.03", "=cy", "=glass_z"],
+      "rotation": [0, -9, 0],
+      "op": "cut",
+      "mirror": "x",
+      "blend": 0.01,
+      "color": "#1f2530"
+     },
+     {
+      "name": "Pillar",
+      "shape": "box",
+      "size": [0.12, 0.09, "=glass_h + 0.12"],
+      "round": 0.02,
+      "location": ["=width*0.44 - 0.115", "=cy", "=glass_z"],
+      "rotation": [0, -9, 0],
+      "mirror": "x",
+      "color": "=color"
+     },
+     {
+      "name": "Windscreen",
+      "shape": "box",
+      "size": ["=width*0.66", 0.24, "=glass_h"],
+      "round": 0.07,
+      "location": [0, "=cy - length*cabin/2 + 0.05", "=glass_z"],
+      "rotation": [-12, 0, 0],
+      "op": "cut",
+      "blend": 0.01,
+      "color": "#1f2530"
+     },
+     {
+      "name": "Rear Window",
+      "shape": "box",
+      "size": ["=width*0.64", 0.24, "=glass_h*0.9"],
+      "round": 0.07,
+      "location": [0, "=cy + length*cabin/2 - 0.05", "=glass_z"],
+      "rotation": [12, 0, 0],
+      "op": "cut",
+      "blend": 0.01,
+      "color": "#1f2530"
+     },
+     {
+      "name": "Headlight",
+      "shape": "sphere",
+      "size": ["=body*0.42", 0.16, "=body*0.42"],
+      "location": ["=width*0.32", "=-length/2 + 0.05", "=low + body*0.62"],
+      "mirror": "x",
+      "color": "#fff3cf"
+     },
+     {
+      "name": "Headlight Ring",
+      "shape": "torus",
+      "radius": "=body*0.21",
+      "thick": 0.022,
+      "location": ["=width*0.32", "=-length/2 + 0.05", "=low + body*0.62"],
+      "rotation": [90, 0, 0],
+      "mirror": "x",
+      "color": "#d5d8dd"
+     },
+     {
+      "name": "Tail Light",
+      "shape": "box",
+      "size": [0.2, 0.09, 0.11],
+      "round": 0.03,
+      "location": ["=width*0.34", "=length/2 - 0.015", "=low + body*0.62"],
+      "mirror": "x",
+      "color": "#ff3a22"
+     },
+     {
+      "name": "Grille",
+      "shape": "box",
+      "size": ["=width*0.34", 0.12, "=body*0.26"],
+      "round": 0.04,
+      "location": [0, "=-length/2", "=low + body*0.45"],
+      "op": "cut",
+      "color": "#26262b"
+     },
+     {
+      "name": "Bar",
+      "shape": "capsule",
+      "from": ["=-width*0.16", 0, 0],
+      "to": ["=width*0.16", 0, 0],
+      "radius": 0.011,
+      "location": [0, "=-length/2 + 0.03", "=low + body*0.4"],
+      "count": 3,
+      "step": [0, 0, "=body*0.06"],
+      "color": "#d5d8dd"
+     },
+     {
+      "name": "Bumper",
+      "shape": "capsule",
+      "from": ["=-width*0.45", 0, 0],
+      "to": ["=width*0.45", 0, 0],
+      "radius": 0.065,
+      "location": [0, "=length/2 + 0.01", "=low + 0.08"],
+      "mirror": "y",
+      "color": "#c9ccd2"
+     },
+     {
+      "name": "Mirror",
+      "shape": "sphere",
+      "size": [0.17, 0.09, 0.12],
+      "location": ["=width/2 + 0.07", "=cy - length*cabin/2 + 0.2", "=low + body + 0.1"],
+      "mirror": "x",
+      "blend": 0.03,
+      "color": "=color"
+     },
+     {
+      "name": "Handle",
+      "shape": "capsule",
+      "from": [0, -0.07, 0],
+      "to": [0, 0.07, 0],
+      "radius": 0.015,
+      "location": ["=width/2 + 0.005", "=cy + 0.22", "=low + body*0.78"],
+      "mirror": "x",
+      "color": "#d5d8dd"
+     },
+     {
+      "name": "Spoiler",
+      "shape": "box",
+      "size": ["=width*0.84", 0.24, 0.035],
+      "round": 0.015,
+      "location": [0, "=length/2 - 0.13", "=low + body + 0.18"],
+      "rotation": [-8, 0, 0],
+      "color": "=color",
+      "$if": "=spoiler"
+     },
+     {
+      "name": "Spoiler Foot",
+      "shape": "box",
+      "size": [0.04, 0.12, 0.24],
+      "location": ["=width*0.3", "=length/2 - 0.15", "=low + body + 0.07"],
+      "mirror": "x",
+      "color": "=color",
+      "$if": "=spoiler"
+     }
+    ],
+    "location": [0, 0, 0],
+    "roughness": 0.18
+   }
+  },
+  {
+   "$repeat": {"s": 2, "e": 2},
+   "op": "clay.add",
+   "params": {
+    "name": "Wheels",
+    "shapes": [
+     {"name": "Tyre", "shape": "cylinder", "radius": "=wheels", "height": "=tyre", "round": "=tyre*0.28", "color": "#202024"},
+     {"name": "Rim", "shape": "cylinder", "radius": "=wheels*0.62", "height": "=tyre*1.02", "round": 0.02, "color": "#d5d8dd"},
+     {
+      "name": "Dish",
+      "shape": "sphere",
+      "size": ["=wheels*1.05", "=wheels*1.05", "=tyre*0.5"],
+      "location": [0, 0, "=tyre*0.56"],
+      "op": "cut",
+      "mirror": "z",
+      "color": "#aeb3bb"
+     },
+     {
+      "name": "Spoke",
+      "shape": "capsule",
+      "from": [0, 0, "=tyre*0.4"],
+      "to": ["=wheels*0.52", 0, "=tyre*0.42"],
+      "radius": "=wheels*0.075",
+      "count": 5,
+      "turn": 72,
+      "mirror": "z",
+      "color": "#e3e5e9"
+     },
+     {"name": "Hub", "shape": "sphere", "size": ["=wheels*0.3", "=wheels*0.3", "=tyre*0.3"], "location": [0, 0, "=tyre*0.42"], "mirror": "z", "color": "=color"}
+    ],
+    "location": ["=(s*2 - 1)*(width/2 - tyre*0.48)", "=(e*2 - 1)*ax", "=wheels"],
+    "rotation": [0, 90, 0],
+    "roughness": 0.5
+   }
+  },
+  {
+   "$repeat": {"i": 2},
+   "$if": "=rack",
+   "op": "object.add",
+   "params": {
+    "type": "rounded_box",
+    "name": "Rack Bar {i + 1}",
+    "size": ["=width*0.62", 0.05, 0.05],
+    "location": [0, "=cy + (i*2 - 1)*length*cabin*0.2", "=height + 0.05"],
+    "params": {"radius": 0.015, "segments": 3},
+    "color": "#33353a"
+   }
+  },
+  {
+   "$if": "=rack",
+   "op": "object.add",
+   "params": {
+    "type": "rounded_box",
+    "name": "Suitcase",
+    "size": ["=width*0.52", "=length*cabin*0.55", 0.24],
+    "location": [0, "=cy", "=height + 0.2"],
+    "params": {"radius": 0.05, "segments": 3},
+    "color": "#9a5f35"
+   }
+  }
+ ]
+}

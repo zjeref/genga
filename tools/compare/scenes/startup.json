@@ -1,0 +1,53 @@
+{
+ "startup": {
+  "size": [
+   1920,
+   1080
+  ],
+  "samples": 64,
+  "bounces": 12,
+  "world": [
+   0.05,
+   0.05,
+   0.05
+  ],
+  "camera": {
+   "location": [
+    7.36,
+    -6.93,
+    4.96
+   ],
+   "target": [
+    0,
+    0,
+    0
+   ],
+   "data": {
+    "lens": 50
+   }
+  },
+  "lights": [
+   {
+    "type": "POINT",
+    "location": [
+     4.08,
+     1.0,
+     5.9
+    ],
+    "data": {
+     "energy": 1000,
+     "shadow_soft_size": 0.1
+    }
+   }
+  ],
+  "objects": [
+   {
+    "type": "cube",
+    "material": {
+     "node": "ShaderNodeBsdfPrincipled",
+     "inputs": {}
+    }
+   }
+  ]
+ }
+}

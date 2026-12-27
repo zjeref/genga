@@ -1,0 +1,260 @@
+{
+ "recipe": "House",
+ "about": "A small house: floors, windows, door, roof with overhang and chimney",
+ "tags": ["building", "architecture", "home", "cottage", "village"],
+ "inputs": {
+  "width": {"value": 7, "min": 3, "max": 16, "unit": "m"},
+  "depth": {"value": 5.5, "min": 3, "max": 12, "unit": "m"},
+  "floors": {"value": 1, "min": 1, "max": 4, "unit": "count"},
+  "floor_height": {"value": 2.7, "min": 2.3, "max": 3.6, "unit": "m"},
+  "roof": {"value": 42, "min": 10, "max": 60, "unit": "degrees", "about": "pitch"},
+  "overhang": {"value": 0.45, "min": 0, "max": 1, "unit": "m"},
+  "windows": {"value": 2, "min": 1, "max": 6, "unit": "count", "about": "per floor at the front, beside the door"},
+  "shutters": {"value": true},
+  "chimney": {"value": true},
+  "lit": {"value": false, "about": "lights behind the windows"},
+  "walls": {"value": "#f0e4cc", "unit": "color"},
+  "roof_color": {"value": "#a8472f", "unit": "color"},
+  "door_color": {"value": "#3f6b63", "unit": "color"},
+  "trim": {"value": "#fbf7ee", "unit": "color"}
+ },
+ "vars": {
+  "wall": "floors * floor_height",
+  "gable": "tan(roof) * width/2",
+  "slope": "width/2 / cos(roof) + overhang",
+  "ww": "min(0.95, width/(windows + 1)*0.6)",
+  "wh": "min(1.25, floor_height*0.48)",
+  "pitch": "width / (windows + 1)",
+  "sides": "max(1, round(depth / 2.6))",
+  "attic": "min(0.42, gable*0.2)",
+  "count_shutters": "shutters and pitch > ww*2 + 0.35 and (floors > 1 or windows/2*pitch > 0.62 + ww*1.4)"
+ },
+ "steps": [
+  {"op": "material.add", "params": {"name": "House Wall", "preset": "concrete", "color": "=walls", "scale": 0.4}},
+  {"op": "material.add", "params": {"name": "House Roof", "preset": "tiles", "color": "=roof_color", "scale": 2}},
+  {"op": "material.add", "params": {"name": "House Trim", "preset": "matte", "color": "=trim"}},
+  {"op": "material.add", "params": {"name": "House Door", "preset": "wood", "color": "=door_color", "scale": 2.2}},
+  {"op": "material.add", "params": {"name": "House Door Upright", "preset": "wood", "color": "=door_color", "scale": 2.2}},
+  {"op": "node.set", "params": {"owner": "House Door Upright", "node": "Stretch", "inputs": {"Scale": [6.6, 6.6, 0.77], "Rotation": [0, 1.5708, 0]}}},
+  {"op": "node.set", "params": {"owner": "House Door Upright", "node": "Fibre Stretch", "inputs": {"Scale": [286.0, 286.0, 8.8], "Rotation": [0, 1.5708, 0]}}},
+  {"op": "material.add", "params": {"name": "House Stone", "preset": "stone", "color": "#8d877c", "scale": 0.6}},
+  {
+   "op": "material.add",
+   "params": {"name": "House Glass", "color": "=if(lit, '#ffc56b', '#33485a')", "roughness": 0.08, "emission": "#ffb95e", "emission_strength": "=if(lit, 2.5, 0)"}
+  },
+  {
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Foundation", "size": ["=width + 0.16", "=depth + 0.16", 0.3], "location": [0, 0, 0.15], "material": "House Stone"}
+  },
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Walls",
+    "shapes": [
+     {
+      "name": "Walls",
+      "shape": "extrude",
+      "height": "=depth",
+      "rotation": [90, 0, 0],
+      "outline": [["=-width/2", 0], ["=width/2", 0], ["=width/2", "=wall"], [0, "=wall + gable"], ["=-width/2", "=wall"]]
+     }
+    ],
+    "location": [0, 0, 0.3],
+    "material": "House Wall"
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Roof {s + 1}",
+    "size": ["=slope + 0.02", "=depth + overhang*2", 0.16],
+    "location": ["=(s*2 - 1) * (cos(roof) * slope/2 - 0.02)", 0, "=0.3 + wall + gable - sin(roof) * slope/2 + 0.09"],
+    "rotation": [0, "=(s*2 - 1) * roof", 0],
+    "material": "House Roof"
+   }
+  },
+  {
+   "$repeat": {"s": 2, "e": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Verge {s + 1} {e + 1}",
+    "size": ["=slope + 0.05", 0.05, 0.24],
+    "location": ["=(s*2 - 1) * (cos(roof) * slope/2 - 0.02)", "=(e*2 - 1) * (depth/2 + overhang + 0.02)", "=0.3 + wall + gable - sin(roof) * slope/2 + 0.075"],
+    "rotation": [0, "=(s*2 - 1) * roof", 0],
+    "material": "House Trim"
+   }
+  },
+  {
+   "op": "object.add",
+   "params": {
+    "type": "cylinder",
+    "name": "Ridge",
+    "size": [0.2, 0.2, "=depth + overhang*2 + 0.06"],
+    "location": [0, 0, "=0.3 + wall + gable + 0.14"],
+    "rotation": [90, 0, 0],
+    "material": "House Roof"
+   }
+  },
+  {
+   "$let": {"ch": "=tan(roof)*width*0.22 + 1.1"},
+   "$if": "=chimney",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Chimney",
+    "size": [0.6, 0.6, "=ch"],
+    "location": ["=width*0.22", "=depth*0.18", "=0.3 + wall + gable - tan(roof)*width*0.22 + ch/2 - 0.4"],
+    "material": "House Stone"
+   }
+  },
+  {
+   "$if": "=chimney",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Chimney Top", "size": [0.74, 0.74, 0.12], "location": ["=width*0.22", "=depth*0.18", "=0.3 + wall + gable + 0.7"], "material": "House Trim"}
+  },
+  {"op": "object.add", "params": {"type": "cube", "name": "Door Trim", "size": [1.24, 0.1, 2.2], "location": [0, "=-depth/2 - 0.02", 1.4], "material": "House Trim"}},
+  {
+   "op": "object.add",
+   "params": {
+    "type": "rounded_box",
+    "name": "Door",
+    "size": [1.0, 0.1, 2.05],
+    "location": [0, "=-depth/2 - 0.04", 1.335],
+    "params": {"radius": 0.01, "segments": 3},
+    "material": "House Door Upright"
+   }
+  },
+  {"op": "object.add", "params": {"type": "sphere", "name": "Door Knob", "size": 0.08, "location": [0.38, "=-depth/2 - 0.12", 1.3], "material": "House Trim"}},
+  {
+   "$repeat": {"i": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Step {i + 1}",
+    "size": ["=1.7 - i*0.24", "=0.9 - i*0.3", 0.15],
+    "location": [0, "=-depth/2 - 0.08 - (0.9 - i*0.3)/2", "=0.075 + i*0.15"],
+    "material": "House Stone"
+   }
+  },
+  {
+   "$repeat": {"f": "=floors", "i": "=windows + 1"},
+   "$let": {"fx": "=(i - windows/2) * pitch", "fz": "=0.3 + f*floor_height + floor_height*0.56"},
+   "$if": "=f > 0 or abs(fx) > 0.62 + ww/2",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Front Trim {f} {i}", "size": ["=ww + 0.16", 0.08, "=wh + 0.16"], "location": ["=fx", "=-depth/2 - 0.02", "=fz"], "material": "House Trim"}
+  },
+  {
+   "$repeat": {"f": "=floors", "i": "=windows + 1", "k": 4},
+   "$let": {"fx": "=(i - windows/2) * pitch", "fz": "=0.3 + f*floor_height + floor_height*0.56"},
+   "$if": "=f > 0 or abs(fx) > 0.62 + ww/2",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Front Glass {f} {i} {k}",
+    "size": ["=ww/2 - 0.03", 0.08, "=wh/2 - 0.03"],
+    "location": ["=fx + (k % 2 - 0.5) * ww/2", "=-depth/2 - 0.04", "=fz + (floor(k/2) - 0.5) * wh/2"],
+    "material": "House Glass"
+   }
+  },
+  {
+   "$repeat": {"f": "=floors", "i": "=windows + 1", "s": 2},
+   "$let": {"fx": "=(i - windows/2) * pitch", "fz": "=0.3 + f*floor_height + floor_height*0.56"},
+   "$if": "=shutters and pitch > ww*2 + 0.35 and (f > 0 or abs(fx) > 0.62 + ww*1.4)",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Shutter {f} {i} {s}",
+    "size": ["=ww*0.42", 0.05, "=wh + 0.06"],
+    "location": ["=fx + (s*2 - 1) * (ww*0.72 + 0.08)", "=-depth/2 - 0.03", "=fz"],
+    "material": "House Door Upright"
+   }
+  },
+  {
+   "$repeat": {"f": "=floors", "s": 2, "i": "=sides"},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Side Trim {f} {s} {i}",
+    "size": [0.08, "=ww + 0.16", "=wh + 0.16"],
+    "location": ["=(s*2 - 1) * (width/2 + 0.02)", "=(i - (sides - 1)/2) * depth/sides", "=0.3 + f*floor_height + floor_height*0.56"],
+    "material": "House Trim"
+   }
+  },
+  {
+   "$repeat": {"f": "=floors", "s": 2, "i": "=sides", "k": 4},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Side Glass {f} {s} {i} {k}",
+    "size": [0.08, "=ww/2 - 0.03", "=wh/2 - 0.03"],
+    "location": [
+     "=(s*2 - 1) * (width/2 + 0.04)",
+     "=(i - (sides - 1)/2) * depth/sides + (k % 2 - 0.5) * ww/2",
+     "=0.3 + f*floor_height + floor_height*0.56 + (floor(k/2) - 0.5) * wh/2"
+    ],
+    "material": "House Glass"
+   }
+  },
+  {
+   "$if": "=attic > 0.15",
+   "op": "clay.add",
+   "params": {
+    "name": "Attic Window",
+    "shapes": [
+     {"name": "Frame", "shape": "cylinder", "radius": "=attic + 0.08", "height": 0.1, "rotation": [90, 0, 0]},
+     {"name": "Hole", "shape": "cylinder", "radius": "=attic", "height": 0.2, "rotation": [90, 0, 0], "op": "cut"},
+     {"name": "Cross", "shape": "box", "size": ["=attic*2", 0.06, 0.05], "count": 2, "turn": 90, "axis": "y"},
+     {"name": "Glass", "shape": "cylinder", "radius": "=attic + 0.01", "height": 0.03, "rotation": [90, 0, 0], "material": "House Glass"}
+    ],
+    "location": [0, "=-depth/2 - 0.03", "=0.3 + wall + gable*0.42"],
+    "material": "House Trim"
+   }
+  },
+  {"op": "object.join", "params": {"objects": "* Glass *", "name": "Windows"}},
+  {"op": "object.join", "params": {"objects": "* Trim *", "name": "Window Frames"}},
+  {"$if": "=count_shutters", "op": "object.join", "params": {"objects": "Shutter *", "name": "Shutters"}},
+  {"op": "object.add", "params": {"type": "cube", "name": "Bump Foundation", "size": ["=width + 0.16", "=depth + 0.16", 0.3], "location": [0, 0, 0.15]}},
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Bump Walls",
+    "sections": [["=-depth/2", 1], ["=depth/2", 1]],
+    "rotation": [90, 0, 0],
+    "hard": 0,
+    "outline": [["=-width/2", 0.3], ["=width/2", 0.3], ["=width/2", "=0.3 + wall"], [0, "=0.3 + wall + gable"], ["=-width/2", "=0.3 + wall"]]
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Bump Roof {s}",
+    "size": ["=slope + 0.02", "=depth + overhang*2", 0.16],
+    "location": ["=(s*2 - 1) * (cos(roof) * slope/2 - 0.02)", 0, "=0.3 + wall + gable - sin(roof) * slope/2 + 0.09"],
+    "rotation": [0, "=(s*2 - 1) * roof", 0]
+   }
+  },
+  {
+   "$let": {"ch": "=tan(roof)*width*0.22 + 1.1"},
+   "$if": "=chimney",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Bump Chimney", "size": [0.6, 0.6, "=ch"], "location": ["=width*0.22", "=depth*0.18", "=0.3 + wall + gable - tan(roof)*width*0.22 + ch/2 - 0.4"]}
+  },
+  {"op": "object.add", "params": {"type": "cube", "name": "Bump Step", "size": [1.7, 0.9, 0.15], "location": [0, "=-depth/2 - 0.53", 0.075]}},
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Bump Ramp",
+    "sections": [[-0.73, 1], [0.73, 1]],
+    "rotation": [90, 0, 90],
+    "hard": 0,
+    "outline": [["=-depth/2 - 1.28", 0], ["=-depth/2 - 0.08", 0], ["=-depth/2 - 0.08", 0.3], ["=-depth/2 - 0.68", 0.3]]
+   }
+  },
+  {"op": "asset.part", "params": {"objects": "Bump*", "collision": true}}
+ ]
+}

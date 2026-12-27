@@ -1,0 +1,100 @@
+{
+ "recipe": "Key",
+ "about": "A game-ready old key with ring, clover or heart; it stands upright, bit down",
+ "tags": ["lock", "loot", "pickup", "dungeon", "game", "prop"],
+ "inputs": {
+  "length": {"value": 0.12, "min": 0.04, "max": 0.6, "unit": "m"},
+  "bow": {"value": "clover", "options": ["ring", "clover", "heart"]},
+  "teeth": {"value": 3, "min": 1, "max": 3, "unit": "count"},
+  "metal": {"value": "#a8874a", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"}
+ },
+ "vars": {"r": "length*0.028"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Key Metal", "preset": "iron", "color": "=metal"}},
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Shaft",
+    "sections": [["=length*0.0", "=r*1.5"], ["=length*0.02", "=r*2"], ["=length*if(bow == 'clover', 0.765, 0.665)", "=r*2"]],
+    "location": [0, 0, 0],
+    "material": "Key Metal",
+    "sides": 8,
+    "hard": 40
+   }
+  },
+  {
+   "$repeat": {"i": 3},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Collar {i}",
+    "sections": [["=-r*0.55", "=r*2.4"], ["=-r*0.25", "=r*3.3"], ["=r*0.25", "=r*3.3"], ["=r*0.55", "=r*2.4"]],
+    "location": [0, 0, "=length*pick(i, 0.62, 0.56, 0.3)"],
+    "material": "Key Metal",
+    "sides": 10,
+    "hard": 30
+   }
+  },
+  {
+   "$repeat": {"i": 3},
+   "$if": "=bow == 'clover'",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Bow {i}",
+    "sections": [{"$repeat": {"j": 12}, "at": ["=cos(j*360/12)*(length*0.095)", "=sin(j*360/12)*(length*0.095)", 0], "size": ["=r*1.5", "=r*1.5"]}],
+    "location": ["=pick(i, 0, -0.105, 0.105)*length", 0, "=length*pick(i, 0.885, 0.755, 0.755)"],
+    "rotation": [90, 0, 0],
+    "material": "Key Metal",
+    "closed": true,
+    "sides": 6
+   }
+  },
+  {
+   "$if": "=bow == 'ring'",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Bow",
+    "sections": [{"$repeat": {"j": 16}, "at": ["=cos(j*360/16)*(length*0.15)", "=sin(j*360/16)*(length*0.15)", 0], "size": ["=r*1.7", "=r*1.7"]}],
+    "location": [0, 0, "=length*0.8"],
+    "rotation": [90, 0, 0],
+    "material": "Key Metal",
+    "closed": true,
+    "sides": 6
+   }
+  },
+  {
+   "$if": "=bow == 'heart'",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Bow Heart",
+    "sections": [{"$repeat": {"j": 16}, "$let": {"a": "=j*22.5"}, "at": ["=sin(a)^3*length*0.17", "=0", "=(13*cos(a) - 5*cos(2*a) - 2*cos(3*a) - cos(4*a))*length*0.0105"], "size": "=r*1.6"}],
+    "location": [0, 0, "=length*0.79"],
+    "material": "Key Metal",
+    "closed": true,
+    "sides": 6
+   }
+  },
+  {
+   "$repeat": {"i": "=teeth"},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Bit {i}",
+    "size": ["=length*pick(i, 0.13, 0.13, 0.15)", "=r*0.9", "=length*0.05"],
+    "location": ["=length*pick(i, 0.065, 0.065, 0.075)", 0, "=length*pick(i, 0.05, 0.12, 0.19)"],
+    "material": "Key Metal"
+   }
+  },
+  {
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Bit Web",
+    "size": ["=length*0.075", "=r*0.85", "=length*(0.075 + (teeth - 1)*0.07)"],
+    "location": ["=length*0.037", 0, "=length*(0.0875 - 0.0125 + (teeth - 1)*0.035 - 0.0125)"],
+    "material": "Key Metal"
+   }
+  },
+  {"op": "material.wear", "params": {"material": "Key Metal", "amount": "=age"}}
+ ]
+}

@@ -1,0 +1,51 @@
+name: release
+# A tag like v0.1.0 builds the Linux program and puts it into a draft release. Read it, then publish it by hand.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  linux:
+    runs-on: ubuntu-22.04   # an older system library, so that the program also starts on older Linux
+    timeout-minutes: 120
+    env:
+      RUSTFLAGS: --remap-path-prefix=/home/runner=/build -L native=/home/runner/static
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - name: libffi goes into the program, so that nobody has to install it
+        run: |
+          sudo apt-get update && sudo apt-get install -y libffi-dev
+          mkdir -p ~/static && cp /usr/lib/x86_64-linux-gnu/libffi*.a ~/static/
+      - run: cargo build --locked --release -p genga
+      - name: It starts and makes something without a graphics card
+        run: |
+          ./target/release/genga --version
+          ./target/release/genga doctor
+          ./target/release/genga call empty @examples/barrel.json
+          test -s game/barrel/barrel.glb
+      - name: Pack
+        run: |
+          python3 tools/notices.py > THIRD-PARTY.txt
+          d=genga
+          mkdir -p "$d/docs" "$d/tools"
+          strip -o "$d/genga" target/release/genga
+          cp README.md LICENSE-MIT LICENSE-APACHE THIRD-PARTY.txt "$d/"
+          cp docs/limits.md docs/licences.md "$d/docs/"
+          cp tools/get-optix.py "$d/tools/"
+          tar -czf genga-linux-x86_64.tar.gz "$d"
+          sha256sum genga-linux-x86_64.tar.gz > genga-linux-x86_64.tar.gz.sha256
+          ls -la "$d" genga-linux-x86_64.tar.gz
+          ldd "$d/genga"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genga-linux-x86_64
+          path: genga-linux-x86_64.tar.gz*
+      - name: Draft release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" genga-linux-x86_64.tar.gz genga-linux-x86_64.tar.gz.sha256 --draft --verify-tag --title "Genga ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md

@@ -1,0 +1,986 @@
+{
+ "recipe": "Village Kit",
+ "about": "Building kit of plaster, timber and tiles for houses with a roof, cells of 2 x 2 m and storeys of 3 m like the Dungeon Kit; one piece at a time, all ends fit. kit.make makes the whole set",
+ "tags": ["game", "kit", "village", "house", "medieval", "town", "level"],
+ "inputs": {
+  "piece": {
+   "value": "wall",
+   "options": [
+    "wall",
+    "wall_window",
+    "wall_door",
+    "wall_arch",
+    "corner_in",
+    "corner_out",
+    "floor",
+    "stairs",
+    "pillar",
+    "beam",
+    "ceiling",
+    "railing",
+    "roof",
+    "ridge",
+    "ridge_end",
+    "eave",
+    "gable_left",
+    "gable_right",
+    "gable_fill"
+   ]
+  },
+  "height": {"value": 3, "min": 2.6, "max": 4, "unit": "m"},
+  "thick": {"value": 0.24, "min": 0.16, "max": 0.4, "unit": "m", "about": "of the walls"},
+  "plaster": {"value": "#d8c9a8", "unit": "color"},
+  "wood": {"value": "#5a3d28", "unit": "color"},
+  "tiles": {"value": "#8f5038", "unit": "color"},
+  "shutters": {"value": "#3f6b5c", "unit": "color"},
+  "stone": {"value": "#7f796e", "unit": "color"},
+  "iron": {"value": "#55565a", "unit": "color"},
+  "roof": {"value": "light", "options": ["light", "full"], "about": "of the slopes: light = tiles painted on, real ones only at the edges; full = every tile modelled, 60 times the triangles"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another one of the family"}
+ },
+ "vars": {
+  "foot": "0.3",
+  "flat": "piece == 'floor' or piece == 'ceiling'",
+  "gate": "piece == 'wall_door' or piece == 'wall_arch'",
+  "ow": "if(piece == 'wall_window', 0.42, 0.5)",
+  "sill": "if(piece == 'wall', 1.5, 0.95)",
+  "head": "if(piece == 'wall_window', 2.05, if(piece == 'wall', 1.5, 2.15))",
+  "tuck": "if(piece == 'wall', 0, 0.04)",
+  "steps": "round(height/0.2)",
+  "rise": "height/steps",
+  "run": "4/steps",
+  "lift": "0.2",
+  "light": "roof == 'light'"
+ },
+ "steps": [
+  {"op": "material.add", "params": {"name": "Kit Stone", "preset": "cut_stone", "color": "=stone"}},
+  {"op": "material.add", "params": {"name": "Kit Mortar", "preset": "cut_stone", "color": "=mix(stone, '#c4b89f', 0.55)"}},
+  {"op": "material.add", "params": {"name": "Kit Plaster", "preset": "plaster", "color": "=plaster"}},
+  {"op": "material.add", "params": {"name": "Kit Wood", "preset": "timber", "color": "=wood"}},
+  {"op": "material.add", "params": {"name": "Kit Tile", "preset": "cut_stone", "color": "=tiles"}},
+  {"op": "material.add", "params": {"name": "Kit Paint", "preset": "paint", "color": "=shutters"}},
+  {"op": "material.add", "params": {"name": "Kit Iron", "preset": "iron", "color": "=iron"}},
+  {"op": "material.add", "params": {"name": "Kit Glass", "preset": "glass", "color": "#c8dcdc", "roughness": 0.05}},
+  {"op": "material.add", "params": {"name": "Kit Fill", "preset": "plaster", "color": "=plaster"}},
+  {
+   "$if": "=not (piece == 'pillar' or piece == 'stairs' or piece == 'corner_in' or piece == 'corner_out' or piece == 'gable_left' or piece == 'gable_right' or piece == 'ridge_end')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Cell", "size": [2, "=if(flat, 2, 3)", 12], "location": [0, 0, 0]}
+  },
+  {
+   "$if": "=not (piece == 'pillar' or piece == 'stairs' or piece == 'corner_in' or piece == 'corner_out' or piece == 'gable_left' or piece == 'gable_right' or piece == 'ridge_end')",
+   "op": "asset.part",
+   "params": {"objects": "Cell", "cell": true}
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=(piece == 'wall' or piece == 'wall_window' or piece == 'wall_door' or piece == 'wall_arch')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Foot Core End {s}", "size": [0.3, "=thick + 0.05", "=foot - 0.03"], "location": ["=(s*2 - 1)*1.05", 0, "=(foot - 0.03)/2"], "material": "Kit Mortar"}
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=(piece == 'wall' or piece == 'wall_window' or piece == 'wall_door' or piece == 'wall_arch') and (s == 0 or gate)",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Foot Core {s}",
+    "size": ["=if(gate, 0.9 - ow, 1.8)", "=thick + 0.05", "=foot - 0.03"],
+    "location": ["=if(gate, (s*2 - 1)*(0.9 + ow)/2, 0)", 0, "=(foot - 0.03)/2"],
+    "material": "Kit Mortar"
+   }
+  },
+  {
+   "$repeat": {"f": 2, "i": 6, "q": 2},
+   "$let": {
+    "k": "=i % 3",
+    "p": "=pick(i + f, 0.04, 0.05, 0.036)",
+    "a": "=-1.6 + f*0.27 + floor(i/3)*2 + pick(k, 0, 0.78, 1.32)",
+    "w": "=pick(k, 0.78, 0.54, 0.68)",
+    "hole": "=if(gate, ow, 0)",
+    "b0": "=if(q, max(a, hole), a)",
+    "b1": "=if(q or hole == 0, a + w, min(a + w, -hole))"
+   },
+   "$if": "=(piece == 'wall' or piece == 'wall_window' or piece == 'wall_door' or piece == 'wall_arch') and (gate or q == 0) and b1 - b0 > 0.05 and b1 > -1.0 and b0 < 1.0",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Foot {f}{i}{q}",
+    "sections": [["=-(b1 - b0)/2 + 0.008", 1], ["=(b1 - b0)/2 - 0.008", 1]],
+    "location": ["=(b0 + b1)/2", 0, 0],
+    "rotation": [90, 0, "=f*180 - 90"],
+    "material": "Kit Stone",
+    "hard": 0,
+    "outline": [["=thick/2 - 0.03", 0], ["=thick/2 + p", 0], ["=thick/2 + p", "=foot - 0.05"], ["=thick/2 + p - 0.03", "=foot - 0.004"], ["=thick/2 - 0.03", "=foot - 0.004"]]
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=(piece == 'wall' or piece == 'wall_window' or piece == 'wall_door' or piece == 'wall_arch')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Field {s}",
+    "size": ["=1.2 - ow - 0.05", "=thick - 0.03", "=height - foot + 0.02"],
+    "location": ["=(s*2 - 1)*(1.2 + ow + 0.05)/2", 0, "=(height + foot - 0.02)/2"],
+    "material": "Kit Plaster"
+   }
+  },
+  {
+   "$if": "=(piece == 'wall' or piece == 'wall_window')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Field Low", "size": ["=ow*2 + 0.12", "=thick - 0.03", "=sill - tuck - foot + 0.02"], "location": [0, 0, "=(sill - tuck + foot - 0.02)/2"], "material": "Kit Plaster"}
+  },
+  {
+   "$if": "=(piece == 'wall' or piece == 'wall_window' or piece == 'wall_door' or piece == 'wall_arch')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Field High", "size": ["=ow*2 + 0.12", "=thick - 0.03", "=height - head - tuck"], "location": [0, 0, "=(height + head + tuck)/2"], "material": "Kit Plaster"}
+  },
+  {
+   "$if": "=(piece == 'wall' or piece == 'wall_window')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Sill Beam ",
+    "size": ["=(1.2) - (-1.2)", "=thick + 0.012", "=(foot + 0.15) - (foot - 0.01)"],
+    "location": ["=((-1.2) + (1.2))/2", 0, "=((foot - 0.01) + (foot + 0.15))/2"],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$if": "=(piece == 'wall_door' or piece == 'wall_arch')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Sill Beam L",
+    "size": ["=(-ow) - (-1.2)", "=thick + 0.012", "=(foot + 0.15) - (foot - 0.01)"],
+    "location": ["=((-1.2) + (-ow))/2", 0, "=((foot - 0.01) + (foot + 0.15))/2"],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$if": "=(piece == 'wall_door' or piece == 'wall_arch')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Sill Beam R",
+    "size": ["=(1.2) - (ow)", "=thick + 0.012", "=(foot + 0.15) - (foot - 0.01)"],
+    "location": ["=((ow) + (1.2))/2", 0, "=((foot - 0.01) + (foot + 0.15))/2"],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$if": "=(piece == 'wall' or piece == 'wall_window' or piece == 'wall_door' or piece == 'wall_arch')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Top Beam",
+    "size": ["=(1.2) - (-1.2)", "=thick + 0.03", "=(height) - (height - 0.2)"],
+    "location": ["=((-1.2) + (1.2))/2", 0, "=((height - 0.2) + (height))/2"],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=(piece == 'wall' or piece == 'wall_window' or piece == 'wall_door' or piece == 'wall_arch')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "End Post {s}",
+    "size": ["=(height - 0.19) - (foot + 0.14)", "=thick + 0.004", 0.18],
+    "location": ["=s*2 - 1", 0, "=((foot + 0.14) + (height - 0.19))/2"],
+    "rotation": [0, -90, 0],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=(piece == 'wall')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Rail {s}",
+    "size": ["=(if(s, 0.92, -0.05)) - (if(s, 0.05, -0.92))", "=thick + -0.006", "=(1.63) - (1.5)"],
+    "location": ["=((if(s, 0.05, -0.92)) + (if(s, 0.92, -0.05)))/2", 0, "=((1.5) + (1.63))/2"],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$if": "=(piece == 'wall')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Middle Post",
+    "size": ["=(height - 0.19) - (foot + 0.14)", "=thick + 0.0", 0.14],
+    "location": ["=0", 0, "=((foot + 0.14) + (height - 0.19))/2"],
+    "rotation": [0, -90, 0],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=(piece == 'wall')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Brace {s}",
+    "size": ["=sqrt((((s*2 - 1)*0.1) - ((s*2 - 1)*0.86))^2 + ((1.52) - (foot + 0.12))^2)", "=thick + -0.012", 0.12],
+    "location": ["=(((s*2 - 1)*0.86) + ((s*2 - 1)*0.1))/2", 0, "=((foot + 0.12) + (1.52))/2"],
+    "rotation": [0, "=-atan2((1.52) - (foot + 0.12), ((s*2 - 1)*0.1) - ((s*2 - 1)*0.86))", 0],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=(piece == 'wall_window' or piece == 'wall_door' or piece == 'wall_arch')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Side Post {s}",
+    "size": ["=(height - 0.19) - (if(gate, 0, foot + 0.14))", "=thick + 0.008", 0.13],
+    "location": ["=(s*2 - 1)*(ow + 0.06)", 0, "=((if(gate, 0, foot + 0.14)) + (height - 0.19))/2"],
+    "rotation": [0, -90, 0],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$if": "=(piece == 'wall_window' or piece == 'wall_door' or piece == 'wall_arch')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Head",
+    "size": ["=(ow) - (-ow)", "=thick + 0.014", "=(head + 0.14) - (head)"],
+    "location": ["=((-ow) + (ow))/2", 0, "=((head) + (head + 0.14))/2"],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$if": "=(piece == 'wall_window')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Window Sill",
+    "size": ["=(ow + 0.16) - (-ow - 0.16)", "=thick + 0.13", "=(sill) - (sill - 0.08)"],
+    "location": ["=((-ow - 0.16) + (ow + 0.16))/2", 0, "=((sill - 0.08) + (sill))/2"],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=(piece == 'wall_window')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Low Brace {s}",
+    "size": ["=sqrt((((s*2 - 1)*(ow + 0.1)) - ((s*2 - 1)*0.88))^2 + ((sill + 0.25) - (foot + 0.12))^2)", "=thick + -0.012", 0.11],
+    "location": ["=(((s*2 - 1)*0.88) + ((s*2 - 1)*(ow + 0.1)))/2", 0, "=((foot + 0.12) + (sill + 0.25))/2"],
+    "rotation": [0, "=-atan2((sill + 0.25) - (foot + 0.12), ((s*2 - 1)*(ow + 0.1)) - ((s*2 - 1)*0.88))", 0],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=(piece == 'wall_arch')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Knee {s}",
+    "sections": [["=-thick/2 - 0.0", 1], ["=thick/2 + 0.0", 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, "=s*180"],
+    "material": "Kit Wood",
+    "hard": 30,
+    "outline": [["=ow + 0.01", "=head - 0.42"], ["=ow + 0.01", "=head + 0.01"], ["=ow - 0.42", "=head + 0.01"], ["=ow - 0.2", "=head - 0.075"], ["=ow - 0.075", "=head - 0.2"]]
+   }
+  },
+  {
+   "$if": "=(piece == 'wall_window')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Pane", "size": ["=ow*2", 0.012, "=head - sill"], "location": [0, 0.02, "=(head + sill)/2"], "material": "Kit Glass"}
+  },
+  {
+   "$repeat": {"i": 4},
+   "$if": "=(piece == 'wall_window')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Frame {i}",
+    "size": ["=if(i < 2, 0.05, ow*2)", 0.07, "=if(i < 2, head - sill, 0.05)"],
+    "location": ["=pick(i, -ow + 0.025, ow - 0.025, 0, 0)", 0.02, "=pick(i, (head + sill)/2, (head + sill)/2, sill + 0.025, head - 0.025)"],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$repeat": {"i": 2},
+   "$if": "=(piece == 'wall_window')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Cross {i}",
+    "size": ["=if(i, ow*2 - 0.08, 0.035)", 0.045, "=if(i, 0.035, head - sill - 0.08)"],
+    "location": [0, 0.02, "=(head + sill)/2 + i*0.1"],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$repeat": {"s": 2, "j": 3},
+   "$if": "=(piece == 'wall_window')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Shutter {s}{j}",
+    "size": ["=(ow + 0.02)/3 - 0.006", 0.026, "=head - sill + 0.04"],
+    "location": ["=(s*2 - 1)*(ow + 0.03 + (j + 0.5)*(ow + 0.02)/3)", "=thick/2 + 0.03", "=(head + sill)/2"],
+    "material": "Kit Paint"
+   }
+  },
+  {
+   "$repeat": {"s": 2, "j": 2},
+   "$if": "=(piece == 'wall_window')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Shutter Batten {s}{j}",
+    "size": ["=ow + 0.012", 0.02, 0.07],
+    "location": ["=(s*2 - 1)*(ow*1.5 + 0.04)", "=thick/2 + 0.05", "=pick(j, sill + 0.17, head - 0.17)"],
+    "material": "Kit Paint"
+   }
+  },
+  {"$if": "=(piece == 'wall_door')", "op": "object.add", "params": {"type": "empty", "name": "Door", "location": ["=-ow + 0.012", 0, 0]}},
+  {
+   "$repeat": {"j": 5},
+   "$if": "=(piece == 'wall_door')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Plank {j}",
+    "size": ["=head - 0.03", "=(ow*2 - 0.024)/5 - 0.005", 0.045],
+    "location": ["=((j + 0.5)/5 - 0.5)*(ow*2 - 0.024)", 0, "=(head - 0.03)/2 + 0.015"],
+    "rotation": [0, -90, -90],
+    "material": "Kit Wood",
+    "parent": "Door"
+   }
+  },
+  {
+   "$if": "=(piece == 'wall_door')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Door Core", "size": ["=ow*2 - 0.04", 0.041, "=head - 0.04"], "location": [0, 0, "=(head - 0.03)/2 + 0.015"], "material": "Kit Wood", "parent": "Door"}
+  },
+  {
+   "$repeat": {"i": 3},
+   "$if": "=(piece == 'wall_door')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Door Stop {i}",
+    "size": ["=if(i < 2, head, ow*2)", 0.03, 0.035],
+    "location": ["=pick(i, -ow + 0.0175, ow - 0.0175, 0)", -0.0385, "=if(i < 2, head/2, head - 0.0175)"],
+    "rotation": [0, "=if(i < 2, -90, 0)", 0],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$repeat": {"j": 2, "f": 2},
+   "$if": "=(piece == 'wall_door')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Batten {j}{f}", "size": ["=ow*2 - if(f, 0.03, 0.074)", 0.022, 0.12], "location": [0, "=(f*2 - 1)*0.03", "=head*pick(j, 0.17, 0.83)"], "material": "Kit Wood", "parent": "Door"}
+  },
+  {
+   "$repeat": {"j": 2},
+   "$if": "=(piece == 'wall_door')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Strap {j}", "size": ["=ow*1.34", 0.012, 0.05], "location": ["=-ow*0.25", -0.046, "=head*pick(j, 0.17, 0.83)"], "material": "Kit Iron", "parent": "Door"}
+  },
+  {
+   "$repeat": {"f": 2},
+   "$if": "=(piece == 'wall_door')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Ring {f}",
+    "sections": [{"$repeat": {"j": 8}, "at": ["=sin(j*45)*0.05", 0, "=cos(j*45)*0.05"], "size": 0.015}],
+    "location": ["=ow - 0.12", "=(f*2 - 1)*0.036", 1.0],
+    "material": "Kit Iron",
+    "parent": "Door",
+    "closed": true,
+    "sides": 4
+   }
+  },
+  {
+   "$if": "=(piece == 'wall_door')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Ring Plate", "size": [0.06, 0.064, 0.11], "location": ["=ow - 0.12", 0, 1.06], "material": "Kit Iron", "parent": "Door"}
+  },
+  {
+   "$repeat": {"j": 2, "i": 4},
+   "$if": "=(piece == 'wall_door')",
+   "op": "object.add",
+   "params": {
+    "type": "sphere",
+    "name": "Rivet {j}{i}",
+    "size": [0.024, 0.014, 0.024],
+    "location": ["=-ow + 0.12 + i*ow*0.38", -0.053, "=head*pick(j, 0.17, 0.83)"],
+    "material": "Kit Iron",
+    "parent": "Door",
+    "params": {"segments": 8, "rings": 5}
+   }
+  },
+  {"$if": "=(piece == 'wall_door')", "op": "asset.part", "params": {"objects": "Rivet *", "painted": true}},
+  {
+   "$if": "=(piece == 'wall_door')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Threshold", "size": ["=ow*2", "=thick", 0.03], "location": [0, 0, 0.005], "material": "Kit Stone"}
+  },
+  {"$if": "=(piece == 'wall_door')", "op": "asset.part", "params": {"objects": "Door", "joint": "hinge", "axis": "z", "max": 105}},
+  {
+   "$if": "=(piece == 'corner_in' or piece == 'corner_out')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Corner Foot", "size": ["=thick + 0.12", "=thick + 0.12", "=foot + 0.02"], "location": [0, 0, "=(foot + 0.02)/2"], "material": "Kit Stone"}
+  },
+  {
+   "$if": "=(piece == 'corner_in' or piece == 'corner_out')",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Corner Post",
+    "size": ["=height - foot", "=thick + 0.05", "=thick + 0.05"],
+    "location": [0, 0, "=(height + foot)/2"],
+    "rotation": [0, -90, 0],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$repeat": {"i": 8, "n": 3},
+   "$let": {"o": "=pick(i, 0.1, -0.7, 0.55, -0.2, 0.85, -0.45, 0.3, -0.9)"},
+   "$if": "=(piece == 'floor') and o + n*2 > -1 and o + n*2 - 2 < 1",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Floor Board {i}{n}",
+    "size": [1.996, 0.244, 0.035],
+    "location": ["=-0.875 + i*0.25", "=o + n*2 - 1", "=-0.0175 - pick(i, 0, 0.003, 0.001, 0.004)"],
+    "rotation": [0, 0, 90],
+    "material": "Kit Wood"
+   }
+  },
+  {"$if": "=(piece == 'floor')", "op": "object.add", "params": {"type": "cube", "name": "Floor Bed", "size": [2.4, 2.4, 0.03], "location": [0, 0, -0.045], "material": "Kit Wood"}},
+  {
+   "$if": "=(piece == 'stairs')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Stairs Ground", "size": [2, 4, 0.04], "location": [0, 1, -0.025], "rotation": [0, 0, 0], "material": "Kit Wood"}
+  },
+  {
+   "$repeat": {"j": "=steps"},
+   "$if": "=(piece == 'stairs')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Tread {j}", "size": [1.86, "=run + 0.05", 0.045], "location": [0, "=-1 + (j + 0.5)*run - 0.02", "=(j + 1)*rise - 0.0225"], "material": "Kit Wood"}
+  },
+  {
+   "$repeat": {"j": "=steps"},
+   "$if": "=(piece == 'stairs')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Riser {j}", "size": [1.84, 0.025, "=rise - 0.03"], "location": [0, "=-1 + j*run + 0.02", "=(j + 0.5)*rise - 0.015"], "material": "Kit Wood"}
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=(piece == 'stairs')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "String {s}",
+    "sections": [[0, 1], [0.06, 1]],
+    "location": ["=if(s, 0.92, -0.98)", 0, 0],
+    "rotation": [90, 0, 90],
+    "material": "Kit Wood",
+    "hard": 0,
+    "outline": [["=-1 - 0.04", 0], ["=-1 + 0.36", 0], [2.99, "=height - 0.34 - rise"], [2.99, "=height + 0.01"], ["=3 - run", "=height + 0.01"], ["=-1 - 0.04", "=rise + 0.02"]]
+   }
+  },
+  {
+   "$if": "=(piece == 'pillar')",
+   "op": "mesh.loft",
+   "params": {"name": "Pillar Foot", "sections": [[0, 0.42], [0.16, 0.42], [0.2, 0.34]], "location": [0, 0, 0], "material": "Kit Stone", "outline": "square", "hard": 0}
+  },
+  {
+   "$if": "=(piece == 'pillar')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Pillar", "size": ["=height - 0.36", 0.22, 0.22], "location": [0, 0, "=(height - 0.36)/2 + 0.19"], "rotation": [0, -90, 0], "material": "Kit Wood"}
+  },
+  {
+   "$repeat": {"s": 4},
+   "$if": "=(piece == 'pillar')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Pillar Knee {s}",
+    "sections": [[-0.05, 1], [0.05, 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, "=s*90"],
+    "material": "Kit Wood",
+    "hard": 30,
+    "outline": [[0.3, "=height - 0.5"], [0.62, "=height - 0.22"], [0.62, "=height - 0.17"], [0.5, "=height - 0.17"], [0.22, "=height - 0.42"], [0.1, "=height - 0.8"], [0.1, "=height - 0.95"]]
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "$if": "=(piece == 'pillar')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Pillar Head {s}", "size": [1.24, 0.16, 0.18], "location": [0, 0, "=height - 0.09 - s*0.002"], "rotation": [0, 0, "=s*90"], "material": "Kit Wood"}
+  },
+  {
+   "$if": "=(piece == 'beam')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Beam",
+    "sections": [[-1.2, 1], [1.2, 1]],
+    "location": [0, 0, "=height - 0.1"],
+    "rotation": [90, 0, 90],
+    "material": "Kit Wood",
+    "hard": 0,
+    "outline": [[-0.075, -0.25], [0.075, -0.25], [0.1, -0.225], [0.1, 0], [-0.1, 0], [-0.1, -0.225]]
+   }
+  },
+  {
+   "$if": "=(piece == 'ceiling')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Ceiling Bed", "size": [2.4, 2.4, 0.08], "location": [0, 0, "=height - 0.062"], "material": "Kit Wood"}
+  },
+  {
+   "$repeat": {"i": 8, "n": 3},
+   "$if": "=(piece == 'ceiling') and pick(i, 0.1, -0.7, 0.55, -0.2, 0.85, -0.45, 0.3, -0.9) + n*2 > -1 and pick(i, 0.1, -0.7, 0.55, -0.2, 0.85, -0.45, 0.3, -0.9) + n*2 - 2 < 1",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Board {i}{n}",
+    "size": [1.996, 0.244, 0.035],
+    "location": ["=-0.875 + i*0.25", "=pick(i, 0.1, -0.7, 0.55, -0.2, 0.85, -0.45, 0.3, -0.9) + n*2 - 1", "=height - 0.1125 + pick(i, 0, 0.004, 0.001, 0.005)"],
+    "rotation": ["=pick(i, 0.6, -0.5, 0.2, -0.8)", 0, 90],
+    "material": "Kit Wood"
+   }
+  },
+  {
+   "$repeat": {"i": 2},
+   "$if": "=(piece == 'railing')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Rail Post {i}", "size": [1.02, 0.1, 0.1], "location": ["=i - 0.5", 0, 0.51], "rotation": [0, 90, 0], "material": "Kit Wood"}
+  },
+  {
+   "$repeat": {"i": 2},
+   "$if": "=(piece == 'railing')",
+   "op": "mesh.loft",
+   "params": {"name": "Post Cap {i}", "sections": [[0, 0.12], [0.03, 0.12], [0.07, 0.02]], "location": ["=i - 0.5", 0, 1.02], "material": "Kit Wood", "outline": "square", "hard": 0}
+  },
+  {
+   "$repeat": {"j": 2},
+   "$if": "=(piece == 'railing')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Rail {j}", "size": [2.4, "=pick(j, 0.06, 0.085)", 0.055], "location": [0, 0, "=pick(j, 0.14, 0.93)"], "material": "Kit Wood"}
+  },
+  {
+   "$repeat": {"i": 8},
+   "$if": "=(piece == 'railing')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Baluster {i}",
+    "sections": [[0.165, 0.04], [0.34, 0.034], [0.5, 0.062], [0.62, 0.034], [0.905, 0.04]],
+    "location": ["=-0.875 + i*0.25", 0, 0],
+    "material": "Kit Wood",
+    "sides": 6,
+    "hard": 60,
+    "caps": false
+   }
+  },
+  {
+   "$repeat": {"r": "=if(light and piece == 'roof', 8, 6)", "i": 8},
+   "$let": {"i": "=i - 1", "r": "=r - if(light and piece == 'roof', 1, 0)", "o": "=(r + 6) % 2", "k": "=(r + 6) % 6*8 + (i + 6) % 6", "back": "=if(light and piece == 'eave', 0.21, 0.32)"},
+   "$if": "=(piece == 'roof')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Tile {r}{i}",
+    "sections": [[0, 1], [0.018, 1], [0.024, 0.97]],
+    "location": ["=-1 + (i + if(o, 0.5, 0) + 0.5)/3", "=-1 + (r + 0.5)/3", "=lift + (-1 + (r + 0.5)/3 - (-1))*0.75 + if(light and piece == 'eave', 0.018, 0.03) + rand(k)*0.006"],
+    "rotation": [0, "=-36.87 + 3.5", "=90 + (rand(k + 60) - 0.5)*1.2"],
+    "material": "Kit Tile",
+    "hard": 0,
+    "outline": [["=back", -0.164], ["=back", 0.164], [-0.12, 0.164], [-0.178, 0.118], [-0.208, 0.05], [-0.208, -0.05], [-0.178, -0.118], [-0.12, -0.164]]
+   }
+  },
+  {
+   "$repeat": {"r": "=if(light and piece == 'roof', 3, 1)", "i": 8},
+   "$let": {"i": "=i - 1", "r": "=r - if(light and piece == 'roof', 1, 0)", "o": "=(r + 7) % 2", "k": "=(r + 6) % 6*8 + (i + 6) % 6", "back": "=if(light and piece == 'eave', 0.21, 0.32)"},
+   "$if": "=(piece == 'eave')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Eave Tile {r}{i}",
+    "sections": [[0, 1], [0.024, 0.985]],
+    "location": ["=-1 + (i + if(o, 0.5, 0) + 0.5)/3", "=-1/3 + (r + 0.5)/3", "=lift + (-1/3 + (r + 0.5)/3 - (0))*0.75 + if(light and piece == 'eave', 0.018, 0.03) + rand(k)*0.006"],
+    "rotation": [0, "=-36.87 + 3.5", "=90 + (rand(k + 60) - 0.5)*1.2"],
+    "material": "Kit Tile",
+    "hard": 0,
+    "outline": [["=back", -0.164], ["=back", 0.164], [-0.12, 0.164], [-0.178, 0.118], [-0.208, 0.05], [-0.208, -0.05], [-0.178, -0.118], [-0.12, -0.164]]
+   }
+  },
+  {"$if": "=(piece == 'roof') and light", "op": "asset.part", "params": {"objects": "Tile *", "painted": true}},
+  {
+   "$if": "=(piece == 'roof')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Roof Bed",
+    "sections": [[-1.2, 1], [1.2, 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 90],
+    "material": "Kit Wood",
+    "hard": 0,
+    "outline": [
+     [-1, "=lift + ((-1) + 1)*0.75 + -0.025"],
+     [1, "=lift + ((1) + 1)*0.75 + -0.025"],
+     [1, "=lift + ((1) + 1)*0.75 + if(light, 0.033, 0.012)"],
+     [-1, "=lift + ((-1) + 1)*0.75 + if(light, 0.033, 0.012)"]
+    ]
+   }
+  },
+  {
+   "$if": "=(piece == 'eave')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Eave Bed",
+    "sections": [[-1.2, 1], [1.2, 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 90],
+    "material": "Kit Wood",
+    "hard": 0,
+    "outline": [[-0.3, "=lift - 0.225 - 0.025"], [0.0, "=lift - 0.025"], [0.0, "=lift + 0.012"], [-0.3, "=lift - 0.225 + 0.012"]]
+   }
+  },
+  {
+   "$repeat": {"i": 4},
+   "$if": "=(piece == 'eave')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Rafter {i}",
+    "sections": [[-0.04, 1], [0.04, 1]],
+    "location": ["=-0.75 + i*0.5", 0, 0],
+    "rotation": [90, 0, 90],
+    "material": "Kit Wood",
+    "hard": 0,
+    "outline": [[-0.27, "=lift - 0.2025 - 0.022"], [-0.27, "=lift - 0.2025 - 0.09"], [-0.21, "=lift - 0.1575 - 0.13"], [0.05, "=lift + 0.0375 - 0.13"], [0.05, "=lift + 0.0375 - 0.022"]]
+   }
+  },
+  {
+   "$repeat": {"i": 7},
+   "$if": "=(piece == 'ridge')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Ridge {i}",
+    "sections": [["=-0.19 - i*0.0", 1], [0.17, 0.93]],
+    "location": ["=-1.1 + (i + 0.5)*0.3333", 0, "=lift + 0.03"],
+    "rotation": [0, 90, 0],
+    "material": "Kit Tile",
+    "hard": 30,
+    "outline": [[0.085, -0.17], [-0.03, -0.08], [-0.07, 0.0], [-0.03, 0.08], [0.085, 0.17], [0.1, 0.155], [0.0, 0.065], [-0.045, 0.0], [0.0, -0.065], [0.1, -0.155]]
+   }
+  },
+  {
+   "$if": "=(piece == 'gable_left')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Gable Wall",
+    "sections": [["=-thick/2 + 0.02", 1], ["=thick/2 - 0.02", 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 0],
+    "material": "Kit Fill",
+    "hard": 0,
+    "outline": [["=1*-1", 0], ["=1*1", 0], ["=1*1", "=lift + 1.5 - 0.02"], ["=1*-1", "=lift - 0.02"]]
+   }
+  },
+  {
+   "$repeat": {"i": 2},
+   "$let": {"px": "=pick(i, 0.0, 0.94)", "pw": "=pick(i, 0.07, 0.06)"},
+   "$if": "=(piece == 'gable_left')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Gable Post {i}",
+    "sections": [["=-thick/2 - 0.005", 1], ["=thick/2 + 0.005", 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 0],
+    "material": "Kit Wood",
+    "hard": 0,
+    "outline": [["=1*(px - pw)", 0], ["=1*(px + pw)", 0], ["=1*(px + pw)", "=lift + (px + pw + 1)*0.75 - 0.02"], ["=1*(px - pw)", "=lift + (px - pw + 1)*0.75 - 0.02"]]
+   }
+  },
+  {
+   "$if": "=(piece == 'gable_left')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Gable Sill", "size": [2, "=thick + 0.016", 0.14], "location": [0, 0, 0.07], "material": "Kit Wood"}
+  },
+  {
+   "$if": "=(piece == 'gable_left')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Verge Bed",
+    "sections": [["=0", 1], [0.3, 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 0],
+    "material": "Kit Wood",
+    "hard": 0,
+    "outline": [["=1*-1.3", "=lift - 0.225 - 0.025"], ["=1*0.7", "=lift + 1.275 - 0.025"], ["=1*0.7", "=lift + 1.275 + 0.012"], ["=1*-1.3", "=lift - 0.225 + 0.012"]]
+   }
+  },
+  {
+   "$if": "=(piece == 'gable_left')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Barge Board",
+    "sections": [[0.27, 1], [0.31, 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 0],
+    "material": "Kit Wood",
+    "hard": 0,
+    "outline": [["=1*-1.34", "=lift - 0.255 - 0.15"], ["=1*0.66", "=lift + 1.245 - 0.15"], ["=1*0.66", "=lift + 1.245 + 0.05"], ["=1*-1.34", "=lift - 0.255 + 0.05"]]
+   }
+  },
+  {
+   "$repeat": {"r": 6},
+   "$if": "=(piece == 'gable_left')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Verge Tile {r}",
+    "sections": [["=0", 1], ["=0.024", 0.99]],
+    "location": ["=1*(-1 + (r - 0.5)/3)", -0.152, "=lift + (r - 0.5)*0.25 + 0.032"],
+    "rotation": [0, "=1*(-36.87 + 3.5)", 0],
+    "material": "Kit Tile",
+    "hard": 0,
+    "outline": [[0.3, -0.15], [0.3, 0.15], [-0.21, 0.15], [-0.21, -0.15]]
+   }
+  },
+  {
+   "$if": "=(piece == 'gable_right')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Gable Wall",
+    "sections": [["=-thick/2 + 0.02", 1], ["=thick/2 - 0.02", 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 0],
+    "material": "Kit Fill",
+    "hard": 0,
+    "outline": [["=-1*-1", 0], ["=-1*1", 0], ["=-1*1", "=lift + 1.5 - 0.02"], ["=-1*-1", "=lift - 0.02"]]
+   }
+  },
+  {
+   "$repeat": {"i": 2},
+   "$let": {"px": "=pick(i, 0.0, 0.94)", "pw": "=pick(i, 0.07, 0.06)"},
+   "$if": "=(piece == 'gable_right')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Gable Post {i}",
+    "sections": [["=-thick/2 - 0.005", 1], ["=thick/2 + 0.005", 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 0],
+    "material": "Kit Wood",
+    "hard": 0,
+    "outline": [["=-1*(px - pw)", 0], ["=-1*(px + pw)", 0], ["=-1*(px + pw)", "=lift + (px + pw + 1)*0.75 - 0.02"], ["=-1*(px - pw)", "=lift + (px - pw + 1)*0.75 - 0.02"]]
+   }
+  },
+  {
+   "$if": "=(piece == 'gable_right')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Gable Sill", "size": [2, "=thick + 0.016", 0.14], "location": [0, 0, 0.07], "material": "Kit Wood"}
+  },
+  {
+   "$if": "=(piece == 'gable_right')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Verge Bed",
+    "sections": [["=0", 1], [0.3, 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 0],
+    "material": "Kit Wood",
+    "hard": 0,
+    "outline": [["=-1*-1.3", "=lift - 0.225 - 0.025"], ["=-1*0.7", "=lift + 1.275 - 0.025"], ["=-1*0.7", "=lift + 1.275 + 0.012"], ["=-1*-1.3", "=lift - 0.225 + 0.012"]]
+   }
+  },
+  {
+   "$if": "=(piece == 'gable_right')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Barge Board",
+    "sections": [[0.27, 1], [0.31, 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 0],
+    "material": "Kit Wood",
+    "hard": 0,
+    "outline": [["=-1*-1.34", "=lift - 0.255 - 0.15"], ["=-1*0.66", "=lift + 1.245 - 0.15"], ["=-1*0.66", "=lift + 1.245 + 0.05"], ["=-1*-1.34", "=lift - 0.255 + 0.05"]]
+   }
+  },
+  {
+   "$repeat": {"r": 6},
+   "$if": "=(piece == 'gable_right')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Verge Tile {r}",
+    "sections": [["=0", 1], ["=0.024", 0.99]],
+    "location": ["=-1*(-1 + (r - 0.5)/3)", -0.152, "=lift + (r - 0.5)*0.25 + 0.032"],
+    "rotation": [0, "=-1*(-36.87 + 3.5)", 0],
+    "material": "Kit Tile",
+    "hard": 0,
+    "outline": [[-0.3, 0.15], [-0.3, -0.15], [0.21, -0.15], [0.21, 0.15]]
+   }
+  },
+  {
+   "$if": "=(piece == 'ridge_end')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Peak Bed L",
+    "sections": [["=0", 1], [0.3, 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 0],
+    "material": "Kit Wood",
+    "hard": 0,
+    "outline": [[-0.3, "=lift - 0.225 - 0.025"], [0, "=lift - 0.025"], [0, "=lift + 0.012"], [-0.3, "=lift - 0.225 + 0.012"]]
+   }
+  },
+  {
+   "$if": "=(piece == 'ridge_end')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Peak Board L",
+    "sections": [[0.27, 1], [0.31, 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 0],
+    "material": "Kit Wood",
+    "hard": 0,
+    "outline": [[-0.34, "=lift - 0.255 - 0.15"], [0, "=lift - 0.15"], [0, "=lift + 0.05"], [-0.34, "=lift - 0.255 + 0.05"]]
+   }
+  },
+  {
+   "$if": "=(piece == 'ridge_end')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Peak Tile L",
+    "sections": [["=0", 1], ["=0.024", 0.99]],
+    "location": [-0.16667, -0.152, "=lift - 0.125 + 0.032"],
+    "rotation": [0, "=1*(-36.87 + 3.5)", 0],
+    "material": "Kit Tile",
+    "hard": 0,
+    "outline": [[0.19, -0.15], [0.19, 0.15], [-0.21, 0.15], [-0.21, -0.15]]
+   }
+  },
+  {
+   "$if": "=(piece == 'ridge_end')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Peak Bed R",
+    "sections": [["=0", 1], [0.3, 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 0],
+    "material": "Kit Wood",
+    "hard": 0,
+    "outline": [[0.3, "=lift - 0.225 - 0.025"], [0, "=lift - 0.025"], [0, "=lift + 0.012"], [0.3, "=lift - 0.225 + 0.012"]]
+   }
+  },
+  {
+   "$if": "=(piece == 'ridge_end')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Peak Board R",
+    "sections": [[0.27, 1], [0.31, 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 0],
+    "material": "Kit Wood",
+    "hard": 0,
+    "outline": [[0.34, "=lift - 0.255 - 0.15"], [0, "=lift - 0.15"], [0, "=lift + 0.05"], [0.34, "=lift - 0.255 + 0.05"]]
+   }
+  },
+  {
+   "$if": "=(piece == 'ridge_end')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Peak Tile R",
+    "sections": [["=0", 1], ["=0.024", 0.99]],
+    "location": [0.16667, -0.152, "=lift - 0.125 + 0.032"],
+    "rotation": [0, "=-1*(-36.87 + 3.5)", 0],
+    "material": "Kit Tile",
+    "hard": 0,
+    "outline": [[-0.19, 0.15], [-0.19, -0.15], [0.21, -0.15], [0.21, 0.15]]
+   }
+  },
+  {
+   "$if": "=(piece == 'ridge_end')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Peak Cap",
+    "sections": [[-0.01, 0.97], [0.325, 1]],
+    "location": [0, 0, "=lift + 0.03"],
+    "rotation": [90, 0, 0],
+    "material": "Kit Tile",
+    "hard": 30,
+    "outline": [[-0.17, -0.09], [0.17, -0.09], [0.08, 0.03], [0.0, 0.07], [-0.08, 0.03]]
+   }
+  },
+  {
+   "$if": "=(piece == 'gable_fill')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Gable Filling", "size": [2.4, "=thick - 0.04", 1.5], "location": [0, 0, 0.75], "material": "Kit Fill"}
+  },
+  {
+   "$repeat": {"i": 2},
+   "$if": "=(piece == 'gable_fill')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Filling Post {i}", "size": ["=pick(i, 0.14, 0.12)", "=thick + 0.01", 1.5], "location": ["=pick(i, 0, 1)", 0, 0.75], "material": "Kit Wood"}
+  },
+  {
+   "$if": "=(piece == 'gable_fill')",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Filling Post Left", "size": [0.12, "=thick + 0.01", 1.5], "location": [-1, 0, 0.75], "material": "Kit Wood"}
+  },
+  {"$if": "=(piece == 'roof')", "op": "object.add", "params": {"type": "cube", "name": "Bump", "size": [2, 2.5, 0.12], "location": [0, 0, "=lift + 0.72"], "rotation": [36.87, 0, 0]}},
+  {"$if": "=(piece == 'gable_fill')", "op": "object.add", "params": {"type": "cube", "name": "Bump", "size": [2, "=thick", 1.5], "location": [0, 0, 0.75]}},
+  {
+   "$if": "=not (piece == 'wall' or piece == 'wall_window' or piece == 'wall_door' or piece == 'wall_arch' or piece == 'floor' or piece == 'corner_in' or piece == 'corner_out')",
+   "op": "asset.part",
+   "params": {
+    "objects": "*",
+    "sharp": "=if(piece == 'stairs' or piece == 'gable_left' or piece == 'gable_right' or piece == 'gable_fill', 0.6, if(piece == 'pillar' or piece == 'ceiling' or piece == 'roof', 0.8, 1))"
+   }
+  },
+  {"$if": "=(piece == 'wall' or piece == 'wall_window' or piece == 'wall_door' or piece == 'wall_arch')", "op": "asset.part", "params": {"objects": "*Core*", "sharp": 0.5}},
+  {
+   "$repeat": {"i": 4},
+   "$if": "=(piece == 'wall_window' or piece == 'wall_door' or piece == 'wall_arch') and (i < 3 or not gate)",
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Bump {i}",
+    "size": ["=if(i < 2, 1 - ow, 2)", "=thick", "=if(i < 2, height, if(i == 2, height - head, sill))"],
+    "location": ["=if(i < 2, (i*2 - 1)*(1 + ow)/2, 0)", 0, "=if(i < 2, height/2, if(i == 2, (height + head)/2, sill/2))"]
+   }
+  },
+  {"$if": "=(piece == 'wall')", "op": "object.add", "params": {"type": "cube", "name": "Bump", "size": [2, "=thick", "=height"], "location": [0, 0, "=height/2"]}},
+  {"$if": "=(piece == 'floor')", "op": "object.add", "params": {"type": "cube", "name": "Bump", "size": [2, 2, 0.1], "location": [0, 0, -0.05]}},
+  {
+   "$if": "=(piece == 'stairs')",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Bump",
+    "sections": [[-1, 1], [1, 1]],
+    "location": [0, 0, 0],
+    "rotation": [90, 0, 90],
+    "hard": 0,
+    "outline": [["=-1.04 - run", 0], [3, 0], [3, "=height"], ["=2.96 - run", "=height"]]
+   }
+  },
+  {"$if": "=(piece == 'pillar')", "op": "object.add", "params": {"type": "cube", "name": "Bump", "size": [0.24, 0.24, "=height"], "location": [0, 0, "=height/2"]}},
+  {
+   "$if": "=(piece == 'wall' or piece == 'wall_window' or piece == 'wall_door' or piece == 'wall_arch' or piece == 'floor' or piece == 'stairs' or piece == 'pillar' or piece == 'roof' or piece == 'gable_fill')",
+   "op": "asset.part",
+   "params": {"objects": "Bump*", "collision": true}
+  },
+  {
+   "$repeat": {"q": 5},
+   "$let": {"m": "=pick(q, 'Kit Stone', 'Kit Wood', 'Kit Tile', 'Kit Paint', 'Kit Iron')"},
+   "op": "material.wear",
+   "params": {"material": "=m", "amount": "=age", "ground": 0, "rain": 0, "width": "=pick(q, 0.028, 0.02, 0.02, 0.012, 0.01)"}
+  },
+  {
+   "$repeat": {"q": 3},
+   "op": "material.wear",
+   "params": {"material": "=pick(q, 'Kit Plaster', 'Kit Fill', 'Kit Mortar')", "amount": "=age", "ground": 0, "rain": "=age*0.4", "moss": 0, "edges": 0, "dirt": "=age*0.7", "width": 0.03}
+  }
+ ]
+}

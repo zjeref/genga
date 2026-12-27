@@ -1,0 +1,179 @@
+{
+ "recipe": "Sword",
+ "about": "A game-ready sword with fuller, bent guard, wrapped grip and pommel; the origin is at the end of the grip, the blade points up",
+ "tags": ["weapon", "fantasy", "medieval", "knight", "game", "prop"],
+ "inputs": {
+  "length": {"value": 0.82, "min": 0.25, "max": 1.6, "unit": "m", "about": "of the blade"},
+  "width": {"value": 0.055, "min": 0.03, "max": 0.16, "unit": "m"},
+  "tip": {"value": 2.4, "min": 0.8, "max": 6, "about": "length of the point compared with the width"},
+  "guard": {"value": 0.21, "min": 0.08, "max": 0.5, "unit": "m"},
+  "bend": {"value": 0.12, "min": -0.5, "max": 0.6, "about": "of the guard, towards the blade"},
+  "grip": {"value": 0.17, "min": 0.08, "max": 0.45, "unit": "m"},
+  "fuller": {"value": true, "about": "a groove along the blade"},
+  "gem": {"value": true},
+  "steel": {"value": "#c3c9d0", "unit": "color"},
+  "brass": {"value": "#b08a3e", "unit": "color"},
+  "leather": {"value": "#4a2d20", "unit": "color"},
+  "gem_color": {"value": "#1b6b4a", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"}
+ },
+ "vars": {"pommel": "width*1.05", "base": "grip + pommel*0.8", "wraps": "max(4, round(grip/0.017))"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Sword Steel", "preset": "metal", "color": "=steel", "roughness": 0.3}},
+  {"op": "material.add", "params": {"name": "Sword Edge", "preset": "metal", "color": "=mix(steel, '#ffffff', 0.45)", "roughness": 0.16}},
+  {"op": "material.add", "params": {"name": "Sword Brass", "preset": "iron", "color": "=brass"}},
+  {"op": "material.add", "params": {"name": "Sword Leather", "preset": "leather", "color": "=leather"}},
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Blade",
+    "sections": [
+     {"at": "=base", "size": ["=width*1", "=width*0.2"]},
+     {"at": "=base + (length - width*tip)*0.35", "size": ["=width*0.95", "=width*0.185"]},
+     {"at": "=base + (length - width*tip)*0.68", "size": ["=width*0.885", "=width*0.165"]},
+     {
+      "at": "=base + (length - width*tip)*0.76",
+      "size": ["=width*0.868", "=width*0.16"],
+      "outline": [
+       [0.33, 0.3],
+       [0.17, 0.5],
+       ["=if(fuller, 0.1, 0.09)", "=if(fuller, 0.5, 0.5)"],
+       ["=if(fuller, -0.1, -0.09)", "=if(fuller, 0.5, 0.5)"],
+       [-0.17, 0.5],
+       [-0.33, 0.3],
+       [-0.33, -0.3],
+       [-0.17, -0.5],
+       ["=if(fuller, -0.1, -0.09)", "=if(fuller, -0.5, -0.5)"],
+       ["=if(fuller, 0.1, 0.09)", "=if(fuller, -0.5, -0.5)"],
+       [0.17, -0.5],
+       [0.33, -0.3]
+      ]
+     },
+     {"at": "=(base + length - width*tip)", "size": ["=width*0.8", "=width*0.145"]},
+     {"at": "=(base + length - width*tip) + width*tip*0.4", "size": ["=width*0.62", "=width*0.12"]},
+     {"at": "=(base + length - width*tip) + width*tip*0.75", "size": ["=width*0.33", "=width*0.085"]},
+     {"at": "=base + length", "size": 0}
+    ],
+    "location": [0, 0, 0],
+    "material": "Sword Steel",
+    "outline": [
+     [0.33, 0.3],
+     [0.17, 0.5],
+     ["=if(fuller, 0.1, 0.09)", "=if(fuller, 0.14, 0.5)"],
+     ["=if(fuller, -0.1, -0.09)", "=if(fuller, 0.14, 0.5)"],
+     [-0.17, 0.5],
+     [-0.33, 0.3],
+     [-0.33, -0.3],
+     [-0.17, -0.5],
+     ["=if(fuller, -0.1, -0.09)", "=if(fuller, -0.14, -0.5)"],
+     ["=if(fuller, 0.1, 0.09)", "=if(fuller, -0.14, -0.5)"],
+     [0.17, -0.5],
+     [0.33, -0.3]
+    ],
+    "caps": false,
+    "hard": 12
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Edge {s}",
+    "sections": [
+     {"at": "=base", "size": ["=width*1", "=width*0.2"]},
+     {"at": "=base + (length - width*tip)*0.35", "size": ["=width*0.95", "=width*0.185"]},
+     {"at": "=base + (length - width*tip)*0.68", "size": ["=width*0.885", "=width*0.165"]},
+     {"at": "=base + (length - width*tip)*0.76", "size": ["=width*0.868", "=width*0.16"]},
+     {"at": "=(base + length - width*tip)", "size": ["=width*0.8", "=width*0.145"]},
+     {"at": "=(base + length - width*tip) + width*tip*0.4", "size": ["=width*0.62", "=width*0.12"]},
+     {"at": "=(base + length - width*tip) + width*tip*0.75", "size": ["=width*0.33", "=width*0.085"]},
+     {"at": "=base + length", "size": 0}
+    ],
+    "location": [0, 0, 0],
+    "material": "Sword Edge",
+    "outline": [["=0.33*(1 - s*2)", 0.3], ["=0.5*(1 - s*2)", 0], ["=0.33*(1 - s*2)", -0.3]],
+    "caps": false,
+    "hard": 12
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Guard",
+    "sections": [
+     {
+      "$repeat": {"i": 7},
+      "$let": {"x": "=i/3 - 1"},
+      "at": ["=x*guard/2", 0, "=base - width*0.1 + guard*bend*x*x*0.5"],
+      "size": ["=width*pick(abs(i - 3), 0.62, 0.46, 0.4, 0.58)", "=width*pick(abs(i - 3), 0.8, 0.5, 0.4, 0.5)"]
+     }
+    ],
+    "location": [0, 0, 0],
+    "material": "Sword Brass",
+    "outline": [[-0.5, -0.25], [-0.25, -0.5], [0.25, -0.5], [0.5, -0.25], [0.5, 0.25], [0.25, 0.5], [-0.25, 0.5], [-0.5, 0.25]],
+    "hard": 30
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Collar",
+    "sections": [["=base - width*0.55", "=width*0.72", "=width*0.62"], ["=base - width*0.3", "=width*0.8", "=width*0.7"]],
+    "location": [0, 0, 0],
+    "material": "Sword Brass",
+    "sides": 8
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Grip",
+    "sections": [["=pommel*0.55", "=width*0.52", "=width*0.44"], ["=(base + pommel)*0.45", "=width*0.68", "=width*0.54"], ["=base - width*0.4", "=width*0.56", "=width*0.48"]],
+    "location": [0, 0, 0],
+    "material": "Sword Leather",
+    "sides": 8,
+    "hard": 60
+   }
+  },
+  {
+   "$repeat": {"i": "=wraps"},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Wrap {i}",
+    "sections": [{"$repeat": {"j": 12}, "at": ["=cos(j*30)*width*0.31", "=sin(j*30)*width*0.25", "=cos(j*30)*width*0.12"], "size": "=width*0.1"}],
+    "location": [0, 0, "=pommel*0.75 + (i + 0.5)*(base - pommel*0.75 - width*0.55)/wraps"],
+    "material": "Sword Leather",
+    "closed": true,
+    "sides": 5
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Pommel",
+    "sections": [["=-pommel*0.24", "=pommel*0.62"], ["=-pommel*0.17", "=pommel"], ["=pommel*0.17", "=pommel"], ["=pommel*0.24", "=pommel*0.62"]],
+    "location": [0, 0, "=pommel*0.38"],
+    "rotation": [90, 0, 0],
+    "material": "Sword Brass",
+    "sides": 12,
+    "hard": 30
+   }
+  },
+  {"$if": "=gem", "op": "material.add", "params": {"name": "Sword Gem", "preset": "glossy_plastic", "color": "=gem_color"}},
+  {
+   "$if": "=gem",
+   "op": "mesh.loft",
+   "params": {
+    "name": "Gem",
+    "sections": [["=-pommel*0.3", "=pommel*0.3"], ["=-pommel*0.24", "=pommel*0.48"], ["=pommel*0.24", "=pommel*0.48"], ["=pommel*0.3", "=pommel*0.3"]],
+    "location": [0, 0, "=pommel*0.38"],
+    "rotation": [90, 0, 0],
+    "material": "Sword Gem",
+    "sides": 8,
+    "hard": 10
+   }
+  },
+  {"op": "material.wear", "params": {"material": ["Sword Steel", "Sword Brass", "Sword Leather"], "amount": "=age"}},
+  {"op": "material.wear", "params": {"material": "Sword Edge", "amount": "=age*0.7"}}
+ ]
+}

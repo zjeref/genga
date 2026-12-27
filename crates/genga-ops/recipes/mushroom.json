@@ -1,0 +1,86 @@
+{
+ "recipe": "Mushroom",
+ "about": "A toadstool with spots; make several of different sizes",
+ "tags": ["plant", "nature", "forest", "fairy", "cartoon"],
+ "inputs": {
+  "height": {"value": 0.12, "min": 0.02, "max": 3, "unit": "m"},
+  "cap": {"value": 1, "min": 0.5, "max": 1.8, "about": "width of the cap compared with the height"},
+  "dome": {"value": 0.42, "min": 0.2, "max": 0.9, "about": "height of the cap compared with its width"},
+  "stem": {"value": 0.22, "min": 0.1, "max": 0.5, "about": "thickness compared with the height"},
+  "spots": {"value": 14, "min": 0, "max": 40, "unit": "count"},
+  "lean": {"value": 5, "min": 0, "max": 25, "unit": "degrees"},
+  "color": {"value": "#c9302c", "unit": "color"},
+  "spot_color": {"value": "#fff6e6", "unit": "color"},
+  "stem_color": {"value": "#efe3cc", "unit": "color"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another arrangement"}
+ },
+ "vars": {"dh": "min(cap*dome, 0.62)"},
+ "steps": [
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Mushroom",
+    "shapes": [
+     {
+      "name": "Stem",
+      "shape": "tube",
+      "points": [[0, 0, 0, "=stem*0.62"], ["=sin(lean)*0.2", 0, "=(1 - dh)*0.45", "=stem*0.44"], ["=sin(lean)*0.6", 0, "=1 - dh*0.7", "=min(stem*0.4, cap*0.3)"]],
+      "color": "=stem_color"
+     },
+     {
+      "name": "Skirt",
+      "shape": "cylinder",
+      "radius": "=min(stem*0.85, stem*0.42 + 0.07, cap*0.42)",
+      "top": "=min(stem*0.42, cap*0.3)",
+      "height": 0.06,
+      "round": 0.015,
+      "location": ["=sin(lean)*0.42", 0, "=(1 - dh)*0.8"],
+      "blend": 0.03,
+      "color": "=stem_color"
+     },
+     {
+      "name": "Cap",
+      "shape": "group",
+      "location": ["=sin(lean)*0.62", 0, "=1 - dh"],
+      "rotation": [0, "=lean", 0],
+      "shapes": [
+       {"name": "Dome", "shape": "sphere", "size": ["=cap", "=cap", "=dh*2"], "color": "=color"},
+       {
+        "name": "Gills",
+        "shape": "sphere",
+        "size": ["=cap*1.02", "=cap*1.02", "=dh*0.55"],
+        "location": [0, 0, "=-dh*0.16"],
+        "op": "cut",
+        "blend": "=cap*0.05",
+        "color": "=stem_color"
+       },
+       {
+        "name": "Below",
+        "shape": "box",
+        "size": ["=cap*2", "=cap*2", "=cap*2"],
+        "location": [0, 0, "=-cap*1.06"],
+        "op": "cut",
+        "blend": "=cap*0.05",
+        "color": "=stem_color"
+       },
+       {
+        "$repeat": {"i": "=spots"},
+        "$let": {"a": "=i*137.5 + rand(i)*30", "t": "=atan2(1, 0.25 + 1.5*((i + 0.4)/spots)^0.7*1.2) + 4", "s": "=cap*(0.05 + 0.055*rand(i + 60))*if(spots > 24, 0.8, 1)"},
+        "name": "Spot {i + 1}",
+        "shape": "sphere",
+        "size": ["=s*2", "=s*2", "=s*0.7"],
+        "location": ["=cos(a)*cos(t)*cap*0.5", "=sin(a)*cos(t)*cap*0.5", "=sin(t)*dh"],
+        "rotation": [0, "=atan2(cos(t)*dh/cap*2, sin(t))", "=a"],
+        "blend": 0.004,
+        "color": "=spot_color"
+       }
+      ]
+     }
+    ],
+    "location": [0, 0, 0],
+    "scale": "=height",
+    "roughness": 0.45
+   }
+  }
+ ]
+}

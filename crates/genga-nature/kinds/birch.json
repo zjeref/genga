@@ -1,0 +1,92 @@
+{
+ "height": 11,
+ "trunk": 0.0155,
+ "tip": 0.001,
+ "stout": 0.95,
+ "flare": 0.5,
+ "lean": 0.05,
+ "clear": 0.24,
+ "crown": [
+  0.24,
+  1.0
+ ],
+ "wide": 0.25,
+ "uneven": 0.14,
+ "clumps": 26,
+ "clump": 0.105,
+ "flat": 1.25,
+ "low": -0.8,
+ "inner": 2,
+ "limbs": 11,
+ "rise": 52,
+ "hug": 0.7,
+ "lift": -0.55,
+ "gnarl": 0.1,
+ "twigs": 2,
+ "cards": 23,
+ "card": 0.095,
+ "cup": 0.14,
+ "outward": 0.3,
+ "droop": 0.75,
+ "middle": 0.34,
+ "leaf": {
+  "sit": "pairs",
+  "shape": "oval",
+  "length": 0.078,
+  "width": 0.78,
+  "branches": 11,
+  "top": "#66873a",
+  "bottom": "#456530",
+  "vein": "#a3b765",
+  "twig": "#5b4a3a",
+  "vary": 0.2,
+  "autumn": [
+   "#d9a92c",
+   "#c98c22",
+   "#a6962f"
+  ],
+  "tuft": 6
+ },
+ "bark": {
+  "skin": "birch",
+  "size": 0.7,
+  "ridges": [
+   4,
+   14
+  ],
+  "gap": 0.2,
+  "deep": 0.6,
+  "crest": "#ddd9cf",
+  "furrow": "#2b2724",
+  "moss": 0.03
+ },
+ "near_wood": {
+  "sides": [
+   10,
+   5,
+   3,
+   3
+  ],
+  "pieces": [
+   9,
+   4,
+   2,
+   1
+  ]
+ },
+ "middle_wood": {
+  "sides": [
+   6,
+   4,
+   3,
+   0
+  ],
+  "pieces": [
+   5,
+   3,
+   1,
+   0
+  ]
+ },
+ "between": 3
+}

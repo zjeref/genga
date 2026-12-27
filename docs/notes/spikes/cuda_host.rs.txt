@@ -1,0 +1,60 @@
+use kern::*; use std::{ffi::*, time::Instant}; use rayon::prelude::*;
+type Bx = ([f32;3],[f32;3]);
+fn grow(a: &mut Bx, b: &Bx) { for k in 0..3 { a.0[k] = a.0[k].min(b.0[k]); a.1[k] = a.1[k].max(b.1[k]); } }
+fn area(a: &Bx) -> f32 { let d = [a.1[0]-a.0[0], a.1[1]-a.0[1], a.1[2]-a.0[2]]; if d[0] < 0.0 { 0.0 } else { d[0]*d[1]+d[1]*d[2]+d[2]*d[0] } }
+const E: Bx = ([1e30;3],[-1e30;3]);
+// returns (child ref, count) for range; emits nodes
+fn build(nodes: &mut Vec<Node>, idx: &mut [u32], base: u32, bb: &[Bx], leaf: usize) -> (u32,u32) {
+    if idx.len() <= leaf { return (base, idx.len() as u32); }
+    let mut cb = E; for &i in idx.iter() { let b = &bb[i as usize]; let c = [(b.0[0]+b.1[0])*0.5,(b.0[1]+b.1[1])*0.5,(b.0[2]+b.1[2])*0.5]; grow(&mut cb, &(c,c)); }
+    const B: usize = 16; let mut best = (f32::MAX, 0usize, 0usize);
+    for ax in 0..3 { let ext = cb.1[ax]-cb.0[ax]; if ext <= 0.0 { continue; } let sc = B as f32*0.9999/ext;
+        let mut bins = [(E,0u32); B]; for &i in idx.iter() { let b = &bb[i as usize]; let k = (((b.0[ax]+b.1[ax])*0.5-cb.0[ax])*sc) as usize; grow(&mut bins[k].0, b); bins[k].1 += 1; }
+        let mut ra = [0f32; B]; let mut acc = E; let mut n = 0; for k in (1..B).rev() { grow(&mut acc, &bins[k].0); n += bins[k].1; ra[k] = area(&acc)*n as f32; }
+        let mut acc = E; let mut n = 0; for k in 1..B { grow(&mut acc, &bins[k-1].0); n += bins[k-1].1; let c = area(&acc)*n as f32+ra[k]; if n > 0 && c < best.0 { best = (c,ax,k); } } }
+    let mid = if best.0 == f32::MAX { idx.len()/2 } else { let ax = best.1; let sc = B as f32*0.9999/(cb.1[ax]-cb.0[ax]); let mut m = 0; for j in 0..idx.len() { let b = &bb[idx[j] as usize]; if ((((b.0[ax]+b.1[ax])*0.5-cb.0[ax])*sc) as usize) < best.2 { idx.swap(j,m); m += 1; } } if m == 0 || m == idx.len() { idx.len()/2 } else { m } };
+    let me = nodes.len(); nodes.push(unsafe { std::mem::zeroed() }); let (l,r) = idx.split_at_mut(mid);
+    let (mut bl, mut br) = (E,E); for &i in l.iter() { grow(&mut bl,&bb[i as usize]); } for &i in r.iter() { grow(&mut br,&bb[i as usize]); }
+    let (c0,n0) = build(nodes,l,base,bb,leaf); let (c1,n1) = build(nodes,r,base+mid as u32,bb,leaf);
+    nodes[me] = Node { lo0: bl.0, c0, hi0: bl.1, n0, lo1: br.0, c1, hi1: br.1, n1 }; (me as u32, 0)
+}
+fn main() {
+    let (nu,nv) = (640u32,256u32); let mut v = vec![]; let mut tr = vec![];
+    for j in 0..=nv { for i in 0..=nu { let th = j as f32/nv as f32*3.14159265; let ph = i as f32/nu as f32*6.2831853; let r = 1.0+0.06*(ph*24.0).sin()*(th*18.0).sin(); v.push([r*th.sin()*ph.cos(), r*th.cos(), r*th.sin()*ph.sin()]); } }
+    for j in 0..nv { for i in 0..nu { let a = j*(nu+1)+i; let b = a+nu+1; tr.push([a,b,a+1]); tr.push([a+1,b,b+1]); } }
+    let bb: Vec<Bx> = tr.iter().map(|t| { let mut b = E; for &k in t { grow(&mut b,&(v[k as usize],v[k as usize])); } b }).collect();
+    let t = Instant::now(); let mut nodes = vec![]; let mut idx: Vec<u32> = (0..tr.len() as u32).collect(); build(&mut nodes,&mut idx,0,&bb,4); println!("blas {} tris {} nodes {:?} (single thread)", tr.len(), nodes.len(), t.elapsed());
+    let mut tris: Vec<Tri> = idx.iter().map(|&i| { let t = tr[i as usize]; let (a,b,c) = (v[t[0] as usize],v[t[1] as usize],v[t[2] as usize]); Tri { v0:[a[0],a[1],a[2],0.], e1:[b[0]-a[0],b[1]-a[1],b[2]-a[2],0.], e2:[c[0]-a[0],c[1]-a[1],c[2]-a[2],0.] } }).collect();
+    let n = 24i32; let mut insts = vec![]; let mut ib = vec![];
+    for i in 0..n { for j in 0..n { let (x,y,z) = ((i-n/2) as f32*2.6, ((i*7+j*3)%5) as f32*0.4, (j-n/2) as f32*2.6); insts.push(Inst { to_obj:[1.,0.,0.,-x,0.,1.,0.,-y,0.,0.,1.,-z], to_world:[1.,0.,0.,x,0.,1.,0.,y,0.,0.,1.,z], root:0, pad:[0;3] }); ib.push(([x-1.06,y-1.06,z-1.06],[x+1.06,y+1.06,z+1.06])); } }
+    let id=[1.,0.,0.,0.,0.,1.,0.,0.,0.,0.,1.,0.]; let tb = tris.len() as u32; let g=600.0f32; let y=-1.06f32;
+    tris.push(Tri { v0:[-g,y,-g,0.], e1:[0.,0.,2.*g,0.], e2:[2.*g,0.,0.,0.] }); tris.push(Tri { v0:[g,y,g,0.], e1:[0.,0.,-2.*g,0.], e2:[-2.*g,0.,0.,0.] });
+    let gb: Bx = ([-g,y-0.01,-g],[g,y+0.01,g]); let groot = nodes.len() as u32; nodes.push(Node { lo0: gb.0, c0: tb, hi0: gb.1, n0: 1, lo1: gb.0, c1: tb+1, hi1: gb.1, n1: 1 });
+    insts.push(Inst { to_obj:id, to_world:id, root:groot, pad:[0;3] }); ib.push(gb);
+    let mut ii: Vec<u32> = (0..insts.len() as u32).collect(); let (root,_) = build(&mut nodes,&mut ii,0,&ib,1);
+    let (w,h,spp) = (1920u32,1080u32,4u32);
+    let mut out = vec![[0f32;4]; (w*h) as usize]; let mut rays = vec![0u32; (w*h) as usize];
+    let p = Params { nodes: nodes.as_ptr(), tris: tris.as_ptr(), insts: insts.as_ptr(), inst_idx: ii.as_ptr(), out: out.as_mut_ptr(), rays: rays.as_mut_ptr(), tlas_root: root, w, h, frame: 0, spp, pad: 0 };
+    for _ in 0..2 { let t = Instant::now(); let total: u64 = (0..(h/8)*(w/8)).into_par_iter().map(|k| { let (tx,ty) = (k%(w/8), k/(w/8)); let mut r = 0u64; let q = &p; for y in ty*8..ty*8+8 { for x in tx*8..tx*8+8 { r += unsafe { pixel(q,x,y) } as u64; } } r }).sum();
+        let dt = t.elapsed().as_secs_f64(); println!("CPU {} threads: {:.0} ms, {:.1} Mrays, {:.0} Mrays/s", rayon::current_num_threads(), dt*1e3, total as f64/1e6, total as f64/1e6/dt); }
+    unsafe { gpu(p, &nodes, &tris, &insts, &ii, &out) }
+}
+unsafe fn gpu(mut p: Params, nodes: &[Node], tris: &[Tri], insts: &[Inst], ii: &[u32], cpu: &[[f32;4]]) { unsafe {
+    let l = libloading::Library::new("/usr/lib/wsl/lib/libcuda.so.1").or_else(|_| libloading::Library::new("libcuda.so.1")).unwrap();
+    macro_rules! f { ($n:literal, $($t:ty),*) => { *l.get::<unsafe extern "C" fn($($t),*) -> c_int>($n).unwrap() } }
+    let ck = |r: c_int, s: &str| if r != 0 { panic!("{s}: {r}") };
+    ck(f!(b"cuInit", c_uint)(0),"init"); let mut dev = 0; ck(f!(b"cuDeviceGet", *mut c_int, c_int)(&mut dev,0),"dev"); let mut ctx = std::ptr::null_mut::<c_void>();
+    let t = Instant::now(); ck(f!(b"cuCtxCreate_v2", *mut *mut c_void, c_uint, c_int)(&mut ctx,0,dev),"ctx"); println!("ctx {:?}", t.elapsed());
+    let ptx = CString::new(std::fs::read(std::env::args().nth(1).unwrap()).unwrap()).unwrap(); let mut md = std::ptr::null_mut::<c_void>(); let t = Instant::now(); ck(f!(b"cuModuleLoadData", *mut *mut c_void, *const c_char)(&mut md, ptx.as_ptr()),"module"); println!("ptx jit {:?}", t.elapsed());
+    let mut func = std::ptr::null_mut::<c_void>(); ck(f!(b"cuModuleGetFunction", *mut *mut c_void, *mut c_void, *const c_char)(&mut func, md, c"render".as_ptr()),"func");
+    let alloc = f!(b"cuMemAlloc_v2", *mut u64, usize); let up = f!(b"cuMemcpyHtoD_v2", u64, *const c_void, usize); let down = f!(b"cuMemcpyDtoH_v2", *mut c_void, u64, usize);
+    let put = |b: *const c_void, n: usize| { let mut d = 0u64; ck(alloc(&mut d, n),"alloc"); if !b.is_null() { ck(up(d,b,n),"up"); } d };
+    let t = Instant::now(); p.nodes = put(nodes.as_ptr().cast(), size_of_val(nodes)) as _; p.tris = put(tris.as_ptr().cast(), size_of_val(tris)) as _; p.insts = put(insts.as_ptr().cast(), size_of_val(insts)) as _; p.inst_idx = put(ii.as_ptr().cast(), size_of_val(ii)) as _;
+    let np = (p.w*p.h) as usize; let dout = put(std::ptr::null(), np*16); let dr = put(std::ptr::null(), np*4); p.out = dout as _; p.rays = dr as _; let dp = put((&raw const p).cast(), size_of::<Params>()); println!("upload {:?}", t.elapsed());
+    let launch = f!(b"cuLaunchKernel", *mut c_void, c_uint,c_uint,c_uint,c_uint,c_uint,c_uint,c_uint, *mut c_void, *mut *mut c_void, *mut *mut c_void); let sync = f!(b"cuCtxSynchronize",);
+    for (bx,by) in [(8,8),(8,4),(16,8)] { for fr in 0..40u32 { p.frame = fr; ck(up(dp,(&raw const p).cast(),size_of::<Params>()),"p"); let mut a0 = dp; let mut args = [(&raw mut a0).cast::<c_void>()];
+        let t = Instant::now(); ck(launch(func, p.w.div_ceil(bx), p.h.div_ceil(by), 1, bx, by, 1, 0, std::ptr::null_mut(), args.as_mut_ptr(), std::ptr::null_mut()),"launch"); ck(sync(),"sync"); let dt = t.elapsed().as_secs_f64();
+        if fr == 0 || fr == 39 { let mut r = vec![0u32; np]; down(r.as_mut_ptr().cast(), dr, np*4); let n: u64 = r.iter().map(|&x| x as u64).sum(); println!("GPU {bx}x{by} frame {fr}: {:.1} ms, {:.1} Mrays, {:.0} Mrays/s", dt*1e3, n as f64/1e6, n as f64/1e6/dt);
+            if fr == 0 && bx == 8 && by == 8 { let mut o = vec![[0f32;4]; np]; ck(down(o.as_mut_ptr().cast(), dout, np*16),"down"); let e: f64 = o.iter().zip(cpu).map(|(a,b)| (0..3).map(|k| (a[k]-b[k]).abs() as f64).sum::<f64>()).sum::<f64>()/(np as f64*3.0); println!("mean abs diff GPU vs CPU: {e:.6}"); 
+                let img: Vec<u8> = o.iter().flat_map(|c| (0..3).map(|k| (c[k].clamp(0.,1.).powf(1.0/2.2)*255.0) as u8)).collect(); std::fs::write("/tmp/claude-1000/s/933653076262/scratchpad/spike/gpu.ppm", [format!("P6 {} {} 255\n",p.w,p.h).into_bytes(), img].concat()).unwrap(); } } } }
+} }

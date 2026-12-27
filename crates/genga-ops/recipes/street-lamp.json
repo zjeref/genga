@@ -1,0 +1,114 @@
+{
+ "recipe": "Street Lamp",
+ "about": "A street lamp: old iron lantern or modern arm",
+ "tags": ["light", "lighting", "street", "city", "park"],
+ "inputs": {
+  "height": {"value": 3.4, "min": 1.8, "max": 9, "unit": "m"},
+  "style": {"value": "classic", "options": ["classic", "modern"]},
+  "arms": {"value": 1, "min": 1, "max": 3, "unit": "count"},
+  "lit": {"value": true},
+  "light": {"value": true, "about": "a warm light that a game takes along, when it is lit"},
+  "power": {"value": 300, "min": 0, "max": 5000, "about": "watts per lamp"},
+  "light_color": {"value": "#ffd08a", "unit": "color"},
+  "color": {"value": "#23302d", "unit": "color"}
+ },
+ "vars": {"reach": "0.32 + height*0.05"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Lamp Iron", "preset": "metal", "color": "=color", "roughness": 0.45}},
+  {"op": "material.add", "params": {"name": "Lamp Glass", "color": "#fff4dc", "roughness": 0.3, "emission": "=light_color", "emission_strength": "=if(lit, 6, 0.1)"}},
+  {
+   "op": "clay.add",
+   "params": {
+    "name": "Post",
+    "shapes": [
+     {
+      "name": "Post",
+      "shape": "revolve",
+      "round": 0.004,
+      "outline": [
+       [0, 0],
+       [0.19, 0],
+       [0.19, 0.12],
+       [0.15, 0.16],
+       [0.12, 0.5],
+       [0.09, 0.56],
+       [0.055, 0.62],
+       ["=if(style == 'modern', 0.045, 0.036)", "=height*0.9"],
+       [0, "=height*0.9"]
+      ]
+     },
+     {"name": "Ring", "shape": "torus", "radius": 0.055, "thick": 0.018, "location": [0, 0, "=height*0.62"], "blend": 0.01, "$if": "=style == 'classic'"},
+     {
+      "name": "Arm",
+      "shape": "tube",
+      "radius": 0.022,
+      "points": [[0, 0, "=height*0.72"], [0.12, 0, "=height*0.8"], ["=reach", 0, "=height*0.82"], ["=reach + 0.02", 0, "=height*0.79"]],
+      "count": "=arms",
+      "turn": "=360/arms",
+      "blend": 0.02,
+      "$if": "=style == 'classic' and arms > 1"
+     },
+     {
+      "name": "Modern Arm",
+      "shape": "tube",
+      "points": [[0, 0, "=height*0.86", 0.045], ["=height*0.05", 0, "=height*0.97", 0.04], ["=height*0.26", 0, "=height", 0.03]],
+      "count": "=arms",
+      "turn": "=360/arms",
+      "blend": 0.02,
+      "$if": "=style == 'modern'"
+     }
+    ],
+    "location": [0, 0, 0],
+    "material": "Lamp Iron"
+   }
+  },
+  {
+   "$repeat": {"i": "=arms"},
+   "$if": "=style == 'classic'",
+   "op": "clay.add",
+   "params": {
+    "name": "Lantern {i + 1}",
+    "shapes": [
+     {"name": "Base", "shape": "cylinder", "radius": 0.06, "top": 0.105, "height": 0.07, "location": [0, 0, 0.0], "round": 0.006},
+     {"name": "Glass", "shape": "cylinder", "radius": 0.1, "top": 0.155, "height": 0.34, "location": [0, 0, 0.2], "material": "Lamp Glass"},
+     {"name": "Bar", "shape": "capsule", "from": [0.1, 0, 0.03], "to": [0.157, 0, 0.37], "radius": 0.009, "count": 6, "turn": 60},
+     {"name": "Roof", "shape": "revolve", "outline": [[0, 0.36], [0.2, 0.36], [0.19, 0.385], [0.09, 0.47], [0.05, 0.53], [0.018, 0.55], [0.028, 0.585], [0, 0.62]]}
+    ],
+    "location": ["=if(arms > 1, (reach + 0.02)*cos(i*360/arms), 0)", "=if(arms > 1, (reach + 0.02)*sin(i*360/arms), 0)", "=if(arms > 1, height*0.79 + 0.01, height*0.9 + 0.03)"],
+    "material": "Lamp Iron"
+   }
+  },
+  {
+   "$repeat": {"i": "=arms"},
+   "$if": "=style == 'modern'",
+   "op": "clay.add",
+   "params": {
+    "name": "Head {i + 1}",
+    "shapes": [
+     {"name": "Shell", "shape": "box", "size": [0.62, 0.24, 0.09], "round": 0.04},
+     {"name": "Light", "shape": "box", "size": [0.42, 0.17, 0.03], "round": 0.01, "location": [0.02, 0, -0.04], "material": "Lamp Glass"}
+    ],
+    "location": ["=(height*0.26 + 0.2)*cos(i*360/arms)", "=(height*0.26 + 0.2)*sin(i*360/arms)", "=height"],
+    "rotation": [0, 0, "=i*360/arms"],
+    "material": "Lamp Iron"
+   }
+  },
+  {
+   "$repeat": {"i": "=arms"},
+   "$if": "=lit and light",
+   "op": "light.add",
+   "params": {
+    "type": "point",
+    "name": "Light {i + 1}",
+    "location": [
+     "=if(style == 'modern', height*0.26 + 0.2, if(arms > 1, reach + 0.02, 0))*cos(i*360/arms)",
+     "=if(style == 'modern', height*0.26 + 0.2, if(arms > 1, reach + 0.02, 0))*sin(i*360/arms)",
+     "=if(style == 'modern', height - 0.12, if(arms > 1, height*0.79 + 0.2, height*0.9 + 0.22))"
+    ],
+    "energy": "=power",
+    "color": "=light_color",
+    "size": 0.08
+   }
+  }
+ ]
+}

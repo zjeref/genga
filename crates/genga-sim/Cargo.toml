@@ -1,0 +1,19 @@
+[package]
+name = "genga-sim"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Physics: rigid bodies, cloth, particles, spring bones"
+
+[dependencies]
+genga-core.workspace = true
+rayon.workspace = true
+genga-geo.workspace = true
+log.workspace = true
+libm = "0.2"
+wide = "1.8"
+bytemuck.workspace = true
+rapier3d = { version = "0.36", features = ["enhanced-determinism", "parallel"] }
+
+[lints]
+workspace = true

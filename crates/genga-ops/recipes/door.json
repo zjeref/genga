@@ -1,0 +1,178 @@
+{
+ "recipe": "Door",
+ "about": "A game-ready plank door in its frame, with straps, lock and rings; it turns on its hinge",
+ "tags": ["entrance", "dungeon", "house", "interior", "game", "prop"],
+ "inputs": {
+  "width": {"value": 0.95, "min": 0.6, "max": 1.6, "unit": "m"},
+  "height": {"value": 2.05, "min": 1.6, "max": 3, "unit": "m"},
+  "deep": {"value": 0.2, "min": 0.1, "max": 0.5, "unit": "m", "about": "of the frame"},
+  "open": {"value": 0, "min": 0, "max": 105, "unit": "degrees"},
+  "window": {"value": false},
+  "color": {"value": "#7d5636", "unit": "color"},
+  "frame_color": {"value": "#5a3f2a", "unit": "color"},
+  "handle": {"value": "#55565a", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another one of the family"}
+ },
+ "vars": {"n": "max(3, round(width/0.19))"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Door Wood", "preset": "timber", "color": "=color"}},
+  {"op": "material.add", "params": {"name": "Door Frame", "preset": "timber", "color": "=frame_color"}},
+  {"op": "material.add", "params": {"name": "Door Iron", "preset": "iron", "color": "=handle"}},
+  {"$if": "=window", "op": "material.add", "params": {"name": "Door Dark", "color": "#0c0a08", "roughness": 0.9}},
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Jamb {s}",
+    "size": ["=height + 0.02", 0.12, "=deep"],
+    "location": ["=(s*2 - 1)*(width/2 + 0.055)", 0, "=(height + 0.02)/2"],
+    "rotation": [0, -90, -90],
+    "material": "Door Frame"
+   }
+  },
+  {
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Lintel", "size": ["=width + 0.34", 0.15, "=deep + 0.02"], "location": [0, 0, "=height + 0.085"], "rotation": [90, 0, 0], "material": "Door Frame"}
+  },
+  {"op": "object.add", "params": {"type": "cube", "name": "Sill", "size": ["=width + 0.01", "=deep", 0.03], "location": [0, 0, 0.015], "rotation": [0, 0, 0], "material": "Door Frame"}},
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Stop {s}",
+    "size": ["=height - 0.03", 0.03, 0.04],
+    "location": ["=(s*2 - 1)*(width/2 - 0.012)", 0.055, "=height/2 + 0.02"],
+    "rotation": [0, -90, -90],
+    "material": "Door Frame"
+   }
+  },
+  {
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Stop Top", "size": ["=width", 0.04, 0.03], "location": [0, 0.055, "=height - 0.004"], "rotation": [90, 0, 0], "material": "Door Frame"}
+  },
+  {"op": "object.add", "params": {"type": "empty", "name": "Leaf", "location": ["=-width/2 + 0.006", 0, 0.035]}},
+  {
+   "$repeat": {"i": "=n"},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Plank {i}",
+    "size": ["=height - 0.045", "=(width - 0.012)/n - 0.004", 0.036],
+    "location": ["=((i + 0.5)/n - 0.5)*(width - 0.012)", "=(rand(i + 5) - 0.5)*0.005", "=height/2 + 0.013"],
+    "rotation": [0, -90, -90],
+    "material": "Door Wood",
+    "parent": "Leaf"
+   }
+  },
+  {
+   "$repeat": {"j": 3},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Batten {j}",
+    "size": ["=width - 0.09", 0.13, 0.026],
+    "location": [0, 0.028, "=height*pick(j, 0.16, 0.52, 0.86)"],
+    "rotation": [90, 0, 0],
+    "material": "Door Wood",
+    "parent": "Leaf"
+   }
+  },
+  {
+   "$repeat": {"j": 2},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Strap {j}",
+    "sections": [{"at": 0, "size": [0.014, 0.08]}, {"at": "=width*0.5", "size": [0.014, 0.06]}, {"at": "=width*0.62", "size": [0.014, 0.1]}, {"at": "=width*0.74", "size": [0.012, 0.004]}],
+    "location": ["=-width/2 + 0.012", -0.022, "=height*pick(j, 0.16, 0.86)"],
+    "rotation": [90, 0, 90],
+    "material": "Door Iron",
+    "parent": "Leaf",
+    "outline": "square",
+    "hard": 20
+   }
+  },
+  {
+   "$repeat": {"j": 2},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Knuckle {j}",
+    "sections": [[-0.05, 0.034], [0.05, 0.034]],
+    "location": ["=-width/2 + 0.004", -0.03, "=height*pick(j, 0.16, 0.86)"],
+    "material": "Door Iron",
+    "parent": "Leaf",
+    "sides": 8
+   }
+  },
+  {
+   "$repeat": {"f": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Lock Plate {f}", "size": [0.075, 0.01, 0.2], "location": ["=width/2 - 0.1", "=if(f, 0.021, -0.021)", "=height*0.47"], "material": "Door Iron", "parent": "Leaf"}
+  },
+  {
+   "$repeat": {"f": 2},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Pull {f}",
+    "sections": [{"$repeat": {"j": 12}, "at": ["=cos(j*360/12)*(0.052)", "=sin(j*360/12)*(0.052)", 0], "size": [0.014, 0.014]}],
+    "location": ["=width/2 - 0.1", "=if(f, 0.036, -0.036)", "=height*0.47"],
+    "rotation": [90, 0, 0],
+    "material": "Door Iron",
+    "parent": "Leaf",
+    "closed": true,
+    "sides": 6
+   }
+  },
+  {
+   "$repeat": {"f": 2},
+   "op": "object.add",
+   "params": {
+    "type": "sphere",
+    "name": "Pull Knob {f}",
+    "size": 0.034,
+    "location": ["=width/2 - 0.1", "=if(f, 0.03, -0.03)", "=height*0.47 + 0.052"],
+    "material": "Door Iron",
+    "parent": "Leaf",
+    "params": {"segments": 8, "rings": 5}
+   }
+  },
+  {
+   "$repeat": {"i": 3},
+   "$if": "=window",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Bar {i}", "size": [0.016, 0.052, 0.24], "location": ["=(i - 1)*0.055", 0, "=height*0.73"], "material": "Door Iron", "parent": "Leaf"}
+  },
+  {
+   "$if": "=window",
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Hatch", "size": [0.26, 0.05, 0.3], "location": [0, 0, "=height*0.73"], "material": "Door Dark", "parent": "Leaf"}
+  },
+  {
+   "$repeat": {"j": 2, "i": 4},
+   "op": "object.add",
+   "params": {
+    "type": "sphere",
+    "name": "Rivet {j}{i}",
+    "size": 0.02,
+    "location": ["=-width/2 + 0.07 + i*width*0.15", -0.029, "=height*pick(j, 0.16, 0.86)"],
+    "material": "Door Iron",
+    "parent": "Leaf",
+    "params": {"segments": 8, "rings": 5}
+   }
+  },
+  {"op": "asset.part", "params": {"objects": "Rivet *", "painted": true}},
+  {"$repeat": {"s": 2}, "op": "object.add", "params": {"type": "cube", "name": "Bump Post {s}", "size": [0.12, "=deep", "=height + 0.02"], "location": ["=(s*2 - 1)*(width/2 + 0.055)", 0, "=(height + 0.02)/2"]}},
+  {"op": "object.add", "params": {"type": "cube", "name": "Bump Lintel", "size": ["=width + 0.34", "=deep + 0.02", 0.15], "location": [0, 0, "=height + 0.085"]}},
+  {"op": "object.add", "params": {"type": "cube", "name": "Bump Sill", "size": ["=width + 0.01", "=deep", 0.03], "location": [0, 0, 0.015]}},
+  {
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Bump Leaf", "size": ["=width - 0.012", 0.07, "=height - 0.045"], "location": [0, 0.005, "=height/2 + 0.013"], "parent": "Leaf"}
+  },
+  {"op": "asset.part", "params": {"objects": "Bump *", "collision": true}},
+  {"op": "material.wear", "params": {"material": ["Door Wood", "Door Frame", "Door Iron"], "amount": "=age"}},
+  {"op": "asset.part", "params": {"objects": "Leaf", "joint": "hinge", "axis": "z", "max": 105, "name": "leaf"}},
+  {"$if": "=open > 0", "op": "object.transform", "params": {"objects": "Leaf", "rotation": [0, 0, "=open"]}}
+ ]
+}

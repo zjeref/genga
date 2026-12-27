@@ -1,0 +1,186 @@
+{
+ "recipe": "Sci-fi Crate",
+ "about": "A game-ready cargo container for space: painted panels, metal corners, a strip of light",
+ "tags": ["container", "space", "cargo", "loot", "game", "prop"],
+ "inputs": {
+  "width": {"value": 1.1, "min": 0.5, "max": 3, "unit": "m"},
+  "depth": {"value": 0.75, "min": 0.5, "max": 2.4, "unit": "m"},
+  "height": {"value": 0.7, "min": 0.4, "max": 2.4, "unit": "m"},
+  "color": {"value": "#8b9096", "unit": "color"},
+  "accent": {"value": "#c8642a", "unit": "color"},
+  "glow": {"value": "#5fd0ff", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another one of the family"}
+ },
+ "steps": [
+  {"op": "material.add", "params": {"name": "Panel Paint", "preset": "paint", "color": "=color"}},
+  {"op": "material.add", "params": {"name": "Panel Frame", "preset": "metal", "color": "=mix(color, '#2b2e33', 0.8)", "roughness": 0.45}},
+  {"op": "material.add", "params": {"name": "Panel Dark", "preset": "matte", "color": "#17191c"}},
+  {"op": "material.add", "params": {"name": "Panel Mark", "preset": "paint", "color": "=accent"}},
+  {"op": "material.add", "params": {"name": "Panel Light", "preset": "glow", "color": "=glow", "emission_strength": 2}},
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Body",
+    "sections": [
+     [0.04, "=width - 0.1", "=depth - 0.1"],
+     [0.07, "=width - 0.05", "=depth - 0.05"],
+     ["=height - 0.07", "=width - 0.05", "=depth - 0.05"],
+     ["=height - 0.04", "=width - 0.1", "=depth - 0.1"]
+    ],
+    "location": [0, 0, 0],
+    "material": "Panel Paint",
+    "outline": [[-0.42, -0.5], [0.42, -0.5], [0.5, -0.42], [0.5, 0.42], [0.42, 0.5], [-0.42, 0.5], [-0.5, 0.42], [-0.5, -0.42]],
+    "hard": 20
+   }
+  },
+  {
+   "$repeat": {"s": 2, "q": 2},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Corner {s}{q} 0",
+    "sections": [[0, 1], [0.012, 1.0], [0.16, 1.0], [0.175, 1.0]],
+    "location": ["=(s*2 - 1)*(width/2 - 0.0) ", "=(q*2 - 1)*(depth/2 - 0.0)", 0],
+    "rotation": [0, 0, "=if(s, if(q, 180, 90), if(q, 270, 0))"],
+    "material": "Panel Frame",
+    "hard": 20,
+    "outline": [[-0.02, 0.05], [0.05, -0.02], [0.2, -0.02], [0.2, 0.05], [0.05, 0.2], [-0.02, 0.2]]
+   }
+  },
+  {
+   "$repeat": {"s": 2, "q": 2},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Corner {s}{q} 1",
+    "sections": [[0, 1], [0.012, 1.0], [0.16, 1.0], [0.175, 1.0]],
+    "location": ["=(s*2 - 1)*(width/2 - 0.0) ", "=(q*2 - 1)*(depth/2 - 0.0)", "=height - 0.175"],
+    "rotation": [0, 0, "=if(s, if(q, 180, 90), if(q, 270, 0))"],
+    "material": "Panel Frame",
+    "hard": 20,
+    "outline": [[-0.02, 0.05], [0.05, -0.02], [0.2, -0.02], [0.2, 0.05], [0.05, 0.2], [-0.02, 0.2]]
+   }
+  },
+  {
+   "$repeat": {"q": 2, "z": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Edge X {q}{z}",
+    "size": ["=width - 0.38", 0.05, 0.05],
+    "location": [0, "=(q*2 - 1)*(depth/2 - 0.028)", "=if(z, height - 0.045, 0.045)"],
+    "material": "Panel Frame"
+   }
+  },
+  {
+   "$repeat": {"q": 2, "z": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Edge Y {q}{z}",
+    "size": [0.05, "=depth - 0.38", 0.05],
+    "location": ["=(q*2 - 1)*(width/2 - 0.028)", 0, "=if(z, height - 0.045, 0.045)"],
+    "material": "Panel Frame"
+   }
+  },
+  {
+   "$repeat": {"s": 2, "q": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Edge Z {s}{q}",
+    "size": [0.05, 0.05, "=height - 0.34"],
+    "location": ["=(s*2 - 1)*(width/2 - 0.035)", "=(q*2 - 1)*(depth/2 - 0.035)", "=height/2"],
+    "rotation": [0, 0, 45],
+    "material": "Panel Frame"
+   }
+  },
+  {
+   "$repeat": {"q": 2},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Panel {q}",
+    "sections": [[0, "=width - 0.4", "=height*0.5"], [0.014, "=width - 0.42", "=height*0.5 - 0.02"]],
+    "location": [0, "=(q*2 - 1)*(depth/2 - 0.026)", "=height*0.56"],
+    "rotation": [90, 0, "=q*180"],
+    "material": "Panel Mark",
+    "outline": [[-0.4, -0.5], [0.4, -0.5], [0.5, -0.4], [0.5, 0.4], [0.4, 0.5], [-0.4, 0.5], [-0.5, 0.4], [-0.5, -0.4]],
+    "hard": 10
+   }
+  },
+  {
+   "$repeat": {"q": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Strip {q}", "size": ["=width - 0.44", 0.012, 0.022], "location": [0, "=(q*2 - 1)*(depth/2 - 0.024)", "=height*0.245"], "material": "Panel Light"}
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Latch {s}", "size": [0.075, 0.05, 0.12], "location": ["=(s*2 - 1)*width*0.2", "=-depth/2 + 0.012", "=height - 0.1"], "material": "Panel Frame"}
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Handle {s}",
+    "sections": [{"at": [0, -0.13, 0], "size": 0.022}, {"at": [0.045, -0.1, 0], "size": 0.026}, {"at": [0.045, 0.1, 0], "size": 0.026}, {"at": [0, 0.13, 0], "size": 0.022}],
+    "location": ["=(s*2 - 1)*(width/2 - 0.03)", 0, "=height*0.62"],
+    "rotation": [0, 0, "=if(s, 0, 180)"],
+    "material": "Panel Frame",
+    "sides": 6,
+    "hard": 60
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Lid Panel",
+    "sections": [[0, "=width - 0.34", "=depth - 0.34"], [0.014, "=width - 0.37", "=depth - 0.37"]],
+    "location": [0, 0, "=height - 0.041"],
+    "material": "Panel Frame",
+    "outline": [[-0.4, -0.5], [0.4, -0.5], [0.5, -0.4], [0.5, 0.4], [0.4, 0.5], [-0.4, 0.5], [-0.5, 0.4], [-0.5, -0.4]],
+    "hard": 10
+   }
+  },
+  {
+   "$repeat": {"q": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Seam {q}", "size": ["=width - 0.06", 0.02, 0.008], "location": [0, "=(q*2 - 1)*(depth/2 - 0.03)", "=height*0.86"], "material": "Panel Dark"}
+  },
+  {
+   "$repeat": {"q": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Seam Side {q}", "size": [0.02, "=depth - 0.06", 0.008], "location": ["=(q*2 - 1)*(width/2 - 0.03)", 0, "=height*0.86"], "material": "Panel Dark"}
+  },
+  {
+   "$repeat": {"s": 2, "i": 4},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Vent {s}{i}", "size": [0.02, "=depth*0.36", 0.012], "location": ["=(s*2 - 1)*(width/2 - 0.028)", 0, "=height*(0.24 + i*0.045)"], "material": "Panel Dark"}
+  },
+  {
+   "$repeat": {"q": 2, "s": 2, "z": 2},
+   "op": "object.add",
+   "params": {
+    "type": "sphere",
+    "name": "Screw {q}{s}{z}",
+    "size": 0.022,
+    "location": ["=(s*2 - 1)*(width/2 - 0.25)", "=(q*2 - 1)*(depth/2 - 0.012)", "=height*0.56 + (z*2 - 1)*(height*0.25 - 0.045)"],
+    "material": "Panel Dark",
+    "params": {"segments": 8, "rings": 5}
+   }
+  },
+  {
+   "$repeat": {"j": 7},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Digit {j}",
+    "size": ["=0.012 + rand(j + seed)*0.02", 0.02, 0.06],
+    "location": ["=-width/2 + 0.27 + j*0.036", "=-depth/2 + 0.012", "=height*0.72"],
+    "material": "Panel Dark"
+   }
+  },
+  {"op": "asset.part", "params": {"objects": ["Seam *", "Vent *", "Screw *", "Digit *"], "painted": true}},
+  {"op": "material.wear", "params": {"material": ["Panel Paint", "Panel Mark"], "amount": "=age", "like": "paint", "under": "metal", "rust": 0}},
+  {"op": "material.wear", "params": {"material": "Panel Frame", "amount": "=age", "like": "metal", "rust": 0}}
+ ]
+}

@@ -1,0 +1,117 @@
+{
+ "recipe": "Bed",
+ "about": "A game-ready bed with posts, mattress, blanket and pillows",
+ "tags": ["furniture", "bedroom", "sleep", "inn", "game", "prop"],
+ "inputs": {
+  "width": {"value": 1.2, "min": 0.7, "max": 2.2, "unit": "m"},
+  "length": {"value": 2.0, "min": 1.4, "max": 2.3, "unit": "m"},
+  "headboard": {"value": 1.0, "min": 0.45, "max": 1.8, "unit": "m"},
+  "pillows": {"value": 1, "min": 1, "max": 4, "unit": "count"},
+  "blanket": {"value": 0.66, "min": 0.2, "max": 0.85, "about": "how much of the length it covers"},
+  "wood": {"value": "#5e3d27", "unit": "color"},
+  "fabric": {"value": "#4a6a8f", "unit": "color"},
+  "sheet": {"value": "#d9d0bd", "unit": "color"},
+  "age": {"value": 0.35, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"},
+  "seed": {"value": 1, "min": 0, "max": 999, "unit": "count", "about": "another number = another one of the family"}
+ },
+ "steps": [
+  {"op": "material.add", "params": {"name": "Bed Wood", "preset": "timber", "color": "=wood"}},
+  {"op": "material.add", "params": {"name": "Bed Blanket", "preset": "fabric", "color": "=fabric"}},
+  {"op": "material.add", "params": {"name": "Bed Sheet", "preset": "fabric", "color": "=sheet"}},
+  {
+   "$repeat": {"s": 2, "q": 2},
+   "$let": {"h": "=if(q, headboard, max(0.42, headboard*0.62))"},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Post {s}{q}",
+    "sections": [[0, 0.075], ["=h*0.86", 0.075], ["=h*0.88", 0.055], ["=h*0.91", 0.055], ["=h*0.96", 0.085], ["=h", 0.03]],
+    "location": ["=(s*2 - 1)*(width/2 + 0.02)", "=(q*2 - 1)*(length/2 + 0.02)", 0],
+    "material": "Bed Wood",
+    "outline": "square",
+    "hard": 20,
+    "grain": true
+   }
+  },
+  {
+   "$repeat": {"s": 2},
+   "op": "object.add",
+   "params": {"type": "cube", "name": "Side {s}", "size": ["=length + 0.02", 0.16, 0.035], "location": ["=(s*2 - 1)*(width/2 + 0.02)", 0, 0.3], "rotation": [90, 0, 90], "material": "Bed Wood"}
+  },
+  {
+   "$repeat": {"i": 4},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Head {i}",
+    "size": ["=width + 0.02", "=(headboard*0.84 - 0.24)/4 - 0.003", 0.03],
+    "location": [0, "=length/2 + 0.02", "=0.24 + (i + 0.5)*(headboard*0.84 - 0.24)/4"],
+    "rotation": [90, 0, 0],
+    "material": "Bed Wood"
+   }
+  },
+  {
+   "$repeat": {"i": 2},
+   "op": "object.add",
+   "params": {
+    "type": "cube",
+    "name": "Foot {i}",
+    "size": ["=width + 0.02", "=(max(0.42, headboard*0.62)*0.84 - 0.24)/2 - 0.003", 0.03],
+    "location": [0, "=-length/2 - 0.02", "=0.24 + (i + 0.5)*(max(0.42, headboard*0.62)*0.84 - 0.24)/2"],
+    "rotation": [90, 0, 0],
+    "material": "Bed Wood"
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Mattress",
+    "sections": [[0.28, "=width - 0.02", "=length - 0.01"], [0.44, "=width", "=length"], [0.49, "=width - 0.01", "=length - 0.01"], [0.52, "=width - 0.1", "=length - 0.1"]],
+    "location": [0, 0, 0],
+    "material": "Bed Sheet",
+    "outline": [[-0.5, -0.47], [-0.47, -0.5], [0.47, -0.5], [0.5, -0.47], [0.5, 0.47], [0.47, 0.5], [-0.47, 0.5], [-0.5, 0.47]],
+    "hard": 70
+   }
+  },
+  {
+   "op": "mesh.loft",
+   "params": {
+    "name": "Blanket",
+    "sections": [{"$repeat": {"j": 6}, "$let": {"v": "=j/5"}, "at": [0, "=-length/2 + 0.02 + v*length*blanket", "=0.5 + sin(v*180)*0.012 + (rand(j + 5) - 0.5)*0.012"], "size": 1}],
+    "location": [0, 0, 0],
+    "material": "Bed Blanket",
+    "hard": 75,
+    "level": false,
+    "caps": true,
+    "outline": [
+     ["=-width/2 - 0.035", 0.2],
+     ["=-width/2 - 0.01", 0.2],
+     ["=-width/2 - 0.005", 0.03],
+     ["=width/2 + 0.005", 0.03],
+     ["=width/2 + 0.01", 0.2],
+     ["=width/2 + 0.035", 0.2],
+     ["=width/2 + 0.03", 0.0],
+     ["=width/2 - 0.03", -0.042],
+     ["=0", -0.05],
+     ["=-width/2 + 0.03", -0.042],
+     ["=-width/2 - 0.03", 0.0]
+    ]
+   }
+  },
+  {
+   "$repeat": {"i": "=pillows"},
+   "$let": {"pw": "=(width - 0.08)/pillows*0.96"},
+   "op": "mesh.loft",
+   "params": {
+    "name": "Pillow {i}",
+    "sections": [[0, "=pw*0.8", 0.26], [0.03, "=pw*0.97", 0.36], [0.065, "=pw", 0.38], [0.1, "=pw*0.94", 0.34], [0.125, "=pw*0.7", 0.2]],
+    "location": ["=((i + 0.5)/pillows - 0.5)*(width - 0.06)", "=length/2 - 0.24 + (rand(i) - 0.5)*0.03", 0.51],
+    "rotation": [10, 0, "=(rand(i + 7) - 0.5)*9"],
+    "material": "Bed Sheet",
+    "outline": [[-0.5, -0.44], [-0.4, -0.5], [0, -0.46], [0.4, -0.5], [0.5, -0.44], [0.47, 0], [0.5, 0.44], [0.4, 0.5], [0, 0.46], [-0.4, 0.5], [-0.5, 0.44], [-0.47, 0]],
+    "hard": 80
+   }
+  },
+  {"op": "material.wear", "params": {"material": "Bed Wood", "amount": "=age"}},
+  {"op": "material.wear", "params": {"material": ["Bed Blanket", "Bed Sheet"], "amount": "=age*0.8", "like": "cloth"}}
+ ]
+}
