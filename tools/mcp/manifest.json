@@ -1,0 +1,19 @@
+{
+  "manifest_version": "0.3",
+  "name": "genga",
+  "display_name": "Genga",
+  "version": "0.1.0",
+  "description": "Makes 3D game assets for Godot: props and kits from recipes, characters from a picture.",
+  "long_description": "Genga is a 3D program that an agent can use on its own. Props, building kits, trees and furniture come from recipes in seconds and need no graphics card. A character from one picture, with skeleton, movements and textures, needs an NVIDIA card with 8 GB and about 20 GB of models, which are downloaded only after a yes. Linux, or Windows with WSL 2.",
+  "author": { "name": "zjeref", "url": "https://github.com/zjeref" },
+  "repository": { "type": "git", "url": "https://github.com/zjeref/genga" },
+  "homepage": "https://github.com/zjeref/genga",
+  "license": "MIT OR Apache-2.0",
+  "keywords": ["godot", "3d", "game-assets", "gamedev", "animation"],
+  "server": {
+    "type": "binary",
+    "entry_point": "genga",
+    "mcp_config": { "command": "${__dirname}/genga", "args": ["mcp"] }
+  },
+  "compatibility": { "platforms": ["linux"] }
+}

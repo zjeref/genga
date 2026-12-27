@@ -34,12 +34,12 @@ Copy the folder `game/barrel` into your Godot 4 project and drag `barrel.tscn` i
 ## Three ways to an asset
 **In the window.** Page *Assets* → *New* → choose a picture → *Make*. Afterwards look at the movements, press *Fix* where Genga found something, and *Export*.
 
-**With an agent.** `genga connect` shows the one line for Claude Code, Claude Desktop, Cursor and others. Then just say it:
+**With an agent.** `./genga connect` shows the one line for Claude Code, Claude Desktop, Cursor and others. Then just say it:
 > Make a game character from pictures/samurai.png with idle, walk, run and attack, and put it into my Godot project.
 
 **On the command line.**
 ```
-genga call empty asset.create '{"picture": "samurai.png", "moves": ["idle", "walk", "attack"], "path": "out/samurai"}'
+./genga call empty asset.create '{"picture": "samurai.png", "moves": ["idle", "walk", "attack"], "path": "out/samurai"}'
 ```
 
 You get a folder with `samurai.glb`, a ready scene `samurai.tscn`, `preview.png` and `report.json`.
@@ -60,7 +60,7 @@ Measured on a laptop with an RTX 5060 (8 GB) and 20 processor threads, with noth
 | Character from a picture, with skeleton and ten movements | 7 to 12 minutes |
 | Object from a picture | 2 to 5 minutes |
 | Ready-made prop with textures | 5 to 7 seconds |
-| Building kit of 19 pieces | 7 to 21 seconds |
+| Building kit of 19 pieces | 7 to 21 seconds, about 35 without the graphics card |
 
 ## Good pictures
 One subject, whole in the picture, plain background, seen from the front or slightly from the side. Stylised figures work best; realistic people come out softer than the picture. When a result is not right, repeat only the weak step: `"redo": ["views"]` paints the side views again, `"redo": ["model"]` makes the model again.
@@ -88,7 +88,7 @@ cargo build --release -p genga
 ```
 
 ## Learn more
-- `genga help` lists all commands; `genga help assets` is the guide for assets.
+- `./genga help` lists all commands; `./genga help assets` is the guide for assets.
 - [docs/ops.md](docs/ops.md): every operator in one line. [docs/architecture.md](docs/architecture.md): how the program is built.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to report a fault or change something.
 

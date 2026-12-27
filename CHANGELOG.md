@@ -7,4 +7,10 @@ The first public version.
 - **For Godot 4:** a `.glb` and a finished `.tscn` scene with collision. Files for Unity and Unreal are written too, but nobody has opened them in those programs yet.
 - **For AI agents:** the same commands through MCP, the command line and Python.
 
+**Start:**
+```
+curl -L https://github.com/zjeref/genga/releases/latest/download/genga-linux-x86_64.tar.gz | tar xz
+cd genga && ./genga doctor && ./genga
+```
+
 Linux only (on Windows inside WSL 2). What does not work well yet is in `docs/limits.md`; the licences of the downloaded models are in `docs/licences.md`.

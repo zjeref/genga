@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.zjeref/genga",
+  "title": "Genga",
+  "description": "Makes 3D game assets for Godot: props and kits from recipes, characters from a picture. Linux/WSL.",
+  "version": "0.1.0",
+  "repository": { "url": "https://github.com/zjeref/genga", "source": "github" },
+  "websiteUrl": "https://github.com/zjeref/genga",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/zjeref/genga/releases/download/v0.1.0/genga-linux-x86_64.mcpb",
+      "fileSha256": "FILLED-IN-BY-THE-WORKFLOW",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}

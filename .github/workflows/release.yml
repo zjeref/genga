@@ -38,14 +38,16 @@ jobs:
           cp tools/get-optix.py "$d/tools/"
           tar -czf genga-linux-x86_64.tar.gz "$d"
           sha256sum genga-linux-x86_64.tar.gz > genga-linux-x86_64.tar.gz.sha256
+          cp tools/mcp/manifest.json "$d/"   # the same folder as a package that MCP programs can install
+          (cd "$d" && zip -qr ../genga-linux-x86_64.mcpb .)
           ls -la "$d" genga-linux-x86_64.tar.gz
           ldd "$d/genga"
       - uses: actions/upload-artifact@v4
         with:
           name: genga-linux-x86_64
-          path: genga-linux-x86_64.tar.gz*
+          path: genga-linux-x86_64.*
       - name: Draft release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" genga-linux-x86_64.tar.gz genga-linux-x86_64.tar.gz.sha256 --draft --verify-tag --title "Genga ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
+        run: gh release create "$GITHUB_REF_NAME" genga-linux-x86_64.tar.gz genga-linux-x86_64.tar.gz.sha256 genga-linux-x86_64.mcpb --draft --verify-tag --title "Genga ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
