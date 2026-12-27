@@ -74,7 +74,7 @@ Ready-made things, kits and your own models: yes, no network is involved. For th
 - You need characters and props that move in Godot, and you do not model: Genga.
 
 ## Questions
-**Did an AI write this?** Most of the code was written by AI coding agents, under the direction of one person who decided what to build and looked at the results. More than a thousand automatic tests run before a version goes out.
+**Did an AI write this?** Most of the code was written by AI coding agents, under the direction of one person who decided what to build and looked at the results. More than 800 automatic tests run on GitHub for every change; those for the window and the renderer need a graphics card and run at home.
 
 **Windows, macOS, AMD?** Not yet. On Windows it runs inside WSL 2; for full speed there, run `python3 tools/get-optix.py` once.
 
