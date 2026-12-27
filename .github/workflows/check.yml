@@ -14,13 +14,16 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"   # smaller test programs: with line tables they fill the machine's disk
     strategy:
       fail-fast: false
       matrix:
         crates:
           - "-p genga-core -p genga-geo -p genga-io -p genga-fonts -p genga-vision"
           - "-p genga-anime -p genga-nature -p genga-gen -p genga-video"
-          - "-p genga-ops"
+          - "-p genga-ops --lib"
+          - "-p genga-ops --test *"
           - "-p genga-eval -p genga-sim -p genga-kernel -p genga-py"
     steps:
       - uses: actions/checkout@v5
@@ -28,3 +31,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: sudo apt-get update && sudo apt-get install -y libffi-dev
       - run: cargo test --locked ${{ matrix.crates }}
+        shell: bash --noprofile --norc -eo pipefail -f {0}   # -f: the * is for cargo
+      - if: contains(matrix.crates, '--lib')
+        run: cargo test --locked -p genga-ops --doc && cargo check --locked -p genga-ops --examples
+      - if: always()
+        run: df -h /
