@@ -63,7 +63,7 @@ Measured on a laptop with an RTX 5060 (8 GB) and 20 processor threads, with noth
 | Building kit of 19 pieces | 7 to 21 seconds, about 35 without the graphics card |
 
 ## Good pictures
-One subject, whole in the picture, plain background, seen from the front or slightly from the side. Stylised figures work best; realistic people come out softer than the picture. When a result is not right, repeat only the weak step: `"redo": ["views"]` paints the side views again, `"redo": ["model"]` makes the model again.
+One subject, whole in the picture, plain background, seen from the front or slightly from the side, with one thing in the hands at most: a sword and a shield together go wrong. Stylised figures work best; realistic people come out softer than the picture. When a result is not right, repeat only the weak step: `"redo": ["views"]` paints the side views again, `"redo": ["model"]` makes the model again.
 
 ## Can I sell a game made with it?
 Ready-made things, kits and your own models: yes, no network is involved. For things from pictures, the licences of the downloaded models allow commercial use or do not exclude it, but some of those models were trained partly on data for non-commercial use. [docs/licences.md](docs/licences.md) lists every model with its terms. This is not legal advice.

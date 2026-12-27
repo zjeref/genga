@@ -1,6 +1,6 @@
 # What Genga does not do well yet
 
-Version of 26 December 2026. What is listed here is known; the way around it is behind the arrow.
+Version 0.1.0, December 2026. What is listed here is known; the way around it is behind the arrow.
 
 **Characters from pictures**
 - Skin under raised arms can have a jagged edge; loose straps and belts bend with the nearest part of the body. → Look at the moves (`genga_look` with `frames`) and choose those without raised arms, or repair the weights in Edit Mode.
@@ -8,6 +8,8 @@ Version of 26 December 2026. What is listed here is known; the way around it is 
 - Aprons, robes and the lower part of coats follow the legs. At full stride the heel can turn up the back of a long robe, and lining and robe show through each other there in small spots. Skirts ride up on a lifted thigh.
 - Faces are made from a picture of the head and can blink and open the mouth; where no eyes are found (round black eyes without any white, a closed helmet) or the new head is worse than the old one, the figure keeps its still head and `head.why` says so. Realistic people come out softer than the picture, stylised figures work best. Lids can be a little red. Only tails, plaits and long strands of hair swing.
 - The drawn side and back views can change clothes (an apron became shorts) or a weapon (two blades). → `"until": "views"`, look at them, then `"redo": ["views"]` with words for what was wrong, or correct the picture in `steps` by hand.
+- A figure holds one thing. With two, a sword and a shield for example, both become one broken object that floats beside the hand. → `"held": false` leaves both away and the hands are empty; make sword and shield as objects of their own. Or take a picture with one thing in the hands.
+- A big head that sits on the body without a neck (a frog, a ball-shaped creature) gets a ragged line where the two meet, small dark specks can show at the eyes, and the skin tears at the shoulders when the arms swing. → Nothing helps yet (`"head": false` does not); take a figure with a visible neck.
 - A long weapon is sometimes swung with one hand. → `asset.move` with `"weapon": "two_hands"`.
 - Arms go around head, belly, armour and hat of the figure that moves. Where it leaves no room at all a hand can still go in a little. `asset.check` names the move and the frame. → Leave that move out, or choose another one.
 - Two-legged and four-legged figures are tried out best. Birds, fish, snakes and insects have moves too, but were tested on few models.
