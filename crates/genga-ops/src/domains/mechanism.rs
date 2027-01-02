@@ -227,8 +227,10 @@ fn piston(s: &mut Session, p: &Mechanism) -> Result<Value> {
     _ = show;
     let base_at = empty(s, &format!("{c} Base"), base, axis, from.as_deref(), size * 0.1)?;
     let tip_at = empty(s, &format!("{r} Tip"), tip, -axis, to.as_deref(), size * 0.1)?;
-    // both look at where the other one is fixed, not at each other's turn: no circle
-    for (n, t) in [(&base_at, &tip_at), (&tip_at, &base_at)] { hold(s, n, "Aim", Space::World, ConstraintKind::DampedTrack { target: Some(t.clone()), subtarget: String::new(), track_axis: TrackAxis::Z })?; }
+    // each looks at a fixed point where the other one is held. At each other would be a circle: one of them would be a step behind
+    let base_eye = empty(s, &format!("{c} Base Point"), base, Vec3::Z, from.as_deref(), size * 0.05)?;
+    let tip_eye = empty(s, &format!("{r} Tip Point"), tip, Vec3::Z, to.as_deref(), size * 0.05)?;
+    for (n, t) in [(&base_at, &tip_eye), (&tip_at, &base_eye)] { hold(s, n, "Aim", Space::World, ConstraintKind::DampedTrack { target: Some(t.clone()), subtarget: String::new(), track_axis: TrackAxis::Z })?; }
     keep_under(s, &c, &base_at)?;
     keep_under(s, &r, &tip_at)?;
     let (now, body, rod) = (bc.1 - ac.0, ac.1 - ac.0, bc.1 - bc.0);
@@ -331,18 +333,19 @@ fn rope(s: &mut Session, p: &Mechanism) -> Result<Value> {
     Ok(json!({ "object": n, "ends": ends, "length": num(length), "says": "move its ends or what they hang on; the rope follows" }))
 }
 
-fn turn_links(s: &mut Session, links: &[String], forward: TrackAxis, up: TrackAxis) -> Result<()> {
+/// Every link turned around its own running direction, on top of what the path does.
+fn turn_links(s: &mut Session, links: &[String], quarters: u32) -> Result<()> {
     for l in links {
-        for c in &mut s.doc.object_mut(l)?.constraints {
-            if let ConstraintKind::FollowPath { forward_axis, up_axis, .. } = &mut c.kind { (*forward_axis, *up_axis) = (forward, up) }
-        }
+        let o = s.doc.object_mut(l)?;
+        let scale = o.scale;
+        o.set_matrix_basis(&(Mat4::from_rotation_y(quarters as f32 * std::f32::consts::FRAC_PI_2) * Mat4::from_scale(scale)));
     }
     Ok(())
 }
 fn track(s: &mut Session, p: &Mechanism) -> Result<Value> {
     let (Some(curve), Some(link)) = (p.curve.clone(), p.link.clone()) else { return Err(Error::invalid("a track needs \"curve\" (a closed curve) and \"link\" (the object of one link); for a track that stands still mesh.along {\"kind\": \"track\"} is simpler")) };
     if !matches!(s.doc.object(&curve)?.data, ObjectData::Curve(_)) { return Err(Error::invalid(format!("\"{curve}\" is no curve; curve.add {{\"closed\": true}} makes one"))) }
-    let info = s.sub("curve.info", json!({ "object": curve }))?;
+    let info = s.sub("curve.info", json!({ "object": curve, "samples": 64 }))?;
     let long: f32 = info["lines"].as_array().into_iter().flatten().filter_map(|x| x["length"].as_f64()).sum::<f64>() as f32;
     if long < 1e-4 { return Err(Error::invalid(format!("the curve \"{curve}\" has no length"))) }
     let pts = points(s, &link)?;
@@ -350,7 +353,9 @@ fn track(s: &mut Session, p: &Mechanism) -> Result<Value> {
     let pitch = to.y.max(1e-4);
     let n = p.count.unwrap_or((long / pitch).round() as u32);
     if !(3..=600).contains(&n) { return Err(Error::invalid(format!("{n} links: 3 to 600 are possible; the curve is {long:.2} m long, a link {pitch:.3} m"))) }
-    let middle = s.bounds(&curve)?.center();
+    // from the line itself: an open loop has no surface, so its bounds say nothing
+    let line: Vec<Vec3> = info["lines"].as_array().into_iter().flatten().flat_map(|l| l["samples"].as_array().into_iter().flatten()).filter_map(|q| serde_json::from_value::<[f32; 3]>(q["at"].clone()).ok().map(Vec3::from)).collect();
+    let middle = if line.is_empty() { s.bounds(&curve)?.center() } else { Aabb::from_points(&line).center() };
     let on = p.on.clone().or_else(|| s.doc.objects[&curve].parent.clone());
     let control = empty(s, &format!("{link} Drive"), middle, Vec3::Z, on.as_deref(), long * 0.02)?;
     s.doc.object_mut(&control)?.props.insert("metres".into(), json!(0.0));
@@ -376,14 +381,14 @@ fn track(s: &mut Session, p: &Mechanism) -> Result<Value> {
         links.push(name);
     }
     // the links lie flat: what was up on the link looks away from the middle of the loop
-    let mut best = (f32::MIN, TrackAxis::Y, TrackAxis::Z);
-    for (forward, up) in [(TrackAxis::Y, TrackAxis::Z), (TrackAxis::NegativeY, TrackAxis::Z), (TrackAxis::Y, TrackAxis::X), (TrackAxis::NegativeY, TrackAxis::X)] {
-        turn_links(s, &links, forward, up)?;
+    let mut best = (f32::MIN, 0);
+    for quarters in 0..4 {
+        turn_links(s, &links, quarters)?;
         let e = s.eval();
         let out: f32 = links.iter().filter_map(|l| e.objects.get(l)).map(|o| (Vec3::from(o.matrix_world.translation) - middle).normalize_or_zero().dot(o.matrix_world.transform_vector3(Vec3::Z).normalize_or_zero())).sum::<f32>() / n as f32;
-        if out > best.0 + 1e-3 { best = (out, forward, up) }
+        if out > best.0 + 1e-3 { best = (out, quarters) }
     }
-    turn_links(s, &links, best.1, best.2)?;
+    turn_links(s, &links, best.1)?;
     let gap = long / n as f32 - pitch;
     if gap.abs() > pitch * 0.12 { s.note(format!("{n} links of {pitch:.3} m on {long:.2} m leave {gap:.3} m between them; {} would fit", (long / pitch).round())) }
     Ok(json!({ "animate": { "object": control, "path": "[\"metres\"]" }, "unit": "metres", "links": n, "pitch": num(long / n as f32), "length": num(long), "try": { "object": control, "path": "[\"metres\"]", "values": [0.0, num(long / n as f32 * 0.5)], "show": links } }))
@@ -430,6 +435,19 @@ mod tests {
             assert!(c.distance(before.0) < 0.4);
         }
         assert!(r["longest"].as_f64().unwrap() > r["length"].as_f64().unwrap(), "{r}");
+        // the whole machine drives off and turns: the same picture as before, seen from the machine
+        props::set(&mut s.doc, genga_core::Kind::Object, &o, &path, json!(0.0)).unwrap();
+        part(&mut s, "cube", "Car", [1.0, 1.0, 0.2], [0.0, 0.0, 0.0]);
+        s.call("object.parent", json!({"objects": "Post", "parent": "Car"})).unwrap();
+        let seen = |s: &mut Session| { let e = s.eval(); let car = e.objects["Car"].matrix_world.inverse(); ["Cyl", "Rod", "Arm"].map(|n| [Vec3::ZERO, Vec3::Z].map(|q| car.transform_point3(e.objects[n].matrix_world.transform_point3(q)))) };
+        let still = seen(&mut s);
+        for (to, turn) in [(vec3(2.0, 0.0, 0.0), 0.0f32), (vec3(-7.0, 3.0, 1.0), 70.0)] {
+            let car = s.doc.object_mut("Car").unwrap();
+            (car.location, car.rotation_euler.z) = (to, turn.to_radians());
+            for (a, b) in still.iter().flatten().zip(seen(&mut s).iter().flatten()) { assert!(a.distance(*b) < 1e-3, "at {to}: {a} is now {b}") }
+        }
+        let car = s.doc.object_mut("Car").unwrap();
+        (car.location, car.rotation_euler.z) = (Vec3::ZERO, 0.0);
         // too far, and the rod leaves the cylinder
         s.call("scene.set", json!({"frame_start": 1, "frame_end": 20})).unwrap();
         s.call("anim.keys", json!({"object": o, "path": "rotation.z", "keys": [[1, 0], [10, -20], [20, 20]]})).unwrap();
@@ -479,7 +497,11 @@ mod tests {
         s.call("curve.add", json!({"points": [[3, 0, 0], [4, 0, 0], [4, 0, 1], [3, 0, 1]], "name": "Upright", "closed": true})).unwrap();
         part(&mut s, "cube", "Plate", [0.4, 0.2, 0.04], [0.0, 0.0, 0.0]);
         s.call("rig.mechanism", json!({"kind": "track", "curve": "Upright", "link": "Plate", "picture": false})).unwrap();
-        for (n, middle) in [("Shoe", Vec3::ZERO), ("Shoe 007", Vec3::ZERO), ("Plate", vec3(3.5, 0.0, 0.5)), ("Plate 008", vec3(3.5, 0.0, 0.5))] {
+        // a loop without a surface, beside the middle of the world
+        s.call("curve.add", json!({"points": [[3, -4, 0], [4, -4, 0], [4, -4, 1], [3, -4, 1]], "name": "Line", "closed": true, "fill": false, "kind": "poly"})).unwrap();
+        part(&mut s, "cube", "Tread", [0.4, 0.2, 0.04], [0.0, 0.0, 0.0]);
+        s.call("rig.mechanism", json!({"kind": "track", "curve": "Line", "link": "Tread", "picture": false})).unwrap();
+        for (n, middle) in [("Shoe", Vec3::ZERO), ("Shoe 007", Vec3::ZERO), ("Plate", vec3(3.5, 0.0, 0.5)), ("Plate 008", vec3(3.5, 0.0, 0.5)), ("Tread", vec3(3.5, -4.0, 0.5)), ("Tread 008", vec3(3.5, -4.0, 0.5)), ("Tread 015", vec3(3.5, -4.0, 0.5))] {
             let (p, up) = (at(&mut s, n, Vec3::ZERO), at(&mut s, n, Vec3::Z) - at(&mut s, n, Vec3::ZERO));
             assert!((p - middle).normalize().dot(up.normalize()) > 0.6, "{n}: {p} {up}");
         }
