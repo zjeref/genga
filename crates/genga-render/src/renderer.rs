@@ -61,6 +61,8 @@ pub struct Renderer {
     notes: Vec<String>,
     /// why the last picture was not denoised by OptiX
     other_denoiser: Option<String>,
+    /// why it was not upscaled
+    not_doubled: Option<String>,
     /// tables for `develop`
     room: post::Room,
     /// what lies beside the ink lines
@@ -74,6 +76,8 @@ struct Film {
     height: u32,
     guide_scale: u32,
     catchers: bool,
+    /// `OUT_DENOISED` is twice as wide and high
+    double: bool,
     at: HashMap<Key, u64>,
 }
 
@@ -81,7 +85,10 @@ struct Film {
 struct Job {
     p: kt::Params,
     settings: RenderSettings,
+    /// what is traced
     view: View,
+    /// the finished picture: as `view`, or twice as wide and high
+    full: View,
     /// samples every pixel should get
     samples: u32,
     done: u32,
@@ -145,7 +152,7 @@ impl Renderer {
     /// `Auto` picks OptiX, then CUDA, then the CPU. Asking for a device that is not there is an error
     /// that says what is missing.
     pub fn new(device: Device) -> Result<Renderer> {
-        Ok(Renderer { device: open(device)?, auto: device == Device::Auto, scene: Synced::default(), params: None, job: None, film: Film::default(), pace: 0.0, sync_ms: 0.0, lines: LineMode::Off, back: None, doc: None, kept: None, last: None, notes: vec![], other_denoiser: None, room: post::Room::default(), beside: Frame::default() })
+        Ok(Renderer { device: open(device)?, auto: device == Device::Auto, scene: Synced::default(), params: None, job: None, film: Film::default(), pace: 0.0, sync_ms: 0.0, lines: LineMode::Off, back: None, doc: None, kept: None, last: None, notes: vec![], other_denoiser: None, not_doubled: None, room: post::Room::default(), beside: Frame::default() })
     }
     /// The device in use (never `Auto`).
     pub fn device(&self) -> Device {
@@ -158,7 +165,7 @@ impl Renderer {
     /// Problems of the last `sync` and `render` that did not stop the picture: missing images,
     /// a device that had to be replaced.
     pub fn warnings(&self) -> Vec<String> {
-        self.scene.warnings.iter().chain(&self.notes).chain(&self.other_denoiser).cloned().collect()
+        self.scene.warnings.iter().chain(&self.notes).chain(&self.other_denoiser).chain(&self.not_doubled).cloned().collect()
     }
 
     /// Bring the device up to date with the scene. Unchanged meshes, materials and images (same
@@ -234,7 +241,7 @@ impl Renderer {
         }
     }
     fn trace_here(&mut self, view: &View, settings: &RenderSettings, develop: bool, progress: &mut dyn FnMut(f32) -> bool) -> Result<()> {
-        self.other_denoiser = None;
+        (self.other_denoiser, self.not_doubled) = (None, None);
         if self.scene.traced && settings.engine == Engine::Toon {
             self.background(view, settings, true, progress)?;
         }
@@ -307,7 +314,8 @@ impl Renderer {
         };
         let drawn = ms(start);
         let color = self.film.at[&c.key];
-        let image = post::on_device(&mut *self.device, &mut self.room, &j.p, color, &ink, scene, frame)?;
+        let p = kt::Params { width: j.full.width, height: j.full.height, ..j.p };
+        let image = post::on_device(&mut *self.device, &mut self.room, &p, color, &ink, scene, frame)?;
         log::debug!("developing: average and denoise {clean:.1} ms, lines {:.1}, effects and copy {:.1}", drawn - clean, ms(start) - drawn);
         Ok((image, c.stats))
     }
@@ -384,7 +392,7 @@ impl Renderer {
 
     /// Interactive use: start over (camera or scene changed) ...
     pub fn begin(&mut self, view: &View, settings: &RenderSettings) -> Result<()> {
-        self.other_denoiser = None;
+        (self.other_denoiser, self.not_doubled) = (None, None);
         let first = |r: &mut Renderer| {
             if r.scene.traced && settings.engine == Engine::Toon {
                 r.background(view, settings, false, &mut |_| true)?;
@@ -420,18 +428,41 @@ impl Renderer {
 
     // ------------------------------------------------------------ the picture in progress
 
-    fn start(&mut self, view: &View, settings: &RenderSettings, whole: bool) -> Result<()> {
-        let mut p = self.params.ok_or_else(|| Error::other("call sync before rendering"))?;
+    /// Can the AI draw this picture from one with a quarter of the pixels? `whole` pictures only.
+    fn doubles(&mut self, view: &View, settings: &RenderSettings) -> bool {
         let (w, h) = (view.width, view.height);
+        let fits = (w | h) & 1 == 0 && w.min(h) >= 128 && settings.use_denoising && settings.denoiser != Denoiser::Builtin && matches!(settings.engine, Engine::Path | Engine::Fast);
+        if settings.upscale != Upscale::On || !fits {
+            return false;
+        }
+        match self.device.can_double(w / 2, h / 2) {
+            Ok(()) => true,
+            // this computer or device does not have it
+            Err(Error::Unsupported(_)) => false,
+            Err(e) => {
+                self.not_doubled = Some(format!("every pixel was traced, which is slower than upscaling: {e}"));
+                false
+            }
+        }
+    }
+    fn start(&mut self, full: &View, settings: &RenderSettings, whole: bool) -> Result<()> {
+        let mut p = self.params.ok_or_else(|| Error::other("call sync before rendering"))?;
+        let (w, h) = (full.width, full.height);
         if w == 0 || h == 0 || w.max(h) > 32768 {
             return Err(Error::invalid(format!("cannot render {w}x{h} pixels; use 1 to 32768 on each side")));
         }
-        let samples = plan(&mut p, view, settings, self.scene.frame, whole)?;
+        let double = whole && self.doubles(full, settings);
+        let view = &if double { halved(full) } else { full.clone() };
+        let (w, h) = (view.width, view.height);
+        let mut samples = plan(&mut p, view, settings, self.scene.frame, whole)?;
+        if double {
+            samples = fewer(&mut p, settings, samples);
+        }
         if p.mode == kt::MODE_PATH {
             self.scene.measure(&mut *self.device, &mut p)?;
             self.params = self.params.map(|q| kt::Params { cells: p.cells, ..q });
         }
-        self.allocate(w, h, p.settings.flags & kt::SET_CATCHERS != 0)?;
+        self.allocate(w, h, p.settings.flags & kt::SET_CATCHERS != 0, double)?;
         if whole && p.mode == kt::MODE_TOON && self.guide_scale(settings) == 2 {
             self.allocate_guides(w, h, 2)?;
             p.settings.flags |= kt::SET_LINES;
@@ -451,13 +482,17 @@ impl Renderer {
         } else {
             [1, 2, 4].into_iter().find(|c| pass_ms <= 25.0 * (c * c) as f32).unwrap_or(8)
         };
-        self.job = Some(Job { p, settings: settings.clone(), view: view.clone(), samples, done: 0, row: 0, pass: 0, coarse, checked: 0, finished: false, trace_ms: 0.0, resolved: false, clean: None, guided: false, lines: None, drawing: None, ahead: false, whole });
+        self.job = Some(Job { p, settings: settings.clone(), view: view.clone(), full: full.clone(), samples, done: 0, row: 0, pass: 0, coarse, checked: 0, finished: false, trace_ms: 0.0, resolved: false, clean: None, guided: false, lines: None, drawing: None, ahead: false, whole });
         Ok(())
     }
     /// Go on in the same buffers after the scene has moved.
-    fn resume(&mut self, view: &View, settings: &RenderSettings, done: u32, seed: u32) -> Result<()> {
+    fn resume(&mut self, full: &View, settings: &RenderSettings, done: u32, seed: u32) -> Result<()> {
         let mut p = self.params.ok_or_else(|| Error::other("call sync before rendering"))?;
-        let samples = plan(&mut p, view, settings, self.scene.frame, true)?;
+        let view = &if self.film.double { halved(full) } else { full.clone() };
+        let mut samples = plan(&mut p, view, settings, self.scene.frame, true)?;
+        if self.film.double {
+            samples = fewer(&mut p, settings, samples);
+        }
         if p.mode == kt::MODE_PATH {
             self.scene.measure(&mut *self.device, &mut p)?;
             self.params = self.params.map(|q| kt::Params { cells: p.cells, ..q });
@@ -472,14 +507,14 @@ impl Renderer {
             p.settings.flags &= !kt::SET_CATCHERS;
         }
         self.point_to_film(&mut p);
-        self.job = Some(Job { p, settings: settings.clone(), view: view.clone(), samples, done, row: 0, pass: 0, coarse: 1, checked: done, finished: false, trace_ms: 0.0, resolved: false, clean: None, guided: false, lines: None, drawing: None, ahead: false, whole: true });
+        self.job = Some(Job { p, settings: settings.clone(), view: view.clone(), full: full.clone(), samples, done, row: 0, pass: 0, coarse: 1, checked: done, finished: false, trace_ms: 0.0, resolved: false, clean: None, guided: false, lines: None, drawing: None, ahead: false, whole: true });
         Ok(())
     }
 
     /// Zeroed buffers for a new picture.
-    fn allocate(&mut self, width: u32, height: u32, catchers: bool) -> Result<()> {
+    fn allocate(&mut self, width: u32, height: u32, catchers: bool, double: bool) -> Result<()> {
         let n = width as usize * height as usize;
-        let same = (self.film.width, self.film.height, self.film.catchers) == (width, height, catchers);
+        let same = (self.film.width, self.film.height, self.film.catchers, self.film.double) == (width, height, catchers, double);
         if !same {
             // give back first: the new ones may only fit then
             for k in std::mem::take(&mut self.film).at.keys() {
@@ -497,6 +532,7 @@ impl Renderer {
             let bytes = match k {
                 OUT_MOTION => n * 8,
                 OUT_COUNT => n.div_ceil(COUNT_BLOCK) * 16,
+                OUT_DENOISED if double => n * 64,
                 _ => n * 16,
             };
             match self.device.output(k, bytes) {
@@ -512,7 +548,7 @@ impl Renderer {
                 }
             }
         }
-        (self.film.width, self.film.height, self.film.catchers) = (width, height, catchers);
+        (self.film.width, self.film.height, self.film.catchers, self.film.double) = (width, height, catchers, double);
         Ok(())
     }
     fn point_to_film(&self, p: &mut kt::Params) {
@@ -547,7 +583,7 @@ impl Renderer {
                 self.resolve(j)?;
                 j.trace_ms += ms(t);
                 (j.coarse, j.p.coarse) = (1, 1);
-                self.allocate(w, h, self.film.catchers)?;
+                self.allocate(w, h, self.film.catchers, self.film.double)?;
                 self.point_to_film(&mut j.p);
                 return Ok(false);
             }
@@ -687,7 +723,7 @@ impl Renderer {
         let mut b = Back { changes: self.scene.changes, view: view.clone(), settings: RenderSettings { use_animated_seed: settings.use_animated_seed, ..s }, key: BACK, rays, trace_ms: j.trace_ms, denoise_ms: 0.0, denoiser: "" };
         if settings.use_denoising {
             let temporal = whole && j.settings.use_animated_seed;
-            let job = DenoiseJob { width: view.width, height: view.height, color: BACK, albedo: OUT_ALBEDO, normal: OUT_NORMAL, flow: whole.then_some(OUT_MOTION), temporal, output: BACK_CLEAN, blend: 0.0 };
+            let job = DenoiseJob { width: view.width, height: view.height, color: BACK, albedo: OUT_ALBEDO, normal: OUT_NORMAL, flow: whole.then_some(OUT_MOTION), temporal, output: BACK_CLEAN, blend: 0.0, double: false };
             if self.optix_denoise(&job, settings.denoiser) {
                 (b.key, b.denoiser) = (BACK_CLEAN, "OptiX");
             } else {
@@ -746,12 +782,12 @@ impl Renderer {
         if j.lines.is_none() {
             self.guide(j, self.guide_scale(&j.settings))?;
             let scale = self.film.guide_scale;
-            let n = j.view.width as usize * j.view.height as usize * (scale * scale) as usize;
+            let n = j.full.width as usize * j.full.height as usize * (scale * scale) as usize;
             let mut g = Guides { scale, normal: vec![[0.0; 4]; n], ids: vec![[0; 2]; n], line: vec![[0.0; 4]; n] };
             self.device.download(GUIDE_NORMAL, bytemuck::cast_slice_mut(&mut g.normal))?;
             self.device.download(GUIDE_IDS, bytemuck::cast_slice_mut(&mut g.ids))?;
             self.device.download(GUIDE_LINE, bytemuck::cast_slice_mut(&mut g.line))?;
-            let mut f = Frame { width: j.view.width, height: j.view.height, pixel_size: j.view.pixel_size(), blur: j.view.blur(), ..Default::default() };
+            let mut f = Frame { width: j.full.width, height: j.full.height, pixel_size: j.full.pixel_size(), blur: j.full.blur(), ..Default::default() };
             g.put_into(&mut f, self.scene.line_color, self.scene.line_from_surface);
             j.lines = Some(f);
         }
@@ -770,10 +806,10 @@ impl Renderer {
     /// Trace them: `scale` rays across each pixel. They stay on the device.
     fn guide(&mut self, j: &mut Job, scale: u32) -> Result<()> {
         if !j.guided {
-            self.allocate_guides(j.view.width, j.view.height, scale)?;
+            let (w, h) = (j.full.width, j.full.height);
+            self.allocate_guides(w, h, scale)?;
             self.point_to_film(&mut j.p);
-            let mut p = kt::Params { mode: kt::MODE_GUIDES, coarse: 1, samples: scale * scale, y0: 0, ..j.p };
-            let (w, h) = (j.view.width, j.view.height);
+            let mut p = kt::Params { mode: kt::MODE_GUIDES, coarse: 1, samples: scale * scale, y0: 0, width: w, height: h, ..j.p };
             // far cheaper than a pass of the path tracer, but on a big picture still worth cutting
             let rows = if self.device.kind() == Device::Cpu { h } else { (24_000_000 / (w * p.samples)).max(1) };
             while p.y0 < h {
@@ -792,7 +828,7 @@ impl Renderer {
         let start = Instant::now();
         self.guide(j, self.guide_scale(&j.settings))?;
         log::debug!("line buffers {:.1} ms", ms(start));
-        post::net(&mut *self.device, &j.p, set, &j.view, &mut self.beside)
+        post::net(&mut *self.device, &kt::Params { width: j.full.width, height: j.full.height, ..j.p }, set, &j.full, &mut self.beside)
     }
     /// Let the processor draw the ink that [`Renderer::develop`] will ask for, if it does as the scene says.
     fn draw_ahead(&mut self, j: &mut Job) -> Result<()> {
@@ -825,14 +861,14 @@ impl Renderer {
         let mut denoised = false;
         if wanted && set.denoiser != Denoiser::Builtin {
             let temporal = j.whole && self.is_next_frame(&j.view);
-            let job = DenoiseJob { width: w, height: h, color: OUT_COLOR, albedo: OUT_ALBEDO, normal: OUT_NORMAL, flow: j.whole.then_some(OUT_MOTION), temporal, output: OUT_DENOISED, blend: 0.0 };
+            let job = DenoiseJob { width: w, height: h, color: OUT_COLOR, albedo: OUT_ALBEDO, normal: OUT_NORMAL, flow: j.whole.then_some(OUT_MOTION), temporal, output: OUT_DENOISED, blend: 0.0, double: self.film.double };
             denoised = self.optix_denoise(&job, set.denoiser);
             stats.denoise_ms = ms(start);
         }
         if j.whole {
             self.last = Some((j.view.camera.clone(), self.scene.frame, w, h));
         }
-        stats.denoiser = if denoised { "OptiX" } else if wanted { "built-in" } else { "" }.into();
+        stats.denoiser = if denoised && self.film.double { "OptiX, upscaled" } else if denoised { "OptiX" } else if wanted { "built-in" } else { "" }.into();
         if let Some(b) = self.back.as_ref().filter(|_| j.p.settings.flags & kt::SET_LAYERS != 0) {
             stats.rays += b.rays;
             stats.trace_ms += b.trace_ms;
@@ -864,23 +900,32 @@ impl Renderer {
         if c.noisy {
             self.lines(j)?;
         }
-        let n = j.view.width as usize * j.view.height as usize;
+        let double = self.film.double;
+        let (w, n) = (j.view.width as usize, j.view.width as usize * j.view.height as usize);
         let inked = j.lines.is_some();
         let mut f = match j.lines.take() {
             Some(l) => l,
-            None => Frame { width: j.view.width, height: j.view.height, aux_scale: 1, pixel_size: j.view.pixel_size(), ..Default::default() },
+            None => Frame { width: j.full.width, height: j.full.height, aux_scale: 1, pixel_size: j.full.pixel_size(), ..Default::default() },
         };
         f.stats = c.stats;
-        f.color = vec![[0.0; 4]; n];
+        f.color = vec![[0.0; 4]; if c.key == OUT_DENOISED && double { n * 4 } else { n }];
         self.device.download(c.key, bytemuck::cast_slice_mut(&mut f.color))?;
+        if f.color.len() == n && double {
+            f.color = doubled(&f.color, w);
+        }
         if j.whole || inked {
             let mut a = vec![[0f32; 4]; n];
             self.device.download(OUT_ALBEDO, bytemuck::cast_slice_mut(&mut a))?;
+            let a = if double { doubled(&a, w) } else { a };
             f.albedo = a.par_iter().map(|a| [a[0], a[1], a[2]]).collect();
         }
         if j.whole {
             f.motion = vec![[0.0; 2]; n];
             self.device.download(OUT_MOTION, bytemuck::cast_slice_mut(&mut f.motion))?;
+            if double {
+                f.motion.par_iter_mut().for_each(|m| *m = m.map(|v| v * 2.0));
+                f.motion = doubled(&f.motion, w);
+            }
         }
         if c.noisy {
             let start = Instant::now();
@@ -921,8 +966,29 @@ impl Guides {
 
 /// Samples per pixel at the edges of a TOON picture.
 const FINE: u32 = 16;
+/// How much of the pixel filter stays when the AI doubles the picture.
+const UPSCALED_FILTER: f32 = 0.67;
 /// Samples between two looks for clean pixels.
 const ADAPTIVE_STEP: u32 = 16;
+
+/// The same picture with half the width and height.
+fn halved(v: &View) -> View {
+    View { width: v.width / 2, height: v.height / 2, ..v.clone() }
+}
+/// Twice as wide and high: every pixel becomes four.
+fn doubled<T: Copy + Send + Sync>(a: &[T], width: usize) -> Vec<T> {
+    let w = width * 2;
+    (0..a.len() * 4).into_par_iter().map(|i| a[i / w / 2 * width + i % w / 2]).collect()
+}
+/// Settings for a picture that the AI will double; returns how many samples to take instead of `samples`.
+fn fewer(p: &mut kt::Params, s: &RenderSettings, samples: u32) -> u32 {
+    // textures as sharp as the finished picture needs them, and no blur over the neighbours
+    p.camera.detail = 0.5;
+    p.settings.filter_width = (s.filter_width * UPSCALED_FILTER).clamp(0.01, 10.0);
+    let samples = if s.engine == Engine::Fast { samples } else { (samples / 8).max(samples.min(8)) };
+    p.settings.log2_samples = samples.next_power_of_two().ilog2().min(16);
+    samples
+}
 
 fn ms(t: Instant) -> f32 {
     t.elapsed().as_secs_f32() * 1e3
@@ -964,7 +1030,8 @@ fn plan(p: &mut kt::Params, view: &View, s: &RenderSettings, frame: f32, whole: 
         focus: view.camera.focus_distance.max(1e-3),
         clip_start: c.clip_start.max(0.0),
         clip_end: c.clip_end.max(c.clip_start + 1e-3),
-        pad: [0; 2],
+        detail: 1.0,
+        pad: 0,
     };
     (p.width, p.height, p.x0, p.y0, p.coarse, p.samples) = (view.width, view.height, 0, 0, 1, 1);
 

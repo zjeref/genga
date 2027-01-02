@@ -226,7 +226,7 @@ fn size(d: &Doc, wide: u32) -> (u32, u32) {
 }
 /// What the film shows at the current frame, with everything on the time line.
 pub(super) fn seen(s: &mut Session, docs: &[&Doc], wide: u32) -> Result<Vec<RgbaImage>> {
-    let look = super::film::Look { engine: None, samples: Some(24), motion_blur: Some(false) };
+    let look = super::film::Look { engine: None, samples: Some(24), motion_blur: Some(false), ..Default::default() };
     docs.iter()
         .map(|d| {
             let (size, frame) = (size(d, wide), d.scene.frame_current);
@@ -306,7 +306,7 @@ pub(super) fn alone(s: &mut Session, strip: &str) -> Result<RgbaImage> {
     d.scene_mut().fps = s.doc.scene.fps;
     d.scene_mut().frame_current = frame;
     d.scene_mut().strips = vec![x];
-    let look = super::film::Look { engine: None, samples: Some(24), motion_blur: Some(false) };
+    let look = super::film::Look { engine: None, samples: Some(24), motion_blur: Some(false), ..Default::default() };
     let size = size(&d, WIDE);
     let (mut p, notes) = strip::with_renderer_on(s, &d, |doc, r, tell| super::film::pictures(doc, &[frame], size, &look, r, &mut |x| tell(x, "strip")))?;
     notes.into_iter().for_each(|n| s.note(n));

@@ -67,6 +67,10 @@ pub(crate) trait Backend: Send {
         Ok(())
     }
 
+    /// Get ready for a [`DenoiseJob`] with `double` that gets pictures of this size. An error says why not.
+    fn can_double(&mut self, _width: u32, _height: u32) -> Result<()> {
+        Err(Error::unsupported("only an NVIDIA RTX card with OptiX can double a picture"))
+    }
     /// AI denoising on the device. When there is none here, that is an error too, and its text says why:
     /// show it as a warning and use `post::denoise`. (Never `Ok(false)`: nobody would hear of it.)
     fn denoise(&mut self, _job: &DenoiseJob) -> Result<bool> {
@@ -103,6 +107,8 @@ pub(crate) struct DenoiseJob {
     pub output: Key,
     /// 0 = fully denoised .. 1 = untouched
     pub blend: f32,
+    /// `output` is twice as wide and high as the rest. Only with `flow`, see [`Backend::can_double`]
+    pub double: bool,
 }
 
 /// Open the wanted device, or the best one for `Auto`.
@@ -153,7 +159,7 @@ pub fn prepare(device: Device, engine: Engine) -> Result<bool> {
         drop(states);
         if let (Ok(mut d), integrator::PATH) = (opened, main) {
             // smoke, skin and the like: not needed for the first picture
-            _ = [integrator::SKIN, integrator::FOG].into_iter().try_for_each(|k| d.prepare(k));
+            _ = [integrator::SKIN, integrator::NEARBY, integrator::FOG].into_iter().try_for_each(|k| d.prepare(k));
         }
     });
     Ok(false)
@@ -202,6 +208,7 @@ macro_rules! kernel_files {
         [
             include_str!(concat!("../../kernels/", $kind, "/path.ptx")),
             include_str!(concat!("../../kernels/", $kind, "/skin.ptx")),
+            include_str!(concat!("../../kernels/", $kind, "/nearby.ptx")),
             include_str!(concat!("../../kernels/", $kind, "/fog.ptx")),
             include_str!(concat!("../../kernels/", $kind, "/full.ptx")),
             include_str!(concat!("../../kernels/", $kind, "/toon.ptx")),

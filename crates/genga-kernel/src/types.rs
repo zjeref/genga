@@ -152,6 +152,8 @@ pub struct Cells {
 pub const INST_CATCHER: u32 = 1;
 /// cuts a hole in the picture
 pub const INST_HOLDOUT: u32 = 2;
+/// one of its materials asks about its surroundings, see `MaterialData::asks`
+pub const INST_ASKS: u32 = 4;
 
 // Instance masks of rays. The first four are Blender's visibility switches.
 pub const SEE_CAMERA: u32 = 1;
@@ -183,7 +185,11 @@ pub struct MaterialData {
     pub index: f32,
     /// what is inside, unless MAT_THICK_STEPS
     pub medium: Medium,
-    pub pad: u32,
+    /// its program for light that bounces off it unseen: no bumps, nothing asked
+    pub far: u32,
+    /// what it always asks about its surroundings: where in the code that is written, or !0
+    pub asks: u32,
+    pub pad: [u32; 3],
 }
 pub const MAT_CONSTANT: u32 = 1;
 pub const MAT_CLEAR: u32 = 2;
@@ -199,6 +205,8 @@ pub const MAT_CEL: u32 = 128;
 pub const MAT_TRACED: u32 = 256;
 /// seen through materials with "See Through"
 pub const MAT_OVER: u32 = 512;
+/// for light that bounces off it unseen it is alike everywhere, see `MaterialData::far`
+pub const MAT_FAR_CONSTANT: u32 = 1024;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -247,7 +255,9 @@ pub struct Camera {
     pub focus: f32,
     pub clip_start: f32,
     pub clip_end: f32,
-    pub pad: [u32; 2],
+    /// how wide a ray is for textures, in pixels
+    pub detail: f32,
+    pub pad: u32,
 }
 pub const CAMERA_PERSP: u32 = 0;
 pub const CAMERA_ORTHO: u32 = 1;
@@ -333,8 +343,10 @@ pub const SET_FAST: u32 = 32;
 // what the lean path kernel cannot do, see `integrator::kernel_of`
 /// light under the skin, shadows of clear things, glowing textures
 pub const SET_RICH: u32 = 256;
-/// shadow catchers, toon materials, the Ambient Occlusion node
+/// shadow catchers, toon materials, questions that are only known while a material runs
 pub const SET_RARE: u32 = 512;
+/// some material asks what is near it: the Ambient Occlusion node
+pub const SET_NEARBY: u32 = 32768;
 /// `MODE_TOON` fills the buffers for ink lines as well (`guide_scale` is 2)
 pub const SET_LINES: u32 = 1024;
 /// two layers: `MODE_TOON` leaves holes where `MAT_TRACED` is seen, `MODE_PATH` looks through all the rest

@@ -37,6 +37,8 @@ struct Image {
     transparent: Option<bool>,
     /// remove the remaining noise
     denoise: Option<bool>,
+    /// true makes PATH 10 to 20 times faster and a little softer, see render.settings. Default: as the scene says
+    upscale: Option<bool>,
     /// "combined" is the finished picture. The others show one buffer: depth (near = bright), normal
     /// (world XYZ as RGB), albedo (colours without light), objects (one colour each)
     #[schemars(extend("enum" = PASSES))]
@@ -81,6 +83,7 @@ fn image(s: &mut Session, p: Image) -> Result<Value> {
     r.samples = p.samples.unwrap_or(r.samples);
     r.film_transparent = p.transparent.unwrap_or(r.film_transparent);
     r.use_denoising = p.denoise.unwrap_or(r.use_denoising);
+    r.upscale = p.upscale.map_or(r.upscale, |u| if u { Upscale::On } else { Upscale::Off });
     if p.samples == Some(0) {
         return Err(Error::invalid("samples must be at least 1"));
     }
@@ -309,6 +312,12 @@ struct Settings {
     denoise: Option<bool>,
     #[schemars(with = "Option<String>", extend("enum" = ["AUTO", "OPTIX", "BUILTIN"]))]
     denoiser: Option<Denoiser>,
+    /// ON makes PATH 10 to 20 times faster (FAST: about twice): a quarter of the pixels is traced, in PATH with
+    /// an eighth of the `samples`, and the
+    /// AI denoiser draws the full size; very fine patterns get a little softer. OFF traces every pixel. AUTO:
+    /// films yes, single pictures no. Needs an NVIDIA RTX card, elsewhere nothing changes
+    #[schemars(with = "Option<String>", extend("enum" = ["AUTO", "ON", "OFF"]))]
+    upscale: Option<Upscale>,
     /// how often light may bounce in all
     max_bounces: Option<u32>,
     diffuse_bounces: Option<u32>,
@@ -381,6 +390,7 @@ fn settings(s: &mut Session, p: Settings) -> Result<Value> {
     number("noise_threshold", &mut r.adaptive_threshold, p.noise_threshold, 0.0001, 1.0)?;
     set(&mut r.use_denoising, p.denoise);
     set(&mut r.denoiser, p.denoiser);
+    set(&mut r.upscale, p.upscale);
     number("max_bounces", &mut r.max_bounces, p.max_bounces, 0, 1024)?;
     number("diffuse_bounces", &mut r.diffuse_bounces, p.diffuse_bounces, 0, 1024)?;
     number("glossy_bounces", &mut r.glossy_bounces, p.glossy_bounces, 0, 1024)?;
@@ -409,7 +419,7 @@ fn settings(s: &mut Session, p: Settings) -> Result<Value> {
     let (w, h) = r.size();
     Ok(json!({
         "engine": r.engine, "view_transform": view, "device": r.device, "width": r.resolution_x, "height": r.resolution_y, "percentage": r.resolution_percentage, "pixels": [w, h],
-        "samples": r.samples, "preview_samples": r.preview_samples, "adaptive": r.use_adaptive_sampling, "noise_threshold": r.adaptive_threshold, "denoise": r.use_denoising, "denoiser": r.denoiser,
+        "samples": r.samples, "preview_samples": r.preview_samples, "adaptive": r.use_adaptive_sampling, "noise_threshold": r.adaptive_threshold, "denoise": r.use_denoising, "denoiser": r.denoiser, "upscale": r.upscale,
         "max_bounces": r.max_bounces, "diffuse_bounces": r.diffuse_bounces, "glossy_bounces": r.glossy_bounces, "transmission_bounces": r.transmission_bounces,
         "transparent_bounces": r.transparent_max_bounces, "volume_bounces": r.volume_bounces, "clamp_direct": r.sample_clamp_direct, "clamp_indirect": r.sample_clamp_indirect,
         "blur_glossy": r.blur_glossy, "caustics": r.use_caustics, "seed": r.seed, "animated_seed": r.use_animated_seed, "filter_width": r.filter_width, "transparent": r.film_transparent,

@@ -207,6 +207,10 @@ struct Quality {
     /// auto, gpu (OptiX), cuda or cpu
     #[arg(long)]
     device: Option<String>,
+    /// true: trace a quarter of the pixels and let the AI draw the full size, PATH is 10 to 20 times faster
+    /// (NVIDIA RTX). Default: true for films, false for pictures
+    #[arg(long)]
+    upscale: Option<bool>,
 }
 #[derive(Args)]
 struct Render {

@@ -465,6 +465,7 @@ const TABLE: &[(&str, &str, &str)] = &[
     ("adaptive_threshold", "0..1 /0.0005 .4", "Smaller is cleaner"),
     ("use_denoising", "", "Remove the last noise"),
     ("denoiser", "=AUTO:Automatic|OPTIX|BUILTIN:Built_in", ""),
+    ("upscale", "=AUTO:For_films|ON|OFF", "Trace a quarter of the pixels and let the AI draw the full size: PATH is 10 to 20 times faster (NVIDIA RTX)"),
     ("max_bounces", "0..1024 ~0..32", "How often light bounces"),
     ("diffuse_bounces", "0..1024 ~0..32", ""),
     ("glossy_bounces", "0..1024 ~0..32", ""),
@@ -579,7 +580,7 @@ mod tests {
         };
         let d = Doc::startup();
         let scene = d.to_value(Kind::Scene, "").unwrap();
-        for p in ["render.engine", "render.device", "render.denoiser", "view.view_transform", "view.look", "line.mode", "tool.snap_element", "tool.proportional_falloff", "tool.transform_pivot_point", "tool.transform_orientation"] {
+        for p in ["render.engine", "render.device", "render.denoiser", "render.upscale", "view.view_transform", "view.look", "line.mode", "tool.snap_element", "tool.proportional_falloff", "tool.transform_pivot_point", "tool.transform_orientation"] {
             check(Kind::Scene, scene.clone(), p);
         }
         for p in ["rotation_mode", "display_type", "empty_display_type"] {

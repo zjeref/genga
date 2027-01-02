@@ -311,7 +311,7 @@ fn prepare(s: &mut Session) {
     done.store(true, Relaxed);
 }
 fn quality(q: &Quality, v: &mut Value) {
-    for (k, x) in [("engine", q.engine.as_ref().map(|v| json!(v))), ("samples", q.samples.map(|v| json!(v))), ("width", q.width.map(|v| json!(v))), ("height", q.height.map(|v| json!(v))), ("device", q.device.as_ref().map(|v| json!(v)))] {
+    for (k, x) in [("engine", q.engine.as_ref().map(|v| json!(v))), ("samples", q.samples.map(|v| json!(v))), ("width", q.width.map(|v| json!(v))), ("height", q.height.map(|v| json!(v))), ("device", q.device.as_ref().map(|v| json!(v))), ("upscale", q.upscale.map(|v| json!(v)))] {
         if let Some(x) = x {
             v[k] = x;
         }

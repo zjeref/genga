@@ -12,26 +12,30 @@
 use crate::{bsdf, develop, film, math::*, path::{self, *}, sampling::*, shade::*, svm, toon, trace::*, types::*, volume};
 
 /// Names of the kernels; [`kernel_of`] says which one a launch needs.
-pub const KERNELS: [&str; 7] = ["path", "skin", "fog", "full", "toon", "solid", "film"];
+pub const KERNELS: [&str; 8] = ["path", "skin", "nearby", "fog", "full", "toon", "solid", "film"];
 /// path tracing of plain surfaces
 pub const PATH: usize = 0;
 /// ... and light under the skin, shadows of leaves and coloured glass, glowing textures
 pub const SKIN: usize = 1;
-/// ... and media
-pub const FOG: usize = 2;
-/// ... and shadow catchers, toon materials, the Ambient Occlusion node
-pub const FULL: usize = 3;
+/// ... and materials that ask what is near them (the Ambient Occlusion node: worn edges, dirt in corners)
+pub const NEARBY: usize = 2;
+/// light under the skin, clear shadows and media
+pub const FOG: usize = 3;
+/// all of it, and shadow catchers, toon materials and questions that are only known while a material runs
+pub const FULL: usize = 4;
 /// anime, buffers for ink lines
-pub const TOON: usize = 4;
-pub const SOLID: usize = 5;
+pub const TOON: usize = 5;
+pub const SOLID: usize = 6;
 /// averages, clean pixels, counting, the finished picture: no rays
-pub const FILM: usize = 6;
+pub const FILM: usize = 7;
 
 #[inline(always)]
 pub fn kernel_of(p: &Params) -> usize {
     match p.mode {
         MODE_PATH if p.settings.flags & SET_RARE != 0 => FULL,
+        MODE_PATH if p.settings.flags & (SET_VOLUMES | SET_NEARBY) == SET_VOLUMES | SET_NEARBY => FULL,
         MODE_PATH if p.settings.flags & SET_VOLUMES != 0 => FOG,
+        MODE_PATH if p.settings.flags & SET_NEARBY != 0 => NEARBY,
         MODE_PATH if p.settings.flags & SET_RICH != 0 => SKIN,
         MODE_PATH => PATH,
         MODE_CELLS => FOG,
@@ -48,6 +52,7 @@ pub unsafe fn pixel<T: Tracer>(p: &Params, tracer: &T, x: u32, y: u32) {
         match kernel_of(p) {
             PATH => pixel_of::<T, PATH>(p, tracer, x, y),
             SKIN => pixel_of::<T, SKIN>(p, tracer, x, y),
+            NEARBY => pixel_of::<T, NEARBY>(p, tracer, x, y),
             FOG => pixel_of::<T, FOG>(p, tracer, x, y),
             FULL => pixel_of::<T, FULL>(p, tracer, x, y),
             TOON => pixel_of::<T, TOON>(p, tracer, x, y),
@@ -64,9 +69,10 @@ pub unsafe fn pixel_of<T: Tracer, const KERNEL: usize>(p: &Params, tracer: &T, x
         match KERNEL {
             PATH => path::pixel::<T, 0>(p, tracer, x, y),
             SKIN => path::pixel::<T, { WITH_SKIN | WITH_CLEAR }>(p, tracer, x, y),
+            NEARBY => path::pixel::<T, { WITH_SKIN | WITH_CLEAR | WITH_NEARBY }>(p, tracer, x, y),
             FOG if p.mode == MODE_CELLS => volume::measure::<T>(p, x, y),
             FOG => path::pixel::<T, { WITH_SKIN | WITH_CLEAR | WITH_MEDIA }>(p, tracer, x, y),
-            FULL => path::pixel::<T, { WITH_SKIN | WITH_CLEAR | WITH_MEDIA | WITH_RARE }>(p, tracer, x, y),
+            FULL => path::pixel::<T, { WITH_SKIN | WITH_CLEAR | WITH_MEDIA | WITH_RARE | WITH_NEARBY }>(p, tracer, x, y),
             TOON => toon::pixel(p, tracer, x, y),
             SOLID => toon::solid(p, tracer, x, y),
             _ => match p.mode {
@@ -182,7 +188,8 @@ pub(crate) unsafe fn closure<T: Tracer>(p: &Params, tracer: &T, m: &MaterialData
             return constant(p, s, through);
         }
         tracer.reorder(s.material, 6);
-        answered(tracer, s.off, s.input.rnd, |answers, known| input_program::<T>(p, s.input, start, through, answers, known))
+        let given = ahead(p, tracer, m.asks, s, s.input.rnd, Question::MANY);
+        answered(tracer, s.off, s.input.rnd, |answers, known| input_program::<T>(p, s.input, start, through, given, answers, known))
     }
 }
 /// Run a program until all its questions are answered.
@@ -202,6 +209,32 @@ pub(crate) unsafe fn answered<T: Tracer>(tracer: &T, off: f32, rnd: V2, run: imp
             _ => answers.w = open,
         }
         known += 1;
+    }
+}
+/// The answers to what a material always asks, before its program runs. `asks`: see `MaterialData::asks`.
+#[inline(always)]
+pub(crate) unsafe fn ahead<T: Tracer>(p: &Params, tracer: &T, asks: u32, s: &Spot, rnd: V2, most: u32) -> V4 {
+    unsafe {
+        let mut given = V4::splat(1.0);
+        if asks == !0 {
+            return given;
+        }
+        let list = p.programs.code.add(asks as usize);
+        let count = *list;
+        let mut k = 0;
+        while k < count {
+            let (what, distance) = (*list.add(1 + 2 * k as usize), f32::from_bits(*list.add(2 + 2 * k as usize)));
+            let n = if what & 0x8000 != 0 { -s.input.normal } else { s.input.normal };
+            let open = openness(tracer, &Question { p: s.input.position, n, distance, samples: what & 0xff }.at_most(most), s.off, rnd);
+            match k {
+                0 => given.x = open,
+                1 => given.y = open,
+                2 => given.z = open,
+                _ => given.w = open,
+            }
+            k += 1;
+        }
+        given
     }
 }
 /// Share of rays over the hemisphere around `q.n` that meet nothing within `q.distance`.
@@ -298,15 +331,27 @@ pub(crate) unsafe extern "C" fn surface_program<T: Tracer>(p: &Params, hit: Hit,
         let inst = &*aligned(p.instances.add(hit.instance as usize));
         let (mut s, corners) = locate(p, inst, &hit, d, travelled, width, ray, depth, rnd, false);
         detail(p, inst, &hit, &mut s, &corners, v2(p.width as f32, p.height as f32));
-        svm::material_apart(&p.programs, start, through, &s.input, &Questions::new(V4::splat(1.0), Questions::MOST))
+        svm::material_apart(&p.programs, start, through, &s.input, &Questions::new(V4::splat(1.0), V4::splat(1.0), Questions::MOST))
     }
 }
-/// The same for a hit that is worked out already, and for materials that ask for rays (see [`answered`]).
+/// The same for materials that ask about their surroundings, with the answers that were known in advance.
 #[inline(never)]
 #[allow(improper_ctypes_definitions)]
-pub(crate) unsafe extern "C" fn input_program<T: Tracer>(p: &Params, input: ShadeInput, start: u32, through: bool, answers: V4, known: u32) -> (Closure, Question) {
+pub(crate) unsafe extern "C" fn given_program<T: Tracer>(p: &Params, hit: Hit, d: V3, travelled: f32, width: f32, ray: u32, depth: u32, rnd: V2, start: u32, through: bool, given: V4) -> Closure {
     unsafe {
-        let q = Questions::new(answers, known);
+        let p = T::launched(p);
+        let inst = &*aligned(p.instances.add(hit.instance as usize));
+        let (mut s, corners) = locate(p, inst, &hit, d, travelled, width, ray, depth, rnd, false);
+        detail(p, inst, &hit, &mut s, &corners, v2(p.width as f32, p.height as f32));
+        svm::material_apart(&p.programs, start, through, &s.input, &Questions::new(given, V4::splat(1.0), Questions::MOST))
+    }
+}
+/// The same for a hit that is worked out already (see [`answered`]).
+#[inline(never)]
+#[allow(improper_ctypes_definitions)]
+pub(crate) unsafe extern "C" fn input_program<T: Tracer>(p: &Params, input: ShadeInput, start: u32, through: bool, given: V4, answers: V4, known: u32) -> (Closure, Question) {
+    unsafe {
+        let q = Questions::new(given, answers, known);
         let c = svm::material_apart(&T::launched(p).programs, start, through, &input, &q);
         (c, q.next.get())
     }

@@ -317,7 +317,7 @@ fn noise_job(d: &mut dyn Backend, width: u32, height: u32) {
     for k in 1..=4 {
         d.output(k, width as usize * height as usize * 16).unwrap();
     }
-    let job = DenoiseJob { width, height, color: 1, albedo: 2, normal: 3, flow: None, temporal: false, output: 4, blend: 0.0 };
+    let job = DenoiseJob { width, height, color: 1, albedo: 2, normal: 3, flow: None, temporal: false, output: 4, blend: 0.0, double: false };
     assert!(d.denoise(&job).unwrap());
 }
 
@@ -369,7 +369,7 @@ fn denoised(d: &mut optix::Optix, p: &Painting, w: u32, flow: Option<f32>, blend
         d.upload(5, bytemuck::cast_slice(&vec![[f, 0.0]; p.noisy.len()])).unwrap();
     }
     let output = if in_place { 1 } else { 4 };
-    let job = DenoiseJob { width: w, height: p.noisy.len() as u32 / w, color: 1, albedo: 2, normal: 3, flow: flow.map(|_| 5), temporal: flow.is_some(), output, blend };
+    let job = DenoiseJob { width: w, height: p.noisy.len() as u32 / w, color: 1, albedo: 2, normal: 3, flow: flow.map(|_| 5), temporal: flow.is_some(), output, blend, double: false };
     assert!(d.denoise(&job).unwrap());
     let mut out = vec![[0f32; 4]; p.noisy.len()];
     d.download(output, bytemuck::cast_slice_mut(&mut out)).unwrap();
@@ -431,13 +431,59 @@ fn films_do_not_flicker() {
     assert!(helped.1 < 0.75 * alone.1 && helped.0 < alone.0 && helped.1 < wrong.1);
 }
 
+/// Half as wide and high: every pixel is the average of four.
+fn small(p: &Painting, w: u32) -> Painting {
+    let w = w as usize;
+    let half = |a: &[[f32; 4]]| -> Vec<[f32; 4]> {
+        (0..a.len() / 4).map(|i| { let at = i / (w / 2) * 2 * w + i % (w / 2) * 2; std::array::from_fn(|k| [0, 1, w, w + 1].iter().map(|o| a[at + o][k]).sum::<f32>() * 0.25) }).collect()
+    };
+    Painting { clean: half(&p.clean), noisy: half(&p.noisy), albedo: half(&p.albedo), normal: half(&p.normal) }
+}
+/// A quarter of the pixels goes in, the whole picture comes out; motion is told in small pixels.
+#[test]
+fn doubling_brings_back_the_big_picture() {
+    let Ok(mut d) = optix::Optix::new() else { return };
+    let mut tiled = optix::Optix::new().unwrap();
+    tiled.most_denoised_at_once = 4 * 200 * 200;
+    // (the second size does not fill whole blocks)
+    for (w, h) in [(1280, 768), (1100, 620)] {
+        let step = 8.0;
+        let film: Vec<Painting> = (0..5).map(|k| painting(w, h, k as f32 * step, k)).collect();
+        let run = |d: &mut optix::Optix, flow: f32| {
+            assert!(d.can_double(w / 2, h / 2).is_ok());
+            let mut out = vec![[0f32; 4]; (w * h) as usize];
+            for (k, p) in film.iter().enumerate() {
+                let p = small(p, w);
+                for (k, b) in [(1, &p.noisy), (2, &p.albedo), (3, &p.normal)] {
+                    d.output(k, b.len() * 16).unwrap();
+                    d.upload(k, bytemuck::cast_slice(b)).unwrap();
+                }
+                d.output(4, out.len() * 16).unwrap();
+                d.upload(5, bytemuck::cast_slice(&vec![[flow, 0.0]; p.noisy.len()])).unwrap();
+                assert!(d.denoise(&DenoiseJob { width: w / 2, height: h / 2, color: 1, albedo: 2, normal: 3, flow: Some(5), temporal: k > 0, output: 4, blend: 0.0, double: true }).unwrap());
+            }
+            d.download(4, bytemuck::cast_slice_mut(&mut out)).unwrap();
+            out
+        };
+        let truth = &film[4].clean;
+        let plain: Vec<[f32; 4]> = { let s = small(&film[4], w); (0..truth.len()).map(|i| s.clean[i / w as usize / 2 * (w as usize / 2) + i % w as usize / 2]).collect() };
+        let [right, double, wrong] = [step / 2.0, step, -step].map(|f| difference(&run(&mut d, f), truth));
+        let (a, b) = (run(&mut d, step / 2.0), run(&mut tiled, step / 2.0));
+        let last = (w * (h - 1)) as usize..;
+        println!("{w}x{h}: error {right:.4}, with twice the motion {double:.4}, with the wrong motion {wrong:.4}; clean small pixels {:.4}; last row {:.4}; tiles {:.4}", difference(&plain, truth), difference(&a[last.clone()], &truth[last.clone()]), difference(&a, &b));
+        assert!(right < double && right < wrong && right < 0.06);
+        assert!(difference(&a[last.clone()], &truth[last]) < 3.0 * right && difference(&a, &b) < 0.01);
+        assert!(a.iter().all(|c| (c[3] - 1.0).abs() < 1e-2), "covered everywhere");
+    }
+}
+
 /// Whoever does not get the AI denoiser hears why, also through the renderer.
 #[test]
 fn no_denoiser_without_a_reason() {
     let optix = devices().swap_remove(0);
     for (name, mut d) in devices_here() {
         (1..=4).for_each(|k| _ = d.output(k, 64 * 64 * 16).unwrap());
-        let job = DenoiseJob { width: 64, height: 64, color: 1, albedo: 2, normal: 3, flow: None, temporal: false, output: 4, blend: 0.0 };
+        let job = DenoiseJob { width: 64, height: 64, color: 1, albedo: 2, normal: 3, flow: None, temporal: false, output: 4, blend: 0.0, double: false };
         match d.denoise(&job) {
             Ok(done) => assert!(done && optix.available && d.kind() != Device::Cpu, "{name}"),
             Err(e) => {
@@ -520,6 +566,37 @@ fn every_device_paints_the_same_picture() {
         println!("{device:?}: {far} of {} pixels differ, {:.4} on average", c.len(), difference(&c, cpu));
         assert!(far * 20 < c.len() && difference(&c, cpu) < 0.01, "{device:?}");
     }
+}
+
+/// With [`RenderSettings::upscale`] a quarter of the rays makes nearly the same picture, in full size and with
+/// all its buffers; where that cannot be done every pixel is traced.
+#[test]
+fn upscaled_pictures_look_the_same() {
+    let scene = still_life();
+    let (w, h) = (480u32, 288u32);
+    let take = |device: Device, w: u32, h: u32, samples: u32, upscale: Upscale| {
+        let mut r = crate::Renderer::new(device).ok()?;
+        r.sync(&scene).unwrap();
+        let view = crate::View { width: w, height: h, ..crate::View::of(&scene).unwrap() };
+        let set = RenderSettings { samples, upscale, use_adaptive_sampling: false, ..Default::default() };
+        let f = r.render(&view, &set, &mut |_| true).unwrap();
+        r.trace(&view, &set, &mut |_| true).unwrap();
+        let (image, _) = r.develop(&scene.scene, 1.0).unwrap();
+        assert_eq!(image.dimensions(), (w, h));
+        let n = (w * h) as usize;
+        assert_eq!((f.width, f.height, f.color.len(), f.albedo.len(), f.motion.len(), f.normal.len(), f.depth.len()), (w, h, n, n, n, n, n));
+        Some((f, r.warnings()))
+    };
+    let Some((clean, _)) = take(Device::Optix, w, h, 1024, Upscale::Off) else { return };
+    let (quick, notes) = take(Device::Optix, w, h, 128, Upscale::On).unwrap();
+    println!("upscaled: {:.4} away from the clean picture with {} instead of {} million rays", difference(&quick.color, &clean.color), quick.stats.rays / 1_000_000, clean.stats.rays / 1_000_000);
+    assert!(quick.stats.denoiser == "OptiX, upscaled" && notes.is_empty(), "{} {notes:?}", quick.stats.denoiser);
+    assert!(quick.stats.rays * 100 < clean.stats.rays && difference(&quick.color, &clean.color) < 0.03);
+    // single pictures only when asked; not with an odd number of pixels, not without the card
+    assert_eq!(take(Device::Optix, w, h, 8, Upscale::Auto).unwrap().0.stats.denoiser, "OptiX");
+    assert_eq!(take(Device::Optix, w + 1, h, 8, Upscale::On).unwrap().0.stats.denoiser, "OptiX");
+    let (f, notes) = take(Device::Cpu, 160, 128, 8, Upscale::On).unwrap();
+    assert!(f.stats.denoiser == "built-in" && notes.is_empty(), "{notes:?}");
 }
 
 /// A picture is cut into strips as time allows, and a slow moment cuts it differently. Once the ink lines
@@ -913,7 +990,7 @@ fn denoising_speed() {
         for flow in [None, Some(0.0)] {
             let p = painting(w, h, 0.0, 1);
             denoised(&mut d, &p, w, flow, 0.0, false);
-            let job = DenoiseJob { width: w, height: h, color: 1, albedo: 2, normal: 3, flow: flow.map(|_| 5), temporal: flow.is_some(), output: 4, blend: 0.0 };
+            let job = DenoiseJob { width: w, height: h, color: 1, albedo: 2, normal: 3, flow: flow.map(|_| 5), temporal: flow.is_some(), output: 4, blend: 0.0, double: false };
             let mut run = |job: &DenoiseJob| { let s = std::time::Instant::now(); d.denoise(job).unwrap(); s.elapsed().as_secs_f32() * 1e3 };
             let mut t: Vec<f32> = (0..20).map(|_| run(&job)).collect();
             t.sort_by(f32::total_cmp);

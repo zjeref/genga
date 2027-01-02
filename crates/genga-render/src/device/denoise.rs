@@ -77,6 +77,9 @@ struct Settings {
 }
 const AOV: c_uint = 0x2324;
 const TEMPORAL_AOV: c_uint = 0x2326;
+/// makes the picture twice as wide and high while it cleans it. Everything that goes in has the small size;
+/// the result, the last result and the network's own memory have the big one
+const TEMPORAL_DOUBLE: c_uint = 0x2328;
 
 /// The network, set up for one size of picture, and what it remembers of the last frame.
 pub(super) struct Denoiser {
@@ -84,6 +87,9 @@ pub(super) struct Denoiser {
     api: Api,
     handle: Ptr,
     temporal: bool,
+    /// how much wider and higher the result is: 1 or 2
+    times: u32,
+    /// of what goes in
     size: (u32, u32),
     /// whole blocks
     grid: (u32, u32),
@@ -138,14 +144,15 @@ fn spans(size: u32, tile: u32, overlap: u32) -> Vec<Span> {
 
 impl Denoiser {
     /// The context must be current.
-    fn new(rt: &Rt, gpu: &Arc<Gpu>, stream: &Stream, size: (u32, u32), temporal: bool, most: u32) -> Result<Denoiser> {
+    fn new(rt: &Rt, gpu: &Arc<Gpu>, stream: &Stream, size: (u32, u32), temporal: bool, times: u32, most: u32) -> Result<Denoiser> {
         let api = rt.api.denoiser;
         let options = Options { albedo: 1, normal: 1, alpha: 1 };
         let mut handle = null_mut();
-        rt.check(stream, unsafe { (api.create)(rt.context, if temporal { TEMPORAL_AOV } else { AOV }, &options, &mut handle) }, "loading the denoiser")?;
+        let kind = match (temporal, times) { (_, 2) => TEMPORAL_DOUBLE, (true, _) => TEMPORAL_AOV, _ => AOV };
+        rt.check(stream, unsafe { (api.create)(rt.context, kind, &options, &mut handle) }, "loading the denoiser")?;
         let grid = (size.0.next_multiple_of(BLOCK), size.1.next_multiple_of(BLOCK));
         let nothing = || gpu.alloc(0);
-        let mut d = Denoiser { gpu: gpu.clone(), api, handle, temporal, size, grid, tile: grid, overlap: 0, state: nothing()?, scratch: nothing()?, average: gpu.alloc(12)?, filled: vec![], history: vec![], inner: 0, remembers: false };
+        let mut d = Denoiser { gpu: gpu.clone(), api, handle, temporal, times, size, grid, tile: grid, overlap: 0, state: nothing()?, scratch: nothing()?, average: gpu.alloc(12)?, filled: vec![], history: vec![], inner: 0, remembers: false };
         while d.tile.0 * d.tile.1 > most && d.halve() {}
         loop {
             match d.set_up(rt, stream) {
@@ -181,6 +188,7 @@ impl Denoiser {
             }
         }
         if self.temporal {
+            let n = n * (self.times * self.times) as usize;
             self.history = vec![[self.gpu.alloc(n * 16)?, self.gpu.alloc(n * s.inner)?], [self.gpu.alloc(n * 16)?, self.gpu.alloc(n * s.inner)?]];
         }
         rt.check(stream, unsafe { (self.api.setup)(self.handle, stream.handle, w, h, self.state.address, self.state.size, self.scratch.address, self.scratch.size) }, "setting up the denoiser")
@@ -212,7 +220,9 @@ impl Denoiser {
             self.history.push([self.gpu.alloc(self.size.0 as usize * self.size.1 as usize * 16)?, self.gpu.alloc(0)?]);
         }
         let color = image(buffers.get(job.color)?, self.size, 16, FLOAT4);
-        let output = image(buffers.get(job.output)?, self.size, 16, FLOAT4);
+        let times = self.times;
+        let grown = |(w, h): (u32, u32)| (w * times, h * times);
+        let output = image(buffers.get(job.output)?, grown(self.size), 16, FLOAT4);
         rt.check(stream, unsafe { (self.api.average)(self.handle, stream.handle, &color, self.average.address, self.scratch.address, self.scratch.size) }, "measuring the picture")?;
         let mut input = vec![color, image(buffers.get(job.albedo)?, self.size, 16, FLOAT4), image(buffers.get(job.normal)?, self.size, 16, FLOAT4)];
         if let Some(flow) = job.flow {
@@ -228,11 +238,12 @@ impl Denoiser {
         if self.temporal {
             let [last, now] = &self.history[..] else { unreachable!() };
             guides.flow = input[3];
-            (guides.previous_inner, guides.inner) = (image(&last[1], self.grid, self.inner, INNER), image(&now[1], self.grid, self.inner, INNER));
-            layer.output = image(&now[0], self.grid, 16, FLOAT4);
-            if use_previous {
-                layer.previous = image(&last[0], self.grid, 16, FLOAT4);
-            } else {
+            (guides.previous_inner, guides.inner) = (image(&last[1], grown(self.grid), self.inner, INNER), image(&now[1], grown(self.grid), self.inner, INNER));
+            layer.output = image(&now[0], grown(self.grid), 16, FLOAT4);
+            if use_previous || times > 1 {
+                layer.previous = image(&last[0], grown(self.grid), 16, FLOAT4);
+            }
+            if !use_previous {
                 last[1].clear()?;
             }
         } else if let Some(own) = self.history.first() {
@@ -243,9 +254,11 @@ impl Denoiser {
             for x in &columns {
                 let part = |i: &Image, x: u32, y: u32, right: u32, bottom: u32| if i.data == 0 { *i } else { Image { data: i.data + y as u64 * i.row as u64 + x as u64 * i.pixel as u64, width: right.min(i.width) - x, height: bottom.min(i.height) - y, ..*i } };
                 let input = |i: &Image| part(i, x.from, y.from, x.from + self.tile.0, y.from + self.tile.1);
-                let result = |i: &Image| part(i, x.start, y.start, x.end, y.end);
-                let l = Layer { input: input(&layer.input), previous: input(&layer.previous), output: result(&layer.output), kind: 0 };
-                let g = Guides { albedo: input(&guides.albedo), normal: input(&guides.normal), flow: input(&guides.flow), previous_inner: input(&guides.previous_inner), inner: result(&guides.inner), trust: Image::default() };
+                let result = |i: &Image| part(i, x.start * times, y.start * times, x.end * times, y.end * times);
+                // what the network made of the last frame, as far as this tile sees
+                let before = |i: &Image| if times == 1 { input(i) } else { part(i, x.from * times, y.from * times, (x.from + self.tile.0) * times, (y.from + self.tile.1) * times) };
+                let l = Layer { input: input(&layer.input), previous: before(&layer.previous), output: result(&layer.output), kind: 0 };
+                let g = Guides { albedo: input(&guides.albedo), normal: input(&guides.normal), flow: input(&guides.flow), previous_inner: before(&guides.previous_inner), inner: result(&guides.inner), trust: Image::default() };
                 let code = unsafe { (self.api.invoke)(self.handle, stream.handle, &settings, self.state.address, self.state.size, &g, &l, 1, x.start - x.from, y.start - y.from, self.scratch.address, self.scratch.size) };
                 rt.check(stream, code, "denoising")?;
             }
@@ -255,7 +268,7 @@ impl Denoiser {
             self.remembers = true;
         }
         if let Some(own) = self.history.first() {
-            let row = if self.temporal { self.grid.0 } else { self.size.0 } as usize * 16;
+            let row = if self.temporal { self.grid.0 * times } else { self.size.0 } as usize * 16;
             stream.copy_block((own[0].address, row), (output.data, output.row as usize), output.row as usize, output.height as usize)?;
         }
         stream.wait("denoising")
@@ -267,18 +280,23 @@ pub(super) fn denoise(keep: &mut Option<Denoiser>, most: u32, rt: &Rt, stream: &
     if job.width == 0 || job.height == 0 {
         return Ok(());
     }
-    let (size, temporal) = ((job.width, job.height), job.flow.is_some());
-    if !keep.as_ref().is_some_and(|d| d.size == size && d.temporal == temporal) {
-        *keep = None;
-        let start = std::time::Instant::now();
-        *keep = Some(Denoiser::new(rt, &buffers.gpu, stream, size, temporal, most)?);
-        log::debug!("denoiser loaded for {} x {} in {:.0} ms", size.0, size.1, start.elapsed().as_secs_f32() * 1e3);
-    }
+    load(keep, most, rt, stream, buffers, (job.width, job.height), job.flow.is_some(), if job.double { 2 } else { 1 })?;
     let r = keep.as_mut().unwrap().run(rt, stream, job, buffers);
     if r.is_err() {
         *keep = None;
     }
     r
+}
+
+/// Get the right network ready, unless `keep` is that one already.
+pub(super) fn load(keep: &mut Option<Denoiser>, most: u32, rt: &Rt, stream: &Stream, buffers: &Buffers, size: (u32, u32), temporal: bool, times: u32) -> Result<()> {
+    if !keep.as_ref().is_some_and(|d| (d.size, d.temporal, d.times) == (size, temporal, times)) {
+        *keep = None;
+        let start = std::time::Instant::now();
+        *keep = Some(Denoiser::new(rt, &buffers.gpu, stream, size, temporal, times, most / (times * times))?);
+        log::debug!("denoiser loaded for {} x {}, times {times}, in {:.0} ms", size.0, size.1, start.elapsed().as_secs_f32() * 1e3);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

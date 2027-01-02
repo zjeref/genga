@@ -76,11 +76,13 @@ impl Backend for Cpu {
         match integrator::kernel_of(p) {
             integrator::PATH => run::<{ integrator::PATH }>(p, width, height),
             integrator::SKIN => run::<{ integrator::SKIN }>(p, width, height),
+            integrator::NEARBY => run::<{ integrator::NEARBY }>(p, width, height),
             integrator::FOG => run::<{ integrator::FOG }>(p, width, height),
             integrator::FULL => run::<{ integrator::FULL }>(p, width, height),
             integrator::TOON => run::<{ integrator::TOON }>(p, width, height),
             integrator::SOLID => run::<{ integrator::SOLID }>(p, width, height),
-            _ => run::<{ integrator::FILM }>(p, width, height),
+            integrator::FILM => run::<{ integrator::FILM }>(p, width, height),
+            k => unreachable!("the processor has no kernel {k}"),
         }
         Ok(())
     }

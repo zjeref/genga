@@ -20,6 +20,8 @@
 
 **The kernel** is written once and compiled three times. The integrator is generic over a `Tracer`: OptiX hardware rays, a CUDA software tree, or a CPU tree. All three give the same picture. Node trees are compiled to a small bytecode that `genga_kernel::svm` runs, so editing a material never recompiles GPU code.
 
+**What makes it fast.** What a material asks about its surroundings (edge and corner masks) is nearly always known before its program runs, so those rays are traced first and the program runs once (`integrator::ahead`). After a diffuse bounce nobody sees bumps and masks any more: every material has a second, cheaper program for that (`MaterialData::far`). And with `RenderSettings::upscale` a picture is traced with half the width and height; OptiX denoises and doubles it in one step, with the help of the last frame (`device/denoise.rs`). Ink lines, depth and ids are still made in full size.
+
 **Files** (`.genga`) are JSON with defaults left out and short forms for common things. They are meant to be read, diffed and written by hand or by an agent. Large arrays are packed.
 
 ## Things that are easy to get wrong

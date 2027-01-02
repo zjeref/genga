@@ -89,6 +89,7 @@ pub fn list() -> &'static [Value] {
                 "camera": { "type": "string" },
                 "frame": { "type": "number" },
                 "transparent": { "type": "boolean", "description": "no background (PNG)" },
+                "upscale": { "type": "boolean", "description": "true: PATH is 10 to 20 times faster with an NVIDIA RTX card, a little softer (default false)" },
                 "pass": { "type": "string", "description": "\"depth\", \"normal\", \"albedo\" or \"objects\" instead of the picture" },
             }), &[], writes_files.clone()),
             tool("genga_film", "Render a film", "Render the animation to a video file with sound (.mp4, .webm, .gif, or a picture sequence \"shot_####.png\"). Runs in the background: returns when it is finished, or after a while with a job number for genga_job. Check the motion with genga_look {\"frames\": 8} first.", json!({
@@ -100,6 +101,7 @@ pub fn list() -> &'static [Value] {
                 "samples": { "type": "integer", "minimum": 1 },
                 "engine": { "type": "string", "description": "PATH, FAST, TOON; default: the scene's" },
                 "sound": { "type": "boolean", "description": "with the sound strips (default true)" },
+                "upscale": { "type": "boolean", "description": "false traces every pixel: PATH is 10 to 20 times slower, fine patterns a little sharper (default true)" },
             }), &["path"], writes_files),
             tool("genga_job", "Wait for or stop a render", "Wait for a film or render that runs in the background, see how far it is, or stop it. Without parameters: all jobs.", json!({
                 "id": { "type": "integer", "minimum": 1 },

@@ -7,6 +7,7 @@ use super::{
     tables,
 };
 use genga_core::*;
+use genga_kernel::shade::Questions;
 use genga_kernel::svm::{self, color, input as attr, maths::{self, m, vm}, noise, op, voronoi};
 use std::{
     collections::{HashMap, HashSet},
@@ -64,6 +65,13 @@ pub struct Lower<'a> {
     pub broken: bool,
     /// first Sky Texture with a disc: what it looks at, direction and angular size of its sun
     pub sun: Option<(Val, [f32; 3], f32)>,
+    /// for light that bounces off the surface unseen: no bumps, and nothing is near
+    far: bool,
+    /// what the material always asks about its surroundings, in the order of the answers: rays (and bit 15 =
+    /// inside), distance. See `genga_kernel::integrator::ahead`
+    pub asks: Vec<[u32; 2]>,
+    /// it also asks what is only known while it runs
+    pub asks_late: bool,
     /// shaders visited so far, against trees that repeat themselves endlessly
     pub shaders: u32,
 }
@@ -74,9 +82,13 @@ const BUMP_WIDTH: u32 = 10;
 
 impl<'a> Lower<'a> {
     pub fn new(tree: &'a NodeTree, groups: &'a IndexMap<String, Arc<NodeGroup>>, slot: &'a dyn Fn(&ImageKey) -> Option<u32>) -> Self {
-        let mut l = Lower { b: Builder::default(), levels: vec![], groups, used_groups: vec![], slot, used_images: vec![], memo: HashMap::new(), busy: HashSet::new(), warnings: vec![], broken: false, sun: None, shaders: 0 };
+        let mut l = Lower { b: Builder::default(), levels: vec![], groups, used_groups: vec![], slot, used_images: vec![], memo: HashMap::new(), busy: HashSet::new(), warnings: vec![], broken: false, sun: None, far: false, asks: vec![], asks_late: false, shaders: 0 };
         l.enter(tree, None, None);
         l
+    }
+    /// The same for light that bounces off the surface unseen.
+    pub fn new_far(tree: &'a NodeTree, groups: &'a IndexMap<String, Arc<NodeGroup>>, slot: &'a dyn Fn(&ImageKey) -> Option<u32>) -> Self {
+        Lower { far: true, ..Lower::new(tree, groups, slot) }
     }
     pub fn warn(&mut self, m: String) {
         if !self.warnings.contains(&m) {
@@ -358,11 +370,13 @@ impl<'a> Lower<'a> {
                     rough = self.value(at, "Roughness", sh);
                     lac = self.value(at, "Lacunarity", sh);
                 }
+                // (the first octave is number 0)
+                let coarse = self.far && kind != noise::RIDGED && self.b.get1(detail).is_none_or(|d| d.ceil() >= noise::SEEN_FAR as f32);
                 let scale = self.value(at, "Scale", sh);
                 let offset = if kind >= noise::RIDGED { self.value(at, "Offset", sh) } else { zero };
                 let gain = if matches!(kind, noise::RIDGED | noise::HYBRID) { self.value(at, "Gain", sh) } else { zero };
                 let bend = self.value(at, "Distortion", sh);
-                let p = kind | (dims - 1) << 3 | (normalize as u32) << 5 | (color as u32) << 6;
+                let p = kind | (dims - 1) << 3 | (normalize as u32) << 5 | (color as u32) << 6 | (coarse as u32) << 7;
                 let r = self.b.op(op::NOISE, p, if color { 3 } else { 1 }, &[v, w, scale, detail, rough, lac, offset, gain, bend], &[]);
                 if out == "Fac" { r.part(0, 1) } else { r }
             }
@@ -566,10 +580,24 @@ impl<'a> Lower<'a> {
                 self.b.op(op::WIREFRAME, n.prop_bool("use_pixel_size") as u32, 1, &[s], &[])
             }
             "ShaderNodeAmbientOcclusion" => {
-                let a = [self.normal(at, "Normal", sh), self.value(at, "Distance", sh)];
-                let samples = (n.prop_f32("samples") as u32).clamp(1, 128);
-                self.b.traces_rays = true;
-                let o = self.b.op(op::OPENNESS, samples | (n.prop_bool("inside") as u32) << 15, 1, &a, &[]);
+                let o = if self.far {
+                    self.b.float(1.0)
+                } else {
+                    let a = [self.normal(at, "Normal", sh), self.value(at, "Distance", sh)];
+                    let what = (n.prop_f32("samples") as u32).clamp(1, 128) | (n.prop_bool("inside") as u32) << 15;
+                    self.b.traces_rays = true;
+                    let known = self.b.get1(a[1]).filter(|_| a[0] == Val::NONE).map(|d| [what, d.to_bits()]);
+                    let slot = known.and_then(|q| match self.asks.iter().position(|o| *o == q) {
+                        Some(k) => Some(k),
+                        None if self.asks.len() < Questions::MOST as usize => {
+                            self.asks.push(q);
+                            Some(self.asks.len() - 1)
+                        }
+                        None => None,
+                    });
+                    self.asks_late |= slot.is_none();
+                    self.b.op(op::OPENNESS, what | slot.map_or(0, |k| k as u32 + 1) << 8, 1, &a, &[])
+                };
                 if out == "AO" {
                     return o;
                 }
@@ -646,7 +674,7 @@ impl<'a> Lower<'a> {
             }
             "ShaderNodeBump" => {
                 let normal = self.normal(at, "Normal", sh);
-                if sh != 0 {
+                if sh != 0 || self.far {
                     // a bump inside the height of another bump only tilts it once
                     return if normal == Val::NONE { self.ask(attr::NORMAL, 0) } else { normal };
                 }
@@ -654,6 +682,7 @@ impl<'a> Lower<'a> {
                 let (strength, distance) = (self.value(at, "Strength", 0), self.value(at, "Distance", 0));
                 self.bump(normal, strength, distance, h, n.prop_bool("invert"))
             }
+            "ShaderNodeNormalMap" if self.far => self.ask(attr::NORMAL, 0),
             "ShaderNodeNormalMap" => {
                 let a = ["Strength", "Color"].map(|s| self.value(at, s, sh));
                 let flip = n.prop_str("convention") == "DIRECTX";

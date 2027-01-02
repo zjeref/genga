@@ -41,7 +41,7 @@ mod cuda {
         )*};
     }
     // one per entry of `integrator::KERNELS`
-    programs!(path = PATH, skin = SKIN, fog = FOG, full = FULL, toon = TOON, solid = SOLID, film = FILM);
+    programs!(path = PATH, skin = SKIN, nearby = NEARBY, fog = FOG, full = FULL, toon = TOON, solid = SOLID, film = FILM);
     #[unsafe(no_mangle)]
     pub unsafe extern "ptx-kernel" fn rays(list: RayList) {
         unsafe { list.run(&CompactTracer(list.accel), place().0) }
