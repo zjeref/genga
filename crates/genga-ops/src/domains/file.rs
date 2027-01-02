@@ -50,14 +50,19 @@ fn open(s: &mut Session, p: Open) -> Result<Value> {
     Ok(json!({ "objects": s.doc.objects.len(), "frames": [s.doc.scene.frame_start, s.doc.scene.frame_end], "camera": s.doc.scene.camera }))
 }
 
-/// Save the document. Without a path it goes to the file it came from.
+/// Save the document. Without a path it goes to the file it came from. A path ending in .blend writes a copy
+/// for Blender 4.2 or newer.
 #[derive(Deserialize, JsonSchema)]
 struct Save {
     /// "scene.genga"
     path: Option<String>,
 }
 fn save(s: &mut Session, p: Save) -> Result<Value> {
-    if let Some(x) = p.path.as_deref().map(extension).filter(|x| !x.is_empty() && x != "genga") {
+    let ext = p.path.as_deref().map(extension).unwrap_or_default();
+    if ext == "blend" {
+        return export(s, Export { path: p.path.unwrap(), objects: None, apply_modifiers: None, animations: None });
+    }
+    if let Some(x) = Some(ext).filter(|x| !x.is_empty() && x != "genga") {
         return Err(Error::invalid(format!("file.save writes .genga files; use file.export for .{x}")));
     }
     let path = s.save(p.path.as_ref().map(Path::new))?;
@@ -165,21 +170,23 @@ fn import(s: &mut Session, p: Import) -> Result<Value> {
     Ok(v)
 }
 
-/// Write a model file (glb, gltf, obj, stl, ply, bvh...); the format comes from the extension.
+/// Write a model file (glb, gltf, fbx, blend, obj, stl, ply, bvh...); the format comes from the extension. .html is a page that shows it (file.web_page).
+/// A .blend (Blender 4.2 or newer) holds the whole scene: objects, modifiers, node materials, rigs, animation,
+/// cameras, lights and render settings, with all pictures inside.
 #[derive(Deserialize, JsonSchema)]
 struct Export {
     path: String,
     /// only these objects and their children; default: everything visible
     objects: Option<Names>,
-    /// write the shape after modifiers (default true)
+    /// write the shape after modifiers (default true; .blend: false, they stay modifiers)
     apply_modifiers: Option<bool>,
     /// include animation where the format has it (default true)
     animations: Option<bool>,
 }
 fn export(s: &mut Session, p: Export) -> Result<Value> {
     let ext = extension(&p.path);
-    if ext == "blend" {
-        return Err(Error::unsupported("writing .blend files; write a .glb instead (Blender: File > Import > glTF 2.0), it carries meshes, materials, skins, shape keys and animation"));
+    if ext == "html" {
+        return s.sub("file.web_page", json!({ "path": p.path, "objects": p.objects, "animations": p.animations }));
     }
     if !genga_io::EXPORT_EXTENSIONS.contains(&&*ext) {
         return Err(Error::not_found("export format", &ext, genga_io::EXPORT_EXTENSIONS.iter().copied()));
@@ -188,7 +195,7 @@ fn export(s: &mut Session, p: Export) -> Result<Value> {
     if let Some(d) = Path::new(&p.path).parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(d).map_err(|e| Error::io(d, e))?;
     }
-    let o = ExportOptions { objects, apply_modifiers: p.apply_modifiers.unwrap_or(true), animations: p.animations.unwrap_or(true) };
+    let o = ExportOptions { objects, apply_modifiers: p.apply_modifiers.unwrap_or(ext != "blend"), animations: p.animations.unwrap_or(true) };
     genga_io::export(&p.path, &s.doc, &o)?.into_iter().for_each(|w| s.note(w));
     let bytes = std::fs::metadata(&p.path).map(|m| m.len()).unwrap_or(0);
     Ok(json!({ "path": p.path, "bytes": bytes }))

@@ -313,6 +313,9 @@ impl<'a> Import<'a> {
     fn text(&mut self, c: &At<'a>) -> TextData {
         let font = c.to("vfont");
         let file = font.map(|f| if f.has("name") { f.text("name") } else { f.text("filepath") }).filter(|f| !f.is_empty() && f != "<builtin>");
+        let ours = file.as_ref().is_some_and(|f| f.ends_with(super::write::data::BUILT_IN));
+        let grow = if ours { genga_geo::text::font_file(&TextData::default()).map_or(1.0, |f| f.grow) } else { 1.0 };
+        let file = file.filter(|_| !ours);
         let font = file.map(|f| match self.place(&f).filter(|p| p.is_file()) {
             Some(p) => p.to_string_lossy().into_owned(),
             None => {
@@ -327,7 +330,7 @@ impl<'a> Import<'a> {
         TextData {
             body: c.text_at("str").chars().take(100_000).collect(),
             font,
-            size: c.f_or("fsize", 1.0),
+            size: c.f_or("fsize", 1.0) / grow,
             align_x: match c.int("spacemode") {
                 1 => AlignX::Center,
                 2 => AlignX::Right,
@@ -341,7 +344,7 @@ impl<'a> Import<'a> {
             },
             space_character: c.f_or("spacing", 1.0),
             space_word: c.f_or("wordspace", 1.0),
-            space_line: c.f_or("linedist", 1.0),
+            space_line: c.f_or("linedist", 1.0) * grow,
             shear: c.f("shear"),
             offset: c.f_or("width", 1.0) - 1.0,
             extrude: c.f("ext1"),

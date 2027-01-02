@@ -33,6 +33,8 @@ fn files() -> PathBuf {
         for (name, c) in [("photo.png", [190, 60, 40, 255]), ("back.png", [60, 60, 170, 255])] {
             image::RgbaImage::from_fn(512, 512, |x, y| image::Rgba(if (120..390).contains(&x) && (60..450).contains(&y) { c } else { [0; 4] })).save(name).unwrap();
         }
+        // somebody in front of a green screen
+        image::RgbImage::from_fn(160, 120, |x, y| image::Rgb(if (60..100).contains(&x) && y > 30 { [190, 120, 90] } else { [40, 190, 60] })).save("actor.png").unwrap();
         let mut wav = b"RIFF\x24\x7d\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x80\x3e\0\0\0\x7d\0\0\x02\0\x10\0data\0\x7d\0\0".to_vec();
         wav.extend((0..16000).flat_map(|i| (((i as f32 * 0.17).sin() * 8000.0) as i16).to_le_bytes()));
         std::fs::write("music.wav", &wav).unwrap();
@@ -128,6 +130,7 @@ fn assets(s: &mut Session, op: &str) {
                 ("story.set", json!({ "size": [320, 180], "film": { "engine": "SOLID" }, "cast": { "Mira": { "preset": "sailor_girl", "voice": "a girl of 16, bright" } }, "places": { "Street": { "build": [{ "op": "object.add", "type": "plane", "name": "Road", "size": 20 }] } }, "scenes": { "Morning": { "place": "Street", "script": ["Mira at [0, 0]", "SHOT medium of Mira", "Mira (worried): Too late!"] } } })),
             ]);
         }
+        "grade.lut" => all(&[("grade.set", json!({ "look": "teal_orange", "picture": false }))]),
         "pose.match" => all(&[("character.create", json!({ "name": "Hana" }))]),
         "cloth.remove" => all(&[("cloth.add", json!({ "object": "Grid" }))]),
         "collision.remove" => all(&[("collision.add", json!({ "objects": "Cube" }))]),

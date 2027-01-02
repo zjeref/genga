@@ -277,7 +277,7 @@ impl Sequencer {
     }
     fn new_strip(name: &str, start: f32, length: f32, channel: u32, kind: StripKind) -> Strip {
         let start = start.round();
-        Strip { name: name.into(), channel, frame_start: start, frame_end: start + length.round().max(1.0), mute: false, fade_in: 0.0, fade_out: 0.0, kind }
+        Strip { name: name.into(), channel, frame_start: start, frame_end: start + length.round().max(1.0), mute: false, fade_in: 0.0, fade_out: 0.0, key: None, grade: None, kind }
     }
     /// Make a strip of a file.
     fn add_file(&mut self, app: &mut App, path: &Path, frame: f32, channel: u32) {

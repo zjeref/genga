@@ -155,3 +155,75 @@ fn write_text(i: &mut RgbaImage, x: u32, y: u32, size: u32, text: &str, most: us
         }
     }
 }
+
+/// A mesh from four sides, each group of faces in its own colour with its number on it.
+pub fn numbered(m: &Mesh, groups: &[i32]) -> RgbaImage {
+    const N: usize = 560;
+    let (tris, faces) = m.triangulate();
+    let of = |t: usize| groups.get(faces[t] as usize).copied().unwrap_or(1);
+    let b = m.bounds();
+    let (mid, r) = (b.center(), b.radius().max(1e-9));
+    // neighbours in number are far apart in hue
+    let paint = |g: i32| Vec3::from(color::hsv_to_rgb([(g as f32 * 0.381966).fract(), 0.5 + 0.2 * (g % 3) as f32 / 2.0, 0.95]));
+    let views = [("front left", vec3(-0.7, -1.0, 0.5)), ("back right", vec3(0.7, 1.0, 0.5)), ("top", vec3(0.0, -0.05, 1.0)), ("below", vec3(0.5, -0.6, -1.0))];
+    let pics: Vec<(String, RgbaImage)> = views
+        .iter()
+        .map(|(name, from)| {
+            let d = from.normalize();
+            let right = Vec3::Z.cross(d).normalize();
+            let up = d.cross(right);
+            let k = N as f32 * 0.47 / r;
+            let see = |p: Vec3| { let q = p - mid; vec3(N as f32 * 0.5 + q.dot(right) * k, N as f32 * 0.5 - q.dot(up) * k, q.dot(d)) };
+            let mut near = vec![f32::MIN; N * N];
+            let mut id = vec![0i32; N * N];
+            let mut out = RgbaImage::from_pixel(N as u32, N as u32, Rgba([44, 46, 50, 255]));
+            for (t, v) in tris.iter().enumerate() {
+                let p = v.map(|c| m.positions[m.corner_verts[c as usize] as usize]);
+                let [a, b, c] = p.map(see);
+                let area = (b - a).truncate().perp_dot((c - a).truncate());
+                if area.abs() < 1e-6 { continue }
+                let n = (p[1] - p[0]).cross(p[2] - p[0]).normalize_or(d);
+                let light = 0.4 + 0.6 * (n.dot((d + up * 0.5 - right * 0.4).normalize())).abs();
+                let g = of(t);
+                let rgb = (paint(g) * light * 255.0).to_array().map(|c| c.clamp(0.0, 255.0) as u8);
+                let (lo, hi) = (a.min(b).min(c), a.max(b).max(c));
+                for y in lo.y.max(0.0) as usize..=(hi.y as usize).min(N - 1) {
+                    for x in lo.x.max(0.0) as usize..=(hi.x as usize).min(N - 1) {
+                        let q = vec2(x as f32 + 0.5, y as f32 + 0.5);
+                        let u = (b.truncate() - q).perp_dot(c.truncate() - q) / area;
+                        let v = (c.truncate() - q).perp_dot(a.truncate() - q) / area;
+                        if u < 0.0 || v < 0.0 || u + v > 1.0 { continue }
+                        let z = a.z * u + b.z * v + c.z * (1.0 - u - v);
+                        let i = y * N + x;
+                        if z > near[i] {
+                            (near[i], id[i]) = (z, g);
+                            out.put_pixel(x as u32, y as u32, Rgba([rgb[0], rgb[1], rgb[2], 255]));
+                        }
+                    }
+                }
+            }
+            // how far each pixel is from the border of its group: the number stands where it is widest
+            let mut deep: Vec<u16> = id.iter().map(|g| if *g == 0 { 0 } else { u16::MAX / 2 }).collect();
+            let meet = |deep: &mut Vec<u16>, i: usize, j: Option<usize>| match j { Some(j) if id[j] == id[i] => deep[i] = deep[i].min(deep[j] + 1), _ => deep[i] = deep[i].min(1) };
+            for i in 0..N * N { if id[i] != 0 { meet(&mut deep, i, (i % N > 0).then(|| i - 1)); meet(&mut deep, i, i.checked_sub(N)) } }
+            for i in (0..N * N).rev() { if id[i] != 0 { meet(&mut deep, i, (i % N < N - 1).then(|| i + 1)); meet(&mut deep, i, (i + N < N * N).then(|| i + N)) } }
+            for i in 0..N * N { if deep[i] == 1 { let p = out.get_pixel_mut((i % N) as u32, (i / N) as u32); p.0 = [p.0[0] / 3, p.0[1] / 3, p.0[2] / 3, 255] } }
+            let mut best: std::collections::BTreeMap<i32, (u16, usize)> = Default::default();
+            for i in 0..N * N { if id[i] != 0 && deep[i] > best.get(&id[i]).map_or(0, |b| b.0) { best.insert(id[i], (deep[i], i)); } }
+            let mut order: Vec<(i32, (u16, usize))> = best.into_iter().filter(|b| b.1.0 >= 4).collect();
+            order.sort_by(|a, b| b.1.0.cmp(&a.1.0));
+            let mut taken: Vec<[i32; 4]> = vec![];
+            for (g, (_, i)) in order {
+                let text = g.to_string();
+                let (w, h) = (text.len() as i32 * 12 + 4, 18);
+                let (x, y) = (((i % N) as i32 - w / 2).clamp(0, N as i32 - w), ((i / N) as i32 - h / 2).clamp(0, N as i32 - h));
+                if taken.iter().any(|t| x < t[2] && t[0] < x + w && y < t[3] && t[1] < y + h) { continue }
+                taken.push([x, y, x + w, y + h]);
+                for py in y..y + h { for px in x..x + w { out.put_pixel(px as u32, py as u32, Rgba([18, 19, 22, 255])) } }
+                write_text(&mut out, x as u32 + 3, y as u32 + 2, 2, &text, text.len());
+            }
+            (name.to_string(), out)
+        })
+        .collect();
+    sheet(&pics, 2)
+}

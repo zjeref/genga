@@ -24,7 +24,7 @@ use crate::Frame;
 use image::RgbaImage;
 use genga_core::*;
 use rayon::prelude::*;
-use view::{Grade, Lut};
+use view::Lut;
 
 pub use denoise::denoise;
 pub(crate) use device::{Room, develop as on_device, net};
@@ -67,7 +67,7 @@ fn develop(f: &mut Frame, scene: &Scene, frame: f32) -> RgbaImage {
     let rows = Rows {
         w, h, gain, ink: &ink, color: &f.color, sharpen: p.sharpen.max(0.0),
         glow: glow::Glow::new(&f.color, w, h, p, gain),
-        lut: &Lut::of(&scene.view, Grade::of(p)),
+        lut: &Lut::of(&scene.view, &Grade::of(p)),
         vignette: p.vignette.max(0.0),
     };
     let fx = finish::Finish::new(p, w, h, frame);
@@ -528,7 +528,7 @@ mod tests {
         let mut i = 0.0;
         println!("new table {}", measure(5, || (), |_| {
             i += 1.0;
-            std::hint::black_box(Lut::of(&agx.view, Grade { contrast: 0.01 * i, ..Grade::NONE }));
+            std::hint::black_box(Lut::of(&agx.view, &Grade { contrast: 0.01 * i, ..Default::default() }));
         }));
     }
 }

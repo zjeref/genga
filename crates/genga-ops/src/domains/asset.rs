@@ -64,6 +64,8 @@ enum Step {
     Clean,
     /// the head that was made alone goes onto the body (asset.join, asset.face)
     Join,
+    /// leather grain, stitches, scratches, when they are asked for (asset.detail)
+    Detail,
     /// skeleton and weights (asset.rig)
     Rig,
     /// movements (asset.move)
@@ -79,6 +81,7 @@ impl Step {
             Step::Model => "model",
             Step::Clean => "clean",
             Step::Join => "join",
+            Step::Detail => "detail",
             Step::Rig => "rig",
             Step::Moves => "moves",
             Step::Export => "export",
@@ -91,6 +94,7 @@ impl Step {
             Step::Model => "Making the model",
             Step::Clean => "Cleaning the model",
             Step::Join => "Putting the head on",
+            Step::Detail => "Drawing fine surfaces",
             Step::Rig => "Building the skeleton",
             Step::Moves => "Making the movements",
             Step::Export => "Writing the files",
@@ -103,11 +107,12 @@ impl Step {
             Step::Views => 90.0,
             Step::Model => 150.0,
             Step::Clean => 40.0,
+            Step::Detail => 240.0,
             _ => 15.0,
         }
     }
 }
-const STEPS: [Step; 8] = [Step::Picture, Step::Views, Step::Model, Step::Clean, Step::Join, Step::Rig, Step::Moves, Step::Export];
+const STEPS: [Step; 9] = [Step::Picture, Step::Views, Step::Model, Step::Clean, Step::Join, Step::Detail, Step::Rig, Step::Moves, Step::Export];
 
 /// Create a finished game asset from a picture or a few words: a clean light model with its textures, a skeleton
 /// and movements, in files that a game engine opens.
@@ -154,6 +159,10 @@ struct Create {
     held: Option<Held>,
     /// the head of a figure on two legs is made in a run of its own, for a face that is sharp, blinks and speaks (default true from 5000 faces on; it takes three minutes more). Where that head is worse than the one of the whole figure, that one stays and the answer says why. false: always the one of the whole figure
     head: Option<bool>,
+    /// fine surface detail at the end: grain of leather, stitched seams, scratches, dents, pores (asset.detail). true, false
+    /// or how much, 0 to 1. Four to six minutes more, textures of 4096. Also for a finished folder:
+    /// {"path": "out/goblin", "detail": true}. Default false; toon figures get none
+    detail: Option<Fine>,
     /// people: "network" (default) = the joints come from neural networks trained on pictures with non-commercial terms, check
     /// before you sell; "shape" = from the shape alone
     joints: Option<super::rigging::LookWith>,
@@ -166,6 +175,12 @@ struct Create {
     seed: Option<u64>,
     /// where it stands in the open document
     location: Option<Xyz>,
+}
+#[derive(Clone, Copy, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+enum Fine {
+    Any(bool),
+    Much(f32),
 }
 #[derive(Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
@@ -197,6 +212,8 @@ struct Folder {
     done: BTreeMap<Step, Done>,
     redo: Vec<Step>,
     told: Vec<Value>,
+    /// steps that nobody asked for, which take no time
+    without: Vec<Step>,
 }
 impl Folder {
     fn open(dir: PathBuf, redo: Vec<Step>) -> Result<Folder> {
@@ -205,7 +222,7 @@ impl Folder {
         // Godot shall not import what is only kept for later changes
         _ = std::fs::write(steps.join(".gdignore"), "");
         let done = std::fs::read_to_string(steps.join("steps.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
-        Ok(Folder { dir, done, redo, told: vec![] })
+        Ok(Folder { dir, done, redo, told: vec![], without: vec![] })
     }
     fn file(&self, name: &str) -> PathBuf {
         self.dir.join("steps").join(name)
@@ -218,8 +235,9 @@ impl Folder {
     /// the content of the files `from`. `run` gets a number that is another one for every new try, and gives the
     /// names of its files and what is worth knowing.
     fn step(&mut self, s: &mut Session, step: Step, of: Value, from: &[&str], run: impl FnOnce(&mut Session, &Folder, u64) -> Result<(Vec<String>, Value)>) -> Result<Value> {
-        let whole: f32 = STEPS.iter().map(|x| x.weight()).sum();
-        let before: f32 = STEPS.iter().filter(|x| **x < step).map(|x| x.weight()).sum();
+        let steps = || STEPS.iter().filter(|x| !self.without.contains(x));
+        let whole: f32 = steps().map(|x| x.weight()).sum();
+        let before: f32 = steps().filter(|x| **x < step).map(|x| x.weight()).sum();
         let mut h = std::hash::DefaultHasher::new();
         of.to_string().hash(&mut h);
         for f in from {
@@ -304,6 +322,11 @@ fn create(s: &mut Session, p: Create) -> Result<Value> {
         return Err(Error::invalid("give either \"picture\": a file that shows one thing, or \"words\": what it is, for example \"a small goblin warrior with an iron helmet, cartoon style\""));
     }
     let faces = p.faces.unwrap_or(12_000);
+    let fine = match p.detail { Some(Fine::Any(true)) => 0.7, Some(Fine::Much(a)) => a, _ => 0.0 };
+    if !(0.0..=1.0).contains(&fine) {
+        return Err(Error::invalid(format!("\"detail\" is {fine}; use true, false or 0 to 1, 0.7 is usual")));
+    }
+    let fine = if p.style == Style::Toon { 0.0 } else { fine };
     if !(200..=300_000).contains(&faces) {
         return Err(Error::invalid(format!("\"faces\" is {faces}; use 200 to 300000 triangles, for example 12000")));
     }
@@ -324,6 +347,7 @@ fn create(s: &mut Session, p: Create) -> Result<Value> {
         return Err(Error::invalid(format!("what is it? \"{name}\" does not say it. Add \"words\": \"a goblin with a hammer\", or \"kind\": \"human\" (two legs and two arms, also goblins and robots), \"beast\" (four legs), \"bird\", \"vehicle\", \"openable\" (chest, door), \"machine\", \"plant\", \"other\" (snake, fish) or \"object\"")));
     };
     let mut f = Folder::open(dir, p.redo.clone())?;
+    f.without.extend((fine == 0.0).then_some(Step::Detail));
     shelf::remember(s, &f, &p, &name, kind);
     let seed = p.seed.unwrap_or(7);
     let last = p.until.unwrap_or(Step::Export);
@@ -634,6 +658,17 @@ fn create(s: &mut Session, p: Create) -> Result<Value> {
         if let Some(why) = r["join"]["left_out"].as_str() {
             alone = false;
             r["head"] = json!({ "used": false, "why": why });
+        }
+    }
+    if last >= Step::Detail && fine > 0.0 && there(s, Step::Detail, "asset.detail") {
+        // an extra: without it the figure is finished all the same, and the same call tries it again
+        match f.step(s, Step::Detail, json!([object, fine, seed]), &[doc], |s, f, again| on(s, f, doc, Some("detailed.genga"), "asset.detail", json!({ "object": object, "amount": fine, "seed": seed + again }))) {
+            Ok(v) => {
+                r["detail"] = v;
+                doc = "detailed.genga";
+            }
+            Err(e) if e.to_string().contains("cancelled") => return Err(e),
+            Err(e) => s.note(format!("without fine detail: {e}")),
         }
     }
     let start_doc = doc;

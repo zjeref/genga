@@ -1,0 +1,76 @@
+NodeFrame 5 NodeFrame
+NodeReroute 6
+ShaderNodeAddShader 156
+ShaderNodeAmbientOcclusion 172
+ShaderNodeAttribute 129 NodeShaderAttribute
+ShaderNodeBackground 130
+ShaderNodeBlackbody 181
+ShaderNodeBrightContrast 165
+ShaderNodeBsdfAnisotropic 131
+ShaderNodeBsdfDiffuse 132
+ShaderNodeBsdfGlass 134
+ShaderNodeBsdfPrincipled 193
+ShaderNodeBsdfRefraction 173
+ShaderNodeBsdfSheen 139
+ShaderNodeBsdfToon 179
+ShaderNodeBsdfTranslucent 137
+ShaderNodeBsdfTransparent 138
+ShaderNodeBump 170
+ShaderNodeCameraData 114
+ShaderNodeClamp 703
+ShaderNodeCombineColor 711 NodeCombSepColor
+ShaderNodeCombineXYZ 189
+ShaderNodeDisplacement 198
+ShaderNodeEmission 140
+ShaderNodeFresnel 127
+ShaderNodeGamma 163
+ShaderNodeHoldout 159
+ShaderNodeHueSaturation 122
+ShaderNodeInvert 119
+ShaderNodeLayerWeight 160
+ShaderNodeLightPath 142
+ShaderNodeMapRange 702 NodeMapRange
+ShaderNodeMapping 109
+ShaderNodeMath 115
+ShaderNodeMix 713 NodeShaderMix
+ShaderNodeMixRGB 103
+ShaderNodeMixShader 128
+ShaderNodeNewGeometry 141
+ShaderNodeNormal 107
+ShaderNodeNormalMap 175 NodeShaderNormalMap
+ShaderNodeObjectInfo 167
+ShaderNodeOutputMaterial 124
+ShaderNodeOutputWorld 125
+ShaderNodeParticleInfo 168
+ShaderNodeRGB 101
+ShaderNodeRGBCurve 111 CurveMapping
+ShaderNodeRGBToBW 105
+ShaderNodeSeparateColor 712 NodeCombSepColor
+ShaderNodeSeparateXYZ 188
+ShaderNodeShaderToRGB 106
+ShaderNodeSubsurfaceScattering 177
+ShaderNodeTangent 174 NodeShaderTangent
+ShaderNodeTexBrick 169 NodeTexBrick
+ShaderNodeTexChecker 164 NodeTexChecker
+ShaderNodeTexCoord 155
+ShaderNodeTexEnvironment 157 NodeTexEnvironment
+ShaderNodeTexGradient 146 NodeTexGradient
+ShaderNodeTexImage 143 NodeTexImage
+ShaderNodeTexMagic 148 NodeTexMagic
+ShaderNodeTexNoise 150 NodeTexNoise
+ShaderNodeTexSky 145 NodeTexSky
+ShaderNodeTexVoronoi 147 NodeTexVoronoi
+ShaderNodeTexWave 149 NodeTexWave
+ShaderNodeTexWhiteNoise 704
+ShaderNodeUVMap 187 NodeShaderUVMap
+ShaderNodeValToRGB 104 ColorBand
+ShaderNodeValue 102
+ShaderNodeVectorMath 116
+ShaderNodeVectorRotate 708
+ShaderNodeVectorTransform 182 NodeShaderVectTransform
+ShaderNodeVertexColor 706 NodeShaderVertexColor
+ShaderNodeVolumeAbsorption 161
+ShaderNodeVolumePrincipled 200
+ShaderNodeVolumeScatter 162
+ShaderNodeWavelength 180
+ShaderNodeWireframe 178

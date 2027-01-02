@@ -365,7 +365,7 @@ pub fn deform(m: &Mesh, p: &[Vec3], weight: &[f32], o: &Bend) -> Vec<Vec3> {
     }).collect()
 }
 /// Smooth noise around 0, about -1 to 1, with bumps of size 1.
-pub(crate) fn gradient_noise(p: Vec3, seed: u64) -> f32 {
+pub fn gradient_noise(p: Vec3, seed: u64) -> f32 {
     let i = p.floor();
     let f = p - i;
     let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);

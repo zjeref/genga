@@ -75,16 +75,19 @@ pub(crate) fn shrink(i: &RgbaImage, n: usize) -> Grid {
 }
 
 /// The model as the camera of the picture sees it.
-struct View {
-    id: Vec<u32>,
-    depth: Vec<f32>,
+pub(crate) struct View {
+    pub id: Vec<u32>,
+    pub depth: Vec<f32>,
     /// colours of the texture
-    seen: Grid,
-    n: usize,
+    pub seen: Grid,
+    pub n: usize,
 }
 fn view(mesh: &RenderMesh, texture: &RgbaImage, eye: &Eye, n: usize) -> View {
-    let pts: Vec<Vec3> = mesh.positions.par_iter().map(|p| eye.project(*p)).collect();
-    let (id, depth) = draw(&pts, &mesh.indices, n);
+    view_at(mesh, texture, &mesh.positions.par_iter().map(|p| eye.project(*p)).collect::<Vec<_>>(), n)
+}
+/// The same for a camera that has done its work: `pts` are the points in the picture, 0 to 1, with their distance.
+pub(crate) fn view_at(mesh: &RenderMesh, texture: &RgbaImage, pts: &[Vec3], n: usize) -> View {
+    let (id, depth) = draw(pts, &mesh.indices, n);
     let (w, h) = (texture.width() as f32, texture.height() as f32);
     let seen = id
         .par_iter()
@@ -445,7 +448,7 @@ impl Painted {
     }
 }
 /// How far each pixel is from where its surface ends or goes behind another one, in pixels up to `most`.
-fn inside(v: &View, jump: f32, most: f32) -> Vec<f32> {
+pub(crate) fn inside(v: &View, jump: f32, most: f32) -> Vec<f32> {
     let n = v.n;
     let there = |x: i32, y: i32| (x >= 0 && y >= 0 && x < n as i32 && y < n as i32).then(|| y as usize * n + x as usize).filter(|j| v.id[*j] != u32::MAX);
     let mut d: Vec<f32> = (0..n * n)

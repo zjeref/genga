@@ -11,9 +11,11 @@
 //! Around them: [`picture`] cuts the subject out and says what is wrong with a picture, [`likeness`]
 //! finds the camera a picture was taken with and measures how well a model matches it, [`paint`]
 //! brings colours and details of the picture back onto the model, [`faces`] compares heads inside their
-//! outlines and takes over the face of a given picture, [`motion`] evens out the colours of
+//! outlines and takes over the face of a given picture, [`detail`] brings redrawn close-ups of a finished
+//! model back as fine colour, relief and roughness, [`motion`] evens out the colours of
 //! drawn movement and measures whether anything moves.
 
+pub mod detail;
 pub mod engine;
 pub mod faces;
 pub mod follow;

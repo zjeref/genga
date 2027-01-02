@@ -1,0 +1,35 @@
+{
+ "recipe": "Valve",
+ "about": "A gate valve with handwheel between two flanges, the pipe runs along X",
+ "tags": ["machine", "pipe", "handwheel", "industrial", "plumbing", "steam"],
+ "inputs": {
+  "pipe": {"value": 0.1, "min": 0.01, "max": 1, "unit": "m", "about": "outer diameter of the pipe"},
+  "turned": {"value": 0.6, "min": 0, "max": 1, "about": "how far the spindle is out"},
+  "color": {"value": "#2d6a9f", "unit": "color"},
+  "wheel": {"value": "#b8271f", "unit": "color"},
+  "age": {"value": 0, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"}
+ },
+ "vars": {"d": "pipe", "z": "pipe*1.05", "t": "z + d*1.55", "h": "t + d*(0.45 + 0.45*turned)"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Valve Paint", "preset": "cast_iron", "color": "=color", "metallic": 0.0}},
+  {"op": "material.add", "params": {"name": "Wheel Paint", "preset": "paint", "color": "=wheel"}},
+  {"op": "material.add", "params": {"name": "Bright Steel", "preset": "machined_steel", "color": "#c3c6ca"}},
+  {"op": "material.add", "params": {"name": "Bolt Steel", "preset": "machined_steel", "color": "#8a8d91"}},
+  {"$repeat": {"e": 2}, "op": "mesh.loft", "params": {"name": "Flange {e}", "sections": [["=d*0.35", "=d*1.1"], ["=d*0.72", "=d*1.14"], ["=d*0.8", "=d*1.3"], ["=d*0.8", "=d*2"], ["=d*0.82", "=d*2.04"], ["=d*0.98", "=d*2.04"], ["=d", "=d*2"], ["=d", "=d*0.9"]], "level": true, "location": [0, 0, "=z"], "rotation": [0, "=if(e, 90, -90)", 0], "material": "Valve Paint", "sides": 56, "hard": 35}},
+  {"$repeat": {"e": 2}, "op": "mesh.along", "params": {"kind": "bolts", "name": "Flange Bolts {e}", "points": [{"$repeat": {"k": 8}, "$value": ["=if(e, 1, -1)*d*0.8", "=0 + (d*0.79)*cos(k*360/8)", "=z + (d*0.79)*sin(k*360/8)"]}], "closed": true, "spacing": "=d*0.62", "size": "=d*0.085", "facing": ["=if(e, -1, 1)", 0, 0]}},
+  {"op": "object.add", "params": {"type": "sphere", "name": "Body", "size": ["=d*1.5", "=d*1.34", "=d*1.62"], "location": [0, 0, "=z"], "material": "Valve Paint", "params": {"segments": 48, "rings": 24}}},
+  {"op": "material.add", "params": {"name": "Valve Dark", "color": "#0e0f11", "roughness": 0.9}},
+  {"$repeat": {"e": 2}, "op": "mesh.loft", "params": {"name": "Bore {e}", "sections": [["=d*0.95", "=d*0.8"], ["=d*1.003", "=d*0.8"]], "level": true, "location": [0, 0, "=z"], "rotation": [0, "=if(e, 90, -90)", 0], "material": "Valve Dark", "sides": 48, "hard": 35}},
+  {"op": "mesh.loft", "params": {"name": "Neck", "sections": [["=z + d*0.4", "=d*1.02"], ["=z + d*0.9", "=d*0.94"], ["=z + d*0.94", "=d*1.4"], ["=z + d*0.96", "=d*1.44"], ["=z + d*1.05", "=d*1.44"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Valve Paint", "sides": 48, "hard": 35}},
+  {"op": "mesh.loft", "params": {"name": "Bonnet", "sections": [["=z + d*1.055", "=d*1.44"], ["=z + d*1.15", "=d*1.44"], ["=z + d*1.17", "=d*1.4"], ["=z + d*1.18", "=d*0.86"], ["=z + d*1.35", "=d*0.62"], ["=z + d*1.5", "=d*0.42"], ["=t", "=d*0.42"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Valve Paint", "sides": 48, "hard": 35}},
+  {"op": "mesh.along", "params": {"kind": "bolts", "name": "Bonnet Bolts", "points": [{"$repeat": {"k": 8}, "$value": ["=0 + (d*0.59)*cos(k*360/8)", "=0 + (d*0.59)*sin(k*360/8)", "=z + d*1.165"]}], "closed": true, "spacing": "=d*0.46", "size": "=d*0.07"}},
+  {"op": "mesh.loft", "params": {"name": "Packing Nut", "sections": [["=t - d*0.02", "=d*0.44"], ["=t + d*0.14", "=d*0.44"], ["=t + d*0.16", "=d*0.4"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Bright Steel", "sides": 6, "hard": 35}},
+  {"op": "mesh.loft", "params": {"name": "Spindle", "sections": [["=t", "=d*0.17"], ["=h + d*0.1", "=d*0.17"], ["=h + d*0.12", "=d*0.13"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Bright Steel", "sides": 24, "hard": 35}},
+  {"op": "mesh.loft", "params": {"name": "Handwheel", "closed": true, "sections": [{"$repeat": {"k": 64}, "at": ["=d*0.82*cos(k*5.625)", "=d*0.82*sin(k*5.625)", "=h"], "size": "=d*(0.145 + 0.012*cos(k*5.625*8))"}], "sides": 14, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Wheel Paint", "hard": 60}},
+  {"$repeat": {"i": 5}, "op": "mesh.loft", "params": {"name": "Spoke {i}", "sections": [{"at": ["=d*0.1*cos(i*72)", "=d*0.1*sin(i*72)", "=h - d*0.02"], "size": ["=d*0.14", "=d*0.1"]}, {"at": ["=d*0.45*cos(i*72)", "=d*0.45*sin(i*72)", "=h - d*0.07"], "size": ["=d*0.1", "=d*0.07"]}, {"at": ["=d*0.8*cos(i*72)", "=d*0.8*sin(i*72)", "=h"], "size": ["=d*0.12", "=d*0.09"]}], "sides": 12, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Wheel Paint", "hard": 60}},
+  {"op": "mesh.loft", "params": {"name": "Wheel Hub", "sections": [["=h - d*0.1", "=d*0.3"], ["=h - d*0.07", "=d*0.34"], ["=h + d*0.05", "=d*0.34"], ["=h + d*0.08", "=d*0.3"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Wheel Paint", "sides": 32, "hard": 35}},
+  {"op": "mesh.loft", "params": {"name": "Wheel Nut", "sections": [["=h + d*0.07", "=d*0.24"], ["=h + d*0.15", "=d*0.24"], ["=h + d*0.17", "=d*0.2"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Bolt Steel", "sides": 6, "hard": 35}},
+  {"$if": "=age > 0", "op": "material.wear", "params": {"material": "Valve Paint", "amount": "=age"}},
+  {"$if": "=age > 0", "op": "material.wear", "params": {"material": "Wheel Paint", "amount": "=age"}}
+ ]
+}

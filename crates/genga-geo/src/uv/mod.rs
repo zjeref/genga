@@ -2,6 +2,7 @@
 //! per corner of the mesh, so a window can keep the original and recompute while dragging.
 
 mod cuts;
+mod even;
 mod flatten;
 mod pack;
 mod picture;
@@ -9,6 +10,7 @@ mod project;
 mod solve;
 
 pub use cuts::*;
+pub use even::*;
 pub use flatten::*;
 use flatten::{Rest, Sheet, local_points, singular};
 pub use pack::*;

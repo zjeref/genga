@@ -67,6 +67,22 @@ fn finite(x: f32) -> f64 {
 
 // ---------------------------------------------------------------- fonts
 
+/// The font of a text for programs that draw the letters themselves.
+pub struct FontFile {
+    pub data: Vec<u8>,
+    /// these programs make size 1 as high as the box around all letters; what to multiply their size with
+    pub grow: f32,
+}
+/// `None` when the letters are slanted, thickened or picked out of a collection, which only Genga does.
+pub fn font_file(t: &TextData) -> Option<FontFile> {
+    let f = Font::load(t.font.as_deref(), t.bold, t.italic).ok()?;
+    let data = f.data.as_ref().as_ref().to_vec();
+    let box_of = ttf_parser::Face::parse(&data, f.index).ok()?;
+    let (em, high) = (box_of.units_per_em() as f64, box_of.global_bounding_box().height() as f64);
+    // a variable font shows its regular weight elsewhere
+    (f.index == 0 && f.slant == 0.0 && f.embolden == 0.0 && !(t.bold && box_of.is_variable())).then(|| FontFile { grow: (f.scale * high.max(em * 0.5)) as f32, data })
+}
+
 struct Font {
     id: usize,
     data: Arc<dyn AsRef<[u8]> + Send + Sync>,

@@ -72,6 +72,9 @@ pub(crate) enum Map {
     Ao,
     Emission,
     Alpha,
+    /// how far the source lies above (white) or below (black) the target; grey = on it. `height_range` in
+    /// the answer: metres from black to white
+    Height,
 }
 impl Map {
     pub(crate) const LOOK: [Map; 4] = [Map::Color, Map::Roughness, Map::Metallic, Map::Normal];
@@ -84,6 +87,7 @@ impl Map {
             Map::Ao => "ao",
             Map::Emission => "emission",
             Map::Alpha => "alpha",
+            Map::Height => "height",
         }
     }
     fn is_color(self) -> bool {
@@ -116,6 +120,8 @@ pub(crate) struct Baked {
     pub even: Vec<(Map, Vec3)>,
     /// a picture holds light up to 1; this many times brighter it is
     pub glow: f32,
+    /// metres from black to white in the height map
+    pub rise: f32,
     /// part of the used pixels that found nothing
     pub missed: f32,
     /// part of the texture that is used
@@ -248,6 +254,7 @@ pub(crate) fn bake_with(s: &mut Session, doc: &Doc, from: &Look, to: &RenderMesh
                                 let mut r = Rng::new(i as u64);
                                 Vec4::splat(origin.openness(f.position, f.normal, o.far, o.rays, &mut r))
                             }
+                            Map::Height => Vec4::splat((f.position - t.position).dot(t.normal)),
                             Map::Ao => before / (hits - 1.0),
                             m => match skin {
                                 Some(s) => match m {
@@ -277,12 +284,16 @@ pub(crate) fn bake_with(s: &mut Session, doc: &Doc, from: &Look, to: &RenderMesh
         }
     }
     s.progress(during(0.92), "Baking: filling the gaps")?;
-    let mut glow = 1.0;
+    let (mut glow, mut rise) = (1.0, 0.0);
     let mut even = vec![];
     let maps = o.maps.iter().zip(px).map(|(m, mut p)| {
         if *m == Map::Emission {
             glow = p.iter().filter(|v| v.w > 0.0).fold(1.0f32, |g, v| g.max(v.truncate().max_element()));
             p.par_iter_mut().for_each(|v| *v = (v.truncate() / glow).extend(v.w));
+        }
+        if *m == Map::Height {
+            rise = p.iter().filter(|v| v.w > 0.0).fold(1e-9f32, |a, v| a.max(v.x.abs())) * 2.0;
+            p.par_iter_mut().filter(|v| v.w > 0.0).for_each(|v| *v = Vec3::splat(v.x / rise + 0.5).extend(1.0));
         }
         if *m == Map::Normal {
             p.par_iter_mut().filter(|v| v.w > 0.0).for_each(|v| *v = v.truncate().normalize_or(Vec3::Z).extend(1.0));
@@ -293,7 +304,7 @@ pub(crate) fn bake_with(s: &mut Session, doc: &Doc, from: &Look, to: &RenderMesh
         (*m, paint(&p, n, *m))
     });
     let maps = maps.collect();
-    Ok(Baked { maps, even, glow, missed: missed as f32 / used as f32, used: used as f32 / (n * n) as f32 })
+    Ok(Baked { maps, even, glow, rise, missed: missed as f32 / used as f32, used: used as f32 / (n * n) as f32 })
 }
 /// The materials of a surface as programs.
 fn painter(s: &mut Session, doc: &Doc, from: &Look) -> Painter {
@@ -388,6 +399,7 @@ pub(crate) fn dress_as(s: &mut Session, name: &str, baked: Baked, glass: Option<
         tree.nodes[&shader].set_input("Transmission Weight", &json!(c.transmission))?;
         tree.nodes[&shader].set_input("Alpha", &json!(c.alpha))?;
     }
+    let flat = !baked.maps.iter().any(|m| m.0 == Map::Normal);
     for (m, i) in baked.maps {
         if let Some((_, v)) = baked.even.iter().find(|e| glass.is_some() && e.0 == m) {
             match m {
@@ -417,6 +429,17 @@ pub(crate) fn dress_as(s: &mut Session, name: &str, baked: Baked, glass: Option<
                 tree.link(&t, "Color", &shader, "Emission Color")?;
                 tree.nodes[&shader].set_input("Emission Strength", &json!(baked.glow))?;
             }
+            // the normal map shows the same details already
+            Map::Height if flat => {
+                let mut k = Node::new("ShaderNodeDisplacement")?;
+                k.set_input("Scale", &json!(baked.rise))?;
+                k.set_input("Midlevel", &json!(0.5))?;
+                let k = tree.add(k);
+                tree.link(&t, "Color", &k, "Height")?;
+                let out = tree.nodes.iter().find(|n| n.1.kind == "ShaderNodeOutputMaterial").map(|n| n.0.clone()).ok_or_else(|| Error::other("no output"))?;
+                tree.link(&k, "Displacement", &out, "Displacement")?;
+            }
+            Map::Height => {}
             Map::Normal => {
                 let k = tree.add(Node::new("ShaderNodeNormalMap")?);
                 tree.link(&t, "Color", &k, "Color")?;
@@ -541,7 +564,7 @@ fn bake_op(s: &mut Session, p: BakeP) -> Result<Value> {
     let mut maps = p.maps.unwrap_or_else(|| Map::LOOK.to_vec());
     maps.dedup();
     if maps.is_empty() {
-        return Err(Error::invalid("\"maps\" is empty; choose from color, roughness, metallic, normal, ao, emission, alpha"));
+        return Err(Error::invalid("\"maps\" is empty; choose from color, roughness, metallic, normal, ao, height, emission, alpha"));
     }
     let size = picture_size(p.size, 2048)?;
     let source = look_of(s, &from)?;
@@ -556,10 +579,10 @@ fn bake_op(s: &mut Session, p: BakeP) -> Result<Value> {
     let doc = s.doc.clone();
     let baked = bake(s, &doc, &source, &target, &o)?;
     report_missed(s, baked.missed);
-    let used = baked.used;
+    let (used, rise) = (baked.used, baked.rise);
     let (material, images) = dress(s, p.material.as_deref().unwrap_or(&format!("{to} baked")), baked)?;
     s.sub("material.assign", json!({ "objects": to, "material": material }))?;
-    Ok(tidy(json!({ "object": to, "material": material, "images": images, "size": size, "used": used })))
+    Ok(tidy(json!({ "object": to, "material": material, "images": images, "size": size, "used": used, "height_range": (rise > 0.0).then_some(rise) })))
 }
 
 // ---------------------------------------------------------------- new topology
@@ -1117,8 +1140,15 @@ mod tests {
         let m = s.doc.mesh_of_mut("Wave").unwrap();
         m.positions = m.positions.iter().map(|p| p.with_z((p.x * 10.0).sin() * 0.03)).collect::<Vec<_>>().into();
         m.set_smooth(true);
-        let (r, w) = go(&mut s, "mesh.bake", json!({"from": "Wave", "to": "Flat", "maps": ["normal", "ao"], "size": 256}));
+        let (r, w) = go(&mut s, "mesh.bake", json!({"from": "Wave", "to": "Flat", "maps": ["normal", "ao", "height"], "size": 256}));
         assert!(w.is_empty(), "{w:?}");
+        // the height map: white on the crests, and how many metres that is
+        assert!((r["height_range"].as_f64().unwrap() - 0.06).abs() < 1e-3, "{r}");
+        let h = pixels(&s, &r["images"]["height"]);
+        for x in [20u32, 77, 128, 201] {
+            let want = 0.5 + 0.5 * (((x as f32 + 0.5) / 256.0 * 2.0 - 1.0) * 10.0).sin();
+            assert!((h.get_pixel(x, 128)[0] as f32 / 255.0 - want).abs() < 0.03, "{x}: {:?} instead of {want}", h.get_pixel(x, 128));
+        }
         let i = pixels(&s, &r["images"]["normal"]);
         for x in [20u32, 77, 128, 201] {
             // u runs along x on a plane

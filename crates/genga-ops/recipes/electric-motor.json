@@ -1,0 +1,39 @@
+{
+ "recipe": "Electric Motor",
+ "about": "An industrial electric motor with cooling fins, its shaft along +X",
+ "tags": ["machine", "motor", "drive", "pump", "factory", "industrial"],
+ "inputs": {
+  "size": {"value": 0.22, "min": 0.05, "max": 1.5, "unit": "m", "about": "diameter"},
+  "length": {"value": 0.36, "min": 0.08, "max": 2.5, "unit": "m", "about": "of the body"},
+  "fins": {"value": 36, "min": 12, "max": 72, "unit": "count"},
+  "color": {"value": "#3d6e8c", "unit": "color"},
+  "age": {"value": 0, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"}
+ },
+ "vars": {"r": "size/2", "z": "size*0.62", "h": "length/2"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Motor Paint", "preset": "paint", "color": "=color"}},
+  {"op": "material.add", "params": {"name": "Bright Steel", "preset": "machined_steel", "color": "#c3c6ca"}},
+  {"op": "material.add", "params": {"name": "Bolt Steel", "preset": "machined_steel", "color": "#8a8d91"}},
+  {"op": "material.add", "params": {"name": "Hose Rubber", "preset": "hose_rubber", "color": "#1d1e20"}},
+  {"op": "material.add", "params": {"name": "Motor Dark", "color": "#101214", "roughness": 0.9}},
+  {"op": "mesh.loft", "params": {"name": "Body", "sections": [{"at": ["=-h*0.8", "=0", "=z"]}, {"at": ["=h*0.8", "=0", "=z"]}], "outline": [{"$repeat": {"i": "=fins", "q": 4}, "$let": {"a": "=(i + pick(q, -0.5, -0.17, -0.1, 0.1) + 0.0)*360/fins", "o": "=r*pick(q, 0.845, 0.85, 1, 1)"}, "$value": ["=o*cos(a)", "=o*sin(a)"]}], "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Motor Paint", "hard": 30}},
+  {"op": "mesh.loft", "params": {"name": "End Shield", "sections": [["=h*0.74", "=size*0.99"], ["=h*0.78", "=size*1.03"], ["=h*0.92", "=size*1.03"], ["=h*0.97", "=size*0.98"], ["=h", "=size*0.72"], ["=h*1.04", "=size*0.5"], ["=h*1.1", "=size*0.44"], ["=h*1.12", "=size*0.4"]], "level": true, "location": [0, 0, "=z"], "rotation": [0, 90, 0], "material": "Motor Paint", "sides": 64, "hard": 35}},
+  {"op": "mesh.loft", "params": {"name": "Fan Cover", "sections": [["=h*0.72", "=size*1.0"], ["=h*0.74", "=size*1.06"], ["=h*1.18", "=size*1.06"], ["=h*1.27", "=size*0.98"], ["=h*1.3", "=size*0.84"]], "level": true, "location": [0, 0, "=z"], "rotation": [0, -90, 0], "material": "Motor Paint", "sides": 64, "hard": 35}},
+  {"op": "mesh.loft", "params": {"name": "Grille Hole", "sections": [["=h*1.295", "=size*0.84"], ["=h*1.302", "=size*0.84"]], "level": true, "location": [0, 0, "=z"], "rotation": [0, -90, 0], "material": "Motor Dark", "sides": 48, "hard": 35}},
+  {"$repeat": {"i": 5}, "op": "mesh.loft", "params": {"name": "Grille Ring {i}", "closed": true, "sections": [{"$repeat": {"k": 48}, "at": ["=-h*1.305", "=size*(0.085 + 0.08*i)*cos(k*7.5)", "=z + size*(0.085 + 0.08*i)*sin(k*7.5)"], "size": "=size*0.022"}], "sides": 8, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Motor Paint", "hard": 60}},
+  {"$repeat": {"i": 3}, "op": "object.add", "params": {"type": "cube", "name": "Grille Bar {i}", "size": ["=h*0.02", "=size*0.84", "=size*0.024"], "location": ["=-h*1.303", 0, "=z"], "rotation": ["=i*60", 0, 0], "material": "Motor Paint"}},
+  {"op": "mesh.loft", "params": {"name": "Shaft", "sections": [["=h*1.05", "=size*0.2"], ["=h*1.62 - size*0.01", "=size*0.2"], ["=h*1.62", "=size*0.18"]], "level": true, "location": [0, 0, "=z"], "rotation": [0, 90, 0], "material": "Bright Steel", "sides": 40, "hard": 35}},
+  {"op": "object.add", "params": {"type": "cube", "name": "Shaft Key", "size": ["=h*0.4", "=size*0.05", "=size*0.05"], "location": ["=h*1.36", 0, "=z + size*0.1"], "rotation": [0, 0, 0], "material": "Bright Steel"}},
+  {"op": "mesh.along", "params": {"kind": "bolts", "name": "Shield Bolts", "points": [{"$repeat": {"k": 6}, "$value": ["=h*0.975", "=0 + (size*0.43)*cos(k*360/6)", "=z + (size*0.43)*sin(k*360/6)"]}], "closed": true, "spacing": "=size*0.43", "size": "=size*0.028", "facing": [1, 0, 0]}},
+  {"$repeat": {"a": 2, "b": 2}, "op": "object.add", "params": {"type": "rounded_box", "name": "Foot {a}{b}", "size": ["=length*0.2", "=size*0.34", "=size*0.07"], "location": ["=if(a, 1, -1)*h*0.55", "=if(b, 1, -1)*size*0.4", "=size*0.035"], "rotation": [0, 0, 0], "material": "Motor Paint", "params": {"radius": "=size*0.015", "segments": 2}}},
+  {"$repeat": {"a": 2, "b": 2}, "$let": {"x": "=if(a, 1, -1)*h*0.55", "g": "=if(b, 1, -1)"}, "op": "mesh.loft", "params": {"name": "Leg {a}{b}", "sections": [{"at": ["=x", "=g*size*0.36", "=size*0.05"], "size": ["=length*0.17", "=size*0.12"]}, {"at": ["=x", "=g*size*0.3", "=z - size*0.28"], "size": ["=length*0.17", "=size*0.12"]}], "outline": "square", "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Motor Paint"}},
+  {"$repeat": {"b": 2}, "op": "mesh.along", "params": {"kind": "bolts", "name": "Foot Bolts {b}", "points": [["=-h*0.55", "=if(b, 1, -1)*size*0.49", "=size*0.07"], ["=h*0.55", "=if(b, 1, -1)*size*0.49", "=size*0.07"]], "spacing": "=h*1.1", "size": "=size*0.04"}},
+  {"op": "object.add", "params": {"type": "rounded_box", "name": "Terminal Box", "size": ["=length*0.34", "=size*0.42", "=size*0.22"], "location": ["=h*0.3", 0, "=z + size*0.58"], "rotation": [0, 0, 0], "material": "Motor Paint", "params": {"radius": "=size*0.02", "segments": 2}}},
+  {"op": "object.add", "params": {"type": "rounded_box", "name": "Terminal Lid", "size": ["=length*0.37", "=size*0.46", "=size*0.05"], "location": ["=h*0.3", 0, "=z + size*0.71"], "rotation": [0, 0, 0], "material": "Motor Paint", "params": {"radius": "=size*0.012", "segments": 2}}},
+  {"$repeat": {"b": 2}, "op": "mesh.along", "params": {"kind": "bolts", "name": "Lid Bolts {b}", "points": [["=h*0.3 - length*0.15", "=if(b, 1, -1)*size*0.19", "=z + size*0.734"], ["=h*0.3 + length*0.15", "=if(b, 1, -1)*size*0.19", "=z + size*0.734"]], "spacing": "=length*0.3", "size": "=size*0.022"}},
+  {"op": "mesh.loft", "params": {"name": "Cable Gland", "sections": [[0, "=size*0.13"], ["=size*0.06", "=size*0.13"], ["=size*0.065", "=size*0.1"], ["=size*0.1", "=size*0.095"]], "level": true, "location": ["=h*0.3", "=-size*0.2", "=z + size*0.58"], "rotation": [90, 0, 0], "material": "Bright Steel", "sides": 6, "hard": 35}},
+  {"op": "mesh.along", "params": {"kind": "hose", "name": "Cable", "size": "=size*0.07", "ends": false, "points": [["=h*0.3", "=-size*0.28", "=z + size*0.58"], ["=h*0.3", "=-size*0.45", "=z + size*0.56"], ["=h*0.28", "=-size*0.66", "=z + size*0.2"], ["=h*0.15", "=-size*0.72", "=size*0.12"], ["=-h*0.1", "=-size*0.85", "=size*0.035"], ["=-h*0.9", "=-size*0.95", "=size*0.035"]]}},
+  {"op": "object.add", "params": {"type": "torus", "name": "Lifting Eye", "size": ["=size*0.2", "=size*0.2", "=size*0.05"], "location": ["=-h*0.35", 0, "=z + size*0.575"], "rotation": [90, 0, 0], "material": "Bright Steel"}},
+  {"$if": "=age > 0", "op": "material.wear", "params": {"material": "Motor Paint", "amount": "=age"}}
+ ]
+}

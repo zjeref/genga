@@ -254,6 +254,7 @@ impl Planner {
 /// Does it hide everything below it? (A scene might still turn out to be transparent.)
 fn covers(s: &Strip, frame: f32) -> bool {
     fade(s, frame) >= 1.0
+        && s.key.is_none()
         && match &s.kind {
             StripKind::Scene { .. } => true,
             StripKind::Color { color, opacity } => color[3] * opacity >= 1.0,

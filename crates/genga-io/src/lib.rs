@@ -60,7 +60,7 @@ pub struct ExportOptions {
 }
 
 pub const IMPORT_EXTENSIONS: &[&str] = &["glb", "gltf", "vrm", "vrma", "obj", "stl", "ply", "bvh", "fbx", "blend", "svg"];
-pub const EXPORT_EXTENSIONS: &[&str] = &["glb", "gltf", "vrm", "fbx", "obj", "stl", "ply", "bvh"];
+pub const EXPORT_EXTENSIONS: &[&str] = &["glb", "gltf", "vrm", "fbx", "blend", "obj", "stl", "ply", "bvh"];
 
 fn extension(path: &Path) -> String {
     path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default()
@@ -108,6 +108,7 @@ pub fn export(path: impl AsRef<Path>, doc: &Doc, o: &ExportOptions) -> Result<Ve
         "stl" => stl::export(path, doc, o),
         "ply" => ply::export(path, doc, o),
         "bvh" => bvh::export(path, doc, o),
+        "blend" => blend::export(path, doc, o),
         "fbx" => fbx::export::export(path, doc, o),
         _ => Err(Error::unsupported(format!("exporting \"{}\"; files that can be written: {}", path.display(), EXPORT_EXTENSIONS.join(", ")))),
     }

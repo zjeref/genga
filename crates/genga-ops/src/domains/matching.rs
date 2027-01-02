@@ -419,7 +419,7 @@ fn side_by_side(drawing: Option<&RgbaImage>, ours: &RgbaImage, dots: &[(String, 
         if l.x < 0.0 || l.x > w as f32 { continue }
         let (sw, sh) = (out.width() as f32, out.height() as f32);
         names.scene_mut().strips.push(Strip { name: n.clone(), channel: 1, frame_start: 0.0, frame_end: 1.0, mute: false, fade_in: 0.0, fade_out: 0.0,
-            kind: StripKind::Text(TextStrip { text: n.clone(), size: 0.022 * size / sh, outline: 0.5, color: [1.0, 1.0, 1.0, 1.0], location: Some([(l.x + 0.035 * size).min(w as f32 - 0.04 * size) / sw, 1.0 - (l.y - 0.022 * size) / sh]), ..Default::default() }) });
+            key: None, grade: None, kind: StripKind::Text(TextStrip { text: n.clone(), size: 0.022 * size / sh, outline: 0.5, color: [1.0, 1.0, 1.0, 1.0], location: Some([(l.x + 0.035 * size).min(w as f32 - 0.04 * size) / sw, 1.0 - (l.y - 0.022 * size) / sh]), ..Default::default() }) });
     }
     genga_video::Overlay::default().draw(&mut out, &names, 0.0);
     out

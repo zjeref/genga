@@ -513,7 +513,7 @@ mod tests {
         })
     }
     fn shown(f: &Frame) -> RgbaImage {
-        let lut = Lut::of(&ViewSettings::default(), Grade::NONE);
+        let lut = Lut::of(&ViewSettings::default(), &Grade::default());
         RgbaImage::from_fn(f.width, f.height, |x, y| {
             let c = lut.get(Vec4::from(f.color[(y * f.width + x) as usize])).to_array();
             image::Rgba([0, 1, 2].map(|i| (c[i] * 255.0 + 0.5) as u8).into_iter().chain([255]).collect::<Vec<_>>().try_into().unwrap())

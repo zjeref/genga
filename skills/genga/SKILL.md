@@ -47,6 +47,6 @@ Genga is a 3D suite: modelling, materials, light, animation, physics, film editi
 
 ## Guides
 
-`genga_help {"topic": "start"}` and: modeling, assets, materials, light-camera, animation, anime, story (a story or a manga becomes a film), film, python, recipes, troubleshooting. Read the one that fits the job before you begin; `"materials#Glass"` style gives one part.
+`genga_help {"topic": "start"}` and: modeling, assets, materials, light-camera, animation, anime, story (a story or a manga becomes a film), film, python, recipes, troubleshooting, programs (you know ZBrush, Substance, Marmoset, Maya, Houdini, Nuke or Resolve: the call here). Read the one that fits the job before you begin; `"materials#Glass"` style gives one part.
 
 Do not clear, rename or save over what the user made unless asked.

@@ -289,6 +289,8 @@ fn rounded_box(size: Vec3, radius: f32, seg: u32) -> Mesh {
     let steps: Vec<(f32, f32)> = (0..=seg).map(|i| (-1.0, (FRAC_PI_2 * 0.5 * (i as f32 / seg as f32 - 1.0)).tan())).chain((0..=seg).map(|i| (1.0, (FRAC_PI_2 * 0.5 * i as f32 / seg as f32).tan()))).collect();
     let n = steps.len() as u32;
     let mut b = B::default();
+    // the flat sides stay flat to the light, only the rounded rim bends it
+    let mut normals = vec![];
     let mut seen: std::collections::HashMap<[i32; 3], u32> = Default::default();
     let q = 1e5 / size.max_element().max(1e-6);
     for (axis, sign) in [(0, -1.0f32), (0, 1.0), (1, -1.0), (1, 1.0), (2, -1.0), (2, 1.0)] {
@@ -308,6 +310,7 @@ fn rounded_box(size: Vec3, radius: f32, seg: u32) -> Mesh {
                 let key = (p * q).round().to_array().map(|x| x as i32);
                 idx[(j * n + i) as usize] = *seen.entry(key).or_insert_with(|| {
                     b.p.push(p);
+                    normals.push(dir.normalize());
                     b.p.len() as u32 - 1
                 });
             }
@@ -337,7 +340,9 @@ fn rounded_box(size: Vec3, radius: f32, seg: u32) -> Mesh {
             }
         }
     }
-    b.done(true)
+    let mut m = b.done(true);
+    m.corner_normals = m.corner_verts.iter().map(|v| normals[*v as usize]).collect::<Vec<_>>().into();
+    m
 }
 
 /// An original little monkey head for testing materials: skull, muzzle, ears, brow and eyes.

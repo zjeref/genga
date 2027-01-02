@@ -38,7 +38,7 @@ pub fn refine_under(m: &Mesh, key: Option<usize>, brush: &Brush, points: &[Vec3]
 
 /// [`Sculptor::stroke`] on a surface that gets the vertices it needs, with sides of about `detail`.
 /// Returns the new mesh and how far the furthest vertex went.
-pub fn stroke_with_detail(m: &Mesh, key: Option<usize>, brush: Brush, points: &[(Vec3, f32)], detail: f32) -> Result<(Mesh, f32)> {
+pub fn stroke_with_detail(m: &Mesh, key: Option<usize>, brush: Brush, pressed: Option<&Pressed>, points: &[(Vec3, f32)], detail: f32) -> Result<(Mesh, f32)> {
     let mut m = m.clone();
     // what is pulled out gets longer all the time and needs new vertices on the way; a hair more than
     // whole steps, or rounding would swallow the last dab of a piece
@@ -48,6 +48,7 @@ pub fn stroke_with_detail(m: &Mesh, key: Option<usize>, brush: Brush, points: &[
     for part in parts {
         m = refine_under(&m, key, &brush, &part.iter().map(|p| p.0).collect::<Vec<_>>(), detail)?;
         let mut s = Sculptor::new(&m, key);
+        s.press(pressed.cloned());
         let was = s.positions.clone();
         let changed = s.stroke(brush, &part);
         s.write(&mut m, key);

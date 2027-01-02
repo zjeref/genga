@@ -35,7 +35,7 @@ impl Board {
         let n = self.words.scene.strips.len();
         self.words.scene_mut().strips.push(Strip {
             name: format!("{n}"), channel: 1, frame_start: 0.0, frame_end: 1.0, mute: false, fade_in: 0.0, fade_out: 0.0,
-            kind: StripKind::Text(TextStrip { text: text.into(), size: size / h, outline: 0.0, color: [c[0], c[1], c[2], 1.0], location: Some([x / w, 1.0 - y / h]), ..Default::default() }),
+            key: None, grade: None, kind: StripKind::Text(TextStrip { text: text.into(), size: size / h, outline: 0.0, color: [c[0], c[1], c[2], 1.0], location: Some([x / w, 1.0 - y / h]), ..Default::default() }),
         });
     }
     /// Text broken into lines of about `width` pixels, from `y` downwards; at most `most` lines. Returns where it ends.

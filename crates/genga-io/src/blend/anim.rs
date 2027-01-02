@@ -373,7 +373,7 @@ impl<'a> Import<'a> {
                     both.append(&mut more);
                     let n = self.doc.add_action(&own, Action { fcurves: both });
                     self.actions.entry((adt.address("action"), adt.int("slot_handle"))).or_insert(n.clone());
-                    self.merged.push(own);
+                    self.merged.push((own, n.clone()));
                     a.action = Some(n);
                 }
                 None => a.action = self.action(adt.address("action"), adt.int("slot_handle"), From::ShapeKeys, name).or(a.action),
@@ -451,7 +451,7 @@ impl<'a> Import<'a> {
         }
         let mut all = a.action.as_ref().and_then(|n| self.doc.action(n).ok()).map(|a| a.fcurves.clone()).unwrap_or_default();
         all.append(&mut found);
-        self.merged.extend(a.action.take());
+        self.merged.extend(a.action.take().map(|n| (n.clone(), n)));
         a.action = Some(self.doc.add_action(&format!("{name} Path"), Action { fcurves: all }));
     }
 
@@ -518,9 +518,11 @@ impl<'a> Import<'a> {
     pub fn loose_actions(&mut self) {
         let f = self.f;
         let played: HashSet<String> = self.doc.objects.values().flat_map(|o| o.animation.action.iter().chain(o.animation.nla_tracks.iter().flat_map(|t| t.strips.iter().map(|s| &s.action)))).cloned().collect();
-        for n in std::mem::take(&mut self.merged) {
-            if !played.contains(&n) {
-                self.doc.actions.shift_remove(&n);
+        for (n, joined) in std::mem::take(&mut self.merged) {
+            if !played.contains(&n) && self.doc.actions.shift_remove(&n).is_some() && joined != n {
+                // the joined one is what the file calls by this name
+                let _ = self.doc.rename(Kind::Action, &joined, &n);
+                self.actions.values_mut().filter(|a| **a == joined).for_each(|a| *a = n.clone());
             }
         }
         let used: HashSet<u64> = self.actions.keys().map(|k| k.0).collect();

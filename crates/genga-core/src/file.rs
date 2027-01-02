@@ -813,7 +813,7 @@ mod tests {
         d.add_armature("Rig", Armature { bones: [("Hip".to_string(), Bone { parent: None, ..Default::default() })].into_iter().collect(), ..Default::default() });
         let s = d.scene_mut();
         s.markers.push(Marker { name: "cut".into(), frame: 12.0, camera: Some("Camera".into()) });
-        s.strips.push(Strip { name: "line".into(), channel: 2, frame_start: 1.0, frame_end: 30.0, mute: false, fade_in: 0.0, fade_out: 0.0, kind: StripKind::Text(TextStrip { text: "Hello".into(), ..Default::default() }) });
+        s.strips.push(Strip { name: "line".into(), channel: 2, frame_start: 1.0, frame_end: 30.0, mute: false, fade_in: 0.0, fade_out: 0.0, key: Some(ScreenKey::default()), grade: Some(std::sync::Arc::new(Grade { saturation: 0.2, ..Default::default() })), kind: StripKind::Text(TextStrip { text: "Hello".into(), ..Default::default() }) });
         let s = round_trip(&d);
         assert!(s.contains("\"keys\": [[1, 0], [20.5, 0.1, \"LINEAR\"]]"), "{s}");
         assert!(s.contains("\"principled\": {\"Base Color\": [0.1, 0.2, 0.3, 1], \"Metallic\": 1, \"Roughness\": 0.25}"), "{s}");

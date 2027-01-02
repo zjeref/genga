@@ -42,6 +42,9 @@ impl MeshBvh {
     pub fn is_empty(&self) -> bool {
         self.tris.is_empty()
     }
+    pub fn bounds(&self) -> Aabb {
+        self.nodes.first().map_or(Aabb::EMPTY, |n| n.b)
+    }
 
     /// First hit along `dir` (any length; distances are in units of `dir`), within `max`.
     pub fn ray(&self, origin: Vec3, dir: Vec3, max: f32) -> Option<SurfaceHit> {

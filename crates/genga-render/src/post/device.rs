@@ -1,7 +1,7 @@
 //! [`super::finish`] on the device, for pictures that are on it already: `genga_kernel::develop` does the
 //! work, this file says what and in which order.
 
-use super::{ink, finish::{Finish, Tile}, glow, lens::Lens, view::{Grade, Lut}};
+use super::{ink, finish::{Finish, Tile}, glow, lens::Lens, view::Lut};
 use crate::device::{Backend, Key};
 use bytemuck::cast_slice;
 use image::RgbaImage;
@@ -82,7 +82,7 @@ pub fn develop(d: &mut dyn Backend, room: &mut Room, p: &Params, color: u64, ink
     let s = &scene.post;
     let gain = scene.view.exposure.exp2();
     let fx = Finish::new(s, w as usize, h as usize, frame);
-    let lut = Lut::of(&scene.view, Grade::of(s));
+    let lut = Lut::of(&scene.view, &Grade::of(s));
     let table = match &*lut {
         Lut::Curve(t) => cast_slice(t),
         Lut::Cube(t) => cast_slice(t),

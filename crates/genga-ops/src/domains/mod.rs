@@ -11,24 +11,30 @@ pub use asset::{guess as asset_guess, parts_with as asset_parts, moves_in as ass
 mod asset_export;
 mod asset_finish;
 mod asset_move;
+mod asset_detail;
 mod asset_drape;
 mod asset_parts;
 mod character;
 pub(crate) mod clay;
 mod collection;
 mod curve;
+mod comp;
 mod file;
 pub mod film;
+mod grade;
 mod guides;
 pub(crate) mod r#gen;
 pub mod keys;
 mod light_camera;
 mod kit;
+mod layers;
 mod loft;
 mod look;
 mod matching;
 mod material;
+mod mechanism;
 mod mesh;
+pub use mesh::brush_pattern;
 mod modifier;
 mod nature;
 mod object;
@@ -38,9 +44,11 @@ pub mod recipe;
 mod version;
 pub mod view;
 mod check;
+mod check_parts;
 mod render;
 mod rigging;
 mod scene;
+mod shatter;
 mod shot;
 mod sim;
 mod story;
@@ -48,6 +56,7 @@ mod strip;
 mod text;
 mod vision;
 mod wear;
+mod web;
 
 pub(crate) use light_camera::stage;
 
@@ -60,6 +69,8 @@ pub(crate) fn register(r: &mut Registry) {
     collection::register(r);
     material::register(r);
     wear::register(r);
+    web::register(r);
+    layers::register(r);
     light_camera::register(r);
     look::register(r);
     mesh::register(r);
@@ -75,6 +86,7 @@ pub(crate) fn register(r: &mut Registry) {
     asset_move::register(r);
     asset_parts::register(r);
     asset_drape::register(r);
+    asset_detail::register(r);
     shot::register(r);
     plan::register(r);
     guides::register(r);
@@ -82,18 +94,23 @@ pub(crate) fn register(r: &mut Registry) {
     recipe::register(r);
     version::register(r);
     check::register(r);
+    check_parts::register(r);
     modifier::register(r);
     curve::register(r);
     text::register(r);
     anim::register(r);
     keys::register(r);
     sim::register(r);
+    shatter::register(r);
     story::register(r);
     strip::register(r);
+    grade::register(r);
+    comp::register(r);
     render::register(r);
     view::register(r);
     vision::register(r);
     rigging::register(r);
+    mechanism::register(r);
 }
 
 // ---------------------------------------------------------------- shared by the files here

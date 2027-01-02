@@ -38,7 +38,7 @@ pub use mix::{load, mix, mix_with};
 pub use movie::{Movie, MovieInfo};
 pub use nvenc::GAVE_UP;
 pub use music::{MOODS, Mood, Music, MusicOptions, mood, music};
-pub use overlay::{Overlay, fade, is_on};
+pub use overlay::{Overlay, cut, fade, is_on, paint};
 pub use synth::{SOUNDS, SoundKind, make as make_sound, sound_kind};
 pub use strips::{MAX_DEPTH, Shots, shot_frame, strips_at};
 pub use writer::{Codec, VideoOptions, VideoWriter};

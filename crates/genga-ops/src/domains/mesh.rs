@@ -4,13 +4,17 @@
 //! Points, directions and lengths are in world space, so half a metre is half a metre whatever the
 //! scale of the object. [`Work`] turns the mesh into the axes of the scene for that and back again.
 
+mod along;
 mod edit;
 mod look;
+mod relief;
+pub use relief::pattern as brush_pattern;
 pub(crate) mod remake;
 mod shape;
 #[cfg(test)]
 mod tests;
 mod uv;
+mod uv_parts;
 
 use crate::*;
 use genga_core::*;
@@ -27,7 +31,10 @@ pub(crate) fn register(r: &mut Registry) {
     look::register(r);
     edit::register(r);
     shape::register(r);
+    relief::register(r);
+    along::register(r);
     uv::register(r);
+    uv_parts::register(r);
     remake::register(r);
 }
 

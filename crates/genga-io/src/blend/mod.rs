@@ -12,6 +12,9 @@ mod mesh;
 mod nodes;
 mod normals;
 mod rig;
+mod write;
+
+pub use write::export;
 
 use crate::{ImportOptions, Imported};
 use file::{At, File};
@@ -34,8 +37,8 @@ struct Import<'a> {
     actions: HashMap<(u64, i64), String>,
     /// inputs (false) and outputs (true) of node groups: identifier in the file -> name
     group_sockets: HashMap<(u64, bool), HashMap<String, String>>,
-    /// actions whose curves went into another one
-    merged: Vec<String>,
+    /// actions whose curves went into another one, and that one
+    merged: Vec<(String, String)>,
     /// bytes that may still be made out of what the file holds; see [`Import::spend`]
     left: usize,
     /// the scene's own limit for subdivision: on the screen, in pictures
@@ -63,17 +66,22 @@ pub fn import(path: &Path, o: &ImportOptions) -> Result<Imported> {
         i.resize(o.scale);
     }
     let mut warnings = i.warnings;
-    for (what, mut who) in i.missing {
-        who.dedup();
-        let more = who.len().saturating_sub(4);
-        who.truncate(4);
-        let who = who.iter().map(|w| format!("\"{w}\"")).collect::<Vec<_>>().join(", ");
-        warnings.push(format!("{what}: {who}{}", if more > 0 { format!(" and {more} more") } else { String::new() }));
-    }
+    warnings.extend(listed(i.missing));
     let mut info = serde_json::Map::new();
     let v = f.version;
     info.insert("generator".into(), json!(format!("Blender {}.{}", v / 100, v % 100)));
     Ok(Imported { doc: i.doc, warnings, info })
+}
+
+/// "a soft body, which Genga cannot: "Cloth", "Flag" and 3 more"
+fn listed(missing: BTreeMap<String, Vec<String>>) -> impl Iterator<Item = String> {
+    missing.into_iter().map(|(what, mut who)| {
+        who.dedup();
+        let more = who.len().saturating_sub(4);
+        who.truncate(4);
+        let who = who.iter().map(|w| format!("\"{w}\"")).collect::<Vec<_>>().join(", ");
+        format!("{what}: {who}{}", if more > 0 { format!(" and {more} more") } else { String::new() })
+    })
 }
 
 impl<'a> Import<'a> {

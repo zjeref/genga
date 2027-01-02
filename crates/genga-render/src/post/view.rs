@@ -8,47 +8,12 @@ use genga_core::*;
 use rayon::prelude::*;
 use std::sync::{Arc, Mutex};
 
-const GREY: f32 = 0.18;
-const LUMA: Vec3 = vec3(0.2126, 0.7152, 0.0722);
+use genga_core::grade::{GREY, LUMA};
 /// darkest and brightest light that the film-like transforms tell apart, in stops from middle grey
 const LOW: f32 = -10.0;
 const HIGH: f32 = 6.5;
 /// where middle grey sits in that range
 const PIVOT: f32 = -LOW / (HIGH - LOW);
-
-/// Colour changes that belong to a single pixel. They are baked into the table with the view transform,
-/// so they cost nothing per picture.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Grade {
-    pub contrast: f32,
-    pub saturation: f32,
-    pub temperature: f32,
-    pub tint: f32,
-    pub lift: [f32; 3],
-    pub gain: [f32; 3],
-}
-impl Grade {
-    pub const NONE: Grade = Grade { contrast: 0.0, saturation: 0.0, temperature: 0.0, tint: 0.0, lift: [0.0; 3], gain: [1.0; 3] };
-    pub fn of(p: &PostSettings) -> Grade {
-        Grade { contrast: p.contrast, saturation: p.saturation, temperature: p.temperature, tint: p.tint, lift: p.lift, gain: p.gain }
-    }
-    fn apply(&self, mut c: Vec3) -> Vec3 {
-        if self.contrast != 0.0 {
-            c = (c.max(Vec3::ZERO) / GREY).powf(self.contrast.clamp(-2.0, 2.0).exp2()) * GREY;
-        }
-        if self.saturation != 0.0 {
-            let l = Vec3::splat(c.dot(LUMA));
-            c = (l + (c - l) * (1.0 + self.saturation).max(0.0)).max(Vec3::ZERO);
-        }
-        if self.temperature != 0.0 || self.tint != 0.0 {
-            let (t, m) = (self.temperature * 0.5, self.tint * 0.3);
-            let w = vec3((t + m).exp2(), (-m).exp2(), (m - t * 1.4).exp2());
-            c *= w / w.dot(LUMA);
-        }
-        let shadow = Vec3::ONE - c.clamp(Vec3::ZERO, Vec3::ONE).map(f32::sqrt);
-        (c * Vec3::from(self.gain) + Vec3::from(self.lift) * shadow).max(Vec3::ZERO)
-    }
-}
 
 /// The view transform without exposure. Scene-linear in, display values out, not yet clipped to 0..1.
 pub fn transform(v: &ViewSettings, c: Vec3) -> Vec3 {
@@ -224,10 +189,10 @@ pub enum Lut {
 }
 impl Lut {
     /// The table for these settings (exposure is not in it: multiply first). Recent ones are kept.
-    pub fn of(v: &ViewSettings, g: Grade) -> Arc<Lut> {
+    pub fn of(v: &ViewSettings, g: &Grade) -> Arc<Lut> {
         type Key = (ViewTransform, Look, u32, Grade);
         static RECENT: Mutex<Vec<(Key, Arc<Lut>)>> = Mutex::new(vec![]);
-        let key = (v.view_transform, v.look, v.gamma.to_bits(), g);
+        let key = (v.view_transform, v.look, v.gamma.to_bits(), g.clone());
         let mut recent = RECENT.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(i) = recent.iter().position(|(k, _)| *k == key) {
             recent[..=i].rotate_right(1);
@@ -237,8 +202,11 @@ impl Lut {
         }
         recent[0].1.clone()
     }
-    fn bake(v: &ViewSettings, g: Grade) -> Lut {
-        if g == Grade::NONE && v.look == Look::None && matches!(v.view_transform, ViewTransform::Standard | ViewTransform::Raw) {
+    fn bake(v: &ViewSettings, g: &Grade) -> Lut {
+        let none = *g == Grade::default();
+        // without curves the table keeps what is brighter than white, or white itself turns out a little grey
+        let shown = |c: Vec3| if g.has_display() { g.display(c.clamp(Vec3::ZERO, Vec3::ONE)) } else { c };
+        if none && v.look == Look::None && matches!(v.view_transform, ViewTransform::Standard | ViewTransform::Raw) {
             return Lut::Curve((0..=OCTAVES * FINE + 1).map(|i| transform(v, Vec3::splat(entry(i, FINE))).x).collect());
         }
         let mut t = vec![Vec4::ZERO; SIDE * SIDE * SIDE];
@@ -246,7 +214,7 @@ impl Lut {
             let (b, gr) = (entry(k / SIDE, 4), entry(k % SIDE, 4));
             for (i, o) in row.iter_mut().enumerate() {
                 let c = vec3(entry(i, 4), gr, b);
-                *o = transform(v, if g == Grade::NONE { c } else { g.apply(c) }).extend(1.0);
+                *o = if none { transform(v, c) } else { shown(transform(v, g.light(c))) }.extend(1.0);
             }
         });
         Lut::Cube(t)
@@ -315,7 +283,7 @@ mod tests {
             let mut f = line.split('|');
             let (t, l, hex) = (f.next().unwrap(), f.next().unwrap(), f.next().unwrap());
             let v = view(*TRANSFORMS.iter().find(|x| format!("{x:?}") == t).unwrap(), *LOOKS.iter().find(|x| format!("{x:?}") == l.replace(' ', "")).unwrap());
-            let lut = Lut::of(&v, Grade::NONE);
+            let lut = Lut::of(&v, &Grade::default());
             let (mut sum, mut worst) = (0.0, 0f32);
             for (i, c) in chart.iter().enumerate() {
                 let want = Vec3::from_array(std::array::from_fn(|k| u8::from_str_radix(&hex[i * 6 + k * 2..i * 6 + k * 2 + 2], 16).unwrap() as f32));
@@ -334,7 +302,7 @@ mod tests {
     #[test]
     fn middle_grey_is_where_blender_puts_it() {
         for (t, want) in [(ViewTransform::AgX, 117.6), (ViewTransform::Filmic, 127.6), (ViewTransform::Standard, 117.6), (ViewTransform::Raw, 45.9)] {
-            let got = Lut::of(&view(t, Look::None), Grade::NONE).get(Vec4::splat(GREY)).x * 255.0;
+            let got = Lut::of(&view(t, Look::None), &Grade::default()).get(Vec4::splat(GREY)).x * 255.0;
             assert!((got - want).abs() < 0.5, "{t:?}: {got}");
         }
     }
@@ -343,7 +311,7 @@ mod tests {
         for t in TRANSFORMS {
             for look in LOOKS {
                 for gamma in [1.0, 1.8] {
-                    let lut = Lut::of(&ViewSettings { gamma, ..view(t, look) }, Grade::NONE);
+                    let lut = Lut::of(&ViewSettings { gamma, ..view(t, look) }, &Grade::default());
                     let mut last = -1.0;
                     for i in 0..4000 {
                         let c = lut.get(Vec4::splat((i as f32 * 0.006 - 13.0).exp2()));
@@ -362,7 +330,7 @@ mod tests {
         for t in TRANSFORMS {
             for look in LOOKS {
                 let v = view(t, look);
-                let lut = Lut::of(&v, Grade::NONE);
+                let lut = Lut::of(&v, &Grade::default());
                 let (mut sum, mut worst, n) = (0.0, 0f32, 20000);
                 for _ in 0..n {
                     let c = Vec3::from(color::hsv_to_rgb([r.f32(), r.f32(), GREY * r.range(-10.0, 8.0).exp2()]));
@@ -378,8 +346,8 @@ mod tests {
     #[test]
     fn white_is_white() {
         for t in [ViewTransform::Standard, ViewTransform::Raw] {
-            for g in [Grade::NONE, Grade { saturation: 0.3, ..Grade::NONE }] {
-                let got = Lut::of(&view(t, Look::None), g).get(Vec4::splat(1.0 - 1e-6)) * 255.0;
+            for g in [Grade::default(), Grade { saturation: 0.3, ..Grade::default() }] {
+                let got = Lut::of(&view(t, Look::None), &g).get(Vec4::splat(1.0 - 1e-6)) * 255.0;
                 assert!(got.min_element() > 254.98, "{t:?}: {got}");
             }
         }
@@ -387,7 +355,7 @@ mod tests {
     #[test]
     fn strange_numbers_are_harmless() {
         for t in TRANSFORMS {
-            let lut = Lut::of(&view(t, Look::None), Grade::NONE);
+            let lut = Lut::of(&view(t, Look::None), &Grade::default());
             for (v, want) in [(f32::NAN, 0.0), (-3.0, 0.0), (f32::INFINITY, 1.0), (1e30, 1.0), (f32::NEG_INFINITY, 0.0)] {
                 assert!((lut.get(Vec4::splat(v)).x - want).abs() < 0.002, "{t:?} {v}");
             }
@@ -395,16 +363,16 @@ mod tests {
     }
     #[test]
     fn grading_moves_the_right_way() {
-        let g = |g: Grade, c: Vec3| g.apply(c);
+        let g = |g: Grade, c: Vec3| g.light(c);
         let c = vec3(0.4, 0.3, 0.2);
-        assert_eq!(g(Grade::NONE, c), c);
-        assert!((g(Grade { saturation: -1.0, ..Grade::NONE }, c) - c.dot(LUMA)).abs().max_element() < 1e-6);
-        let more = Grade { contrast: 0.5, ..Grade::NONE };
-        assert!(g(more, Vec3::splat(0.05)).x < 0.05 && g(more, Vec3::splat(0.6)).x > 0.6 && (g(more, Vec3::splat(GREY)).x - GREY).abs() < 1e-5);
-        let warm = g(Grade { temperature: 0.5, ..Grade::NONE }, Vec3::ONE);
+        assert_eq!(g(Grade::default(), c), c);
+        assert!((g(Grade { saturation: -1.0, ..Grade::default() }, c) - c.dot(LUMA)).abs().max_element() < 1e-6);
+        let more = Grade { contrast: 0.5, ..Grade::default() };
+        assert!(g(more.clone(), Vec3::splat(0.05)).x < 0.05 && g(more.clone(), Vec3::splat(0.6)).x > 0.6 && (g(more.clone(), Vec3::splat(GREY)).x - GREY).abs() < 1e-5);
+        let warm = g(Grade { temperature: 0.5, ..Grade::default() }, Vec3::ONE);
         assert!(warm.x > 1.1 && warm.z < 0.9 && (warm.dot(LUMA) - 1.0).abs() < 0.02, "{warm}");
-        let lift = g(Grade { lift: [0.05; 3], ..Grade::NONE }, Vec3::ZERO);
+        let lift = g(Grade { lift: [0.05; 3], ..Grade::default() }, Vec3::ZERO);
         assert_eq!(lift, Vec3::splat(0.05));
-        assert_eq!(g(Grade { lift: [0.05; 3], ..Grade::NONE }, Vec3::ONE), Vec3::ONE);
+        assert_eq!(g(Grade { lift: [0.05; 3], ..Grade::default() }, Vec3::ONE), Vec3::ONE);
     }
 }

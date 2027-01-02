@@ -35,6 +35,10 @@ pub enum Select {
     Sphere { center: Vec3, radius: f32 },
     Material(String),
     Group { name: String, min: f32 },
+    /// faces of a face group
+    FaceGroup(Vec<i32>),
+    /// faces that were given a name
+    Named(String),
     /// edges bent by at least this many degrees
     Sharp(f32),
     /// everything connected to these
@@ -169,7 +173,7 @@ impl Select {
     /// The whole language, for help texts.
     pub const HELP: &'static str = "\"all\", \"none\", \"selected\", \"boundary\" (open borders), \"nonmanifold\", \"loose\", \"seam\", \"sharp\" (marked edges), or one of: \
 {\"faces\": [0, 4]}, {\"edges\": [..]}, {\"verts\": [..]}; {\"facing\": \"top\"|\"bottom\"|\"front\"|\"back\"|\"left\"|\"right\"|[x,y,z], \"angle\": 30} faces that point there; \
-{\"side\": \"top\", \"tolerance\": 0.01} what lies furthest there; {\"box\": {\"min\": [..], \"max\": [..]}}; {\"sphere\": {\"center\": [..], \"radius\": 1}}; {\"material\": \"Red\"}; {\"group\": \"Arm\", \"min\": 0.5}; \
+{\"side\": \"top\", \"tolerance\": 0.01} what lies furthest there; {\"box\": {\"min\": [..], \"max\": [..]}}; {\"sphere\": {\"center\": [..], \"radius\": 1}}; {\"material\": \"Red\"}; {\"group\": \"Arm\", \"min\": 0.5}; {\"face_group\": 2}; \
 {\"sharp\": 30} edges bent by that many degrees or more; {\"loop\": edge}, {\"ring\": edge}; {\"linked\": face} everything connected; {\"nearest\": [x,y,z], \"count\": 1}; {\"largest\": 2}, {\"smallest\": 2}; \
 {\"sides\": 4} faces with that many corners; {\"random\": 0.3, \"seed\": 1}; {\"path\": [vert, vert]}, {\"face_path\": [face, face]} shortest way; \
 {\"similar\": \"normal\"|\"coplanar\"|\"area\"|\"sides\"|\"material\"|\"length\"|\"direction\"|\"angle\", \"to\": select, \"tolerance\": 5}; {\"touching\": select} what shares a vertex with it. \
@@ -184,8 +188,8 @@ Combine: {\"and\": [..]}, {\"or\": [..]}, {\"not\": select}, {\"grow\": 2, \"of\
         ("seam", Select::Seam),
         ("sharp", Select::MarkedSharp),
     ];
-    const KEYS: [&'static str; 26] = [
-        "faces", "edges", "verts", "facing", "normal", "side", "box", "sphere", "material", "group", "sharp", "linked", "loop", "ring", "nearest", "largest", "smallest", "sides", "random", "path", "face_path", "similar", "touching", "and", "or", "not",
+    const KEYS: [&'static str; 27] = [
+        "faces", "edges", "verts", "facing", "normal", "side", "box", "sphere", "material", "group", "face_group", "sharp", "linked", "loop", "ring", "nearest", "largest", "smallest", "sides", "random", "path", "face_path", "similar", "touching", "and", "or", "not",
     ];
 
     pub fn parse(v: &Value) -> Result<Select> {
@@ -250,6 +254,14 @@ Combine: {\"and\": [..]}, {\"or\": [..]}, {\"not\": select}, {\"grow\": 2, \"of\
                     extras.push("min");
                     Select::Group { name: v.as_str().ok_or_else(|| Error::invalid("\"group\" wants the name of a vertex group"))?.into(), min: float("min", 0.0)? }
                 }
+                "face_group" => {
+                    let one = |v: &Value| v.as_i64().and_then(|x| i32::try_from(x).ok()).ok_or_else(|| Error::invalid("\"face_group\" wants a number, several numbers [2, 5] or a name; mesh.face_groups shows them"));
+                    match v {
+                        Value::String(n) => Select::Named(n.clone()),
+                        Value::Array(a) => Select::FaceGroup(a.iter().map(one).collect::<Result<_>>()?),
+                        v => Select::FaceGroup(vec![one(v)?]),
+                    }
+                }
                 "sharp" => Select::Sharp(number(v)?),
                 "linked" => Select::Linked(pick(v, Select::Faces)?),
                 "loop" => Select::Loop(pick(v, Select::Edges)?),
@@ -307,7 +319,7 @@ Combine: {\"and\": [..]}, {\"or\": [..]}, {\"not\": select}, {\"grow\": 2, \"of\
     /// What this selector is about by itself, if it is about one kind of element.
     pub fn domain(&self) -> Option<Domain> {
         Some(match self {
-            Select::Faces(_) | Select::Normal { .. } | Select::Material(_) | Select::Linked(_) | Select::Sides(_) | Select::Path { over: Over::Faces, .. } => Domain::Face,
+            Select::Faces(_) | Select::Normal { .. } | Select::Material(_) | Select::FaceGroup(_) | Select::Named(_) | Select::Linked(_) | Select::Sides(_) | Select::Path { over: Over::Faces, .. } => Domain::Face,
             Select::Edges(_) | Select::Sharp(_) | Select::MarkedSharp | Select::Seam | Select::Boundary | Select::NonManifold | Select::Loop(_) | Select::Ring(_) | Select::Path { .. } => Domain::Edge,
             Select::Verts(_) | Select::Group { .. } | Select::Loose => Domain::Point,
             Select::Similar { what, to, .. } => if *what == Similar::Sides { to.domain()? } else { what.domain() },
@@ -418,6 +430,14 @@ Combine: {\"and\": [..]}, {\"or\": [..]}, {\"not\": select}, {\"grow\": 2, \"of\
             Select::Group { name, min } => {
                 let g = m.vertex_groups.iter().position(|g| g == name).ok_or_else(|| Error::not_found("vertex group", name, m.vertex_groups.iter().map(|g| &**g)))? as u32;
                 from_verts(&|v| m.deform.of(v).iter().any(|w| w.group == g && w.weight > 0.0 && w.weight >= *min))
+            }
+            Select::FaceGroup(g) => {
+                let all = crate::sculpt::face_groups(m);
+                from_faces(&|f| g.contains(&all.get(f).copied().unwrap_or(1)))
+            }
+            Select::Named(n) => {
+                let on = crate::sculpt::named_faces(m, n).ok_or_else(|| Error::not_found("named face group", n, crate::sculpt::face_names(m).iter().map(|s| &**s)))?;
+                from_faces(&|f| on.get(f).is_some_and(|x| *x != 0))
             }
             Select::Sharp(deg) => {
                 let a = bend_angles(t);
@@ -551,6 +571,13 @@ Combine: {\"and\": [..]}, {\"or\": [..]}, {\"not\": select}, {\"grow\": 2, \"of\
                 let top = m.deform.weights.iter().filter(|w| w.group == g).map(|w| w.weight).fold(0.0, f32::max);
                 format!("no {what} with weight {min} or more in group \"{name}\"; its largest weight is {top}")
             }
+            Select::FaceGroup(g) => {
+                let mut all = crate::sculpt::face_groups(m);
+                all.sort_unstable();
+                all.dedup();
+                if all.is_empty() { "the mesh has no face groups; make some with mesh.face_groups {\"by\": \"sharp\"}".into() } else { format!("no face is in group {}; there are {}", g.iter().map(|g| g.to_string()).collect::<Vec<_>>().join(" or "), all.iter().take(30).map(|g| g.to_string()).collect::<Vec<_>>().join(", ")) }
+            }
+            Select::Named(n) => format!("no face has the name \"{n}\" any more"),
             Select::Sharp(deg) => format!("no edge is bent by {deg} degrees or more; the sharpest has {:.0}", bend_angles(t).into_iter().fold(0.0, f32::max).to_degrees()),
             Select::Sides(k) => {
                 let mut h: std::collections::BTreeMap<usize, usize> = Default::default();

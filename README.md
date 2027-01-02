@@ -73,6 +73,9 @@ Ready-made things, kits and your own models: yes, no network is involved. For th
 - You need exact solid parts, for example for 3D printing: [Sculta](https://github.com/wrong-nebula/sculta).
 - You need characters and props that move in Godot, and you do not model: Genga.
 
+## If you know other programs
+The guide [docs/agent/programs.md](docs/agent/programs.md) says which call does what you know from ZBrush, Substance Painter, Marmoset Toolbag, Maya, Houdini, Nuke, DaVinci Resolve and Blender. An agent finds them by those words too: "smart mask", "Cryptomatte", "shot match". Work that needs the real program goes over as `.blend`, `.glb`, `.fbx`, `.exr` or `.cube`.
+
 ## Questions
 **Did an AI write this?** Most of the code was written by AI coding agents, under the direction of one person who decided what to build and looked at the results. More than 800 automatic tests run on GitHub for every change; those for the window and the renderer need a graphics card and run at home.
 

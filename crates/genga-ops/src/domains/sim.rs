@@ -126,7 +126,7 @@ fn parse_body_type(t: &str) -> Result<RigidBodyKind> {
         _ => Err(Error::not_found("type", t, ["active", "passive"])),
     }
 }
-fn stuff(name: &str) -> Result<&'static (&'static str, f32, f32, f32)> {
+pub(super) fn stuff(name: &str) -> Result<&'static (&'static str, f32, f32, f32)> {
     let n = name.to_lowercase();
     STUFF.iter().find(|m| m.0 == n || (n == "aluminum" && m.0 == "aluminium") || (n == "rock" && m.0 == "stone")).ok_or_else(|| Error::not_found("material", name, STUFF.iter().map(|m| m.0)))
 }

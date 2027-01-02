@@ -1,0 +1,1049 @@
+# The parts of a .blend file that Genga writes: structures, their fields, and the values they start with.
+# Padding is added when the table is read. What is not here, Blender fills with its own defaults.
+
+raw_data
+Link
+ Link *next *prev
+ListBase
+ void *first *last
+ID
+ void *next *prev
+ char name[66]
+ short flag
+ int us
+ IDProperty *properties
+Library
+ ID id
+ char name[1024]
+IDPropertyData
+ void *pointer
+ ListBase group
+ int val val2
+IDProperty
+ IDProperty *next *prev
+ char type subtype
+ short flag
+ char name[64]
+ IDPropertyData data
+ int len totallen
+FileGlobal
+ char subvstr[4]
+ short subversion=62 minversion=402 minsubversion
+ bScreen *curscreen
+ Scene *curscene
+ ViewLayer *cur_view_layer
+ int fileflags globalf
+ char filename[1024]
+AnimData
+ bAction *action *tmpact
+ ListBase nla_tracks drivers overrides
+ int flag
+ short act_blendmode act_extendmode
+ float act_influence=1
+bAction
+ ID id
+ ListBase curves groups
+ int flag idroot
+FCurve
+ FCurve *next *prev
+ ChannelDriver *driver
+ ListBase modifiers
+ BezTriple *bezt
+ FPoint *fpt
+ int totvert active_keyframe_index
+ float curval
+ short flag extend
+ char auto_smoothing=1
+ int array_index
+ char *rna_path
+ int color_mode
+BezTriple
+ float vec[3][3] alfa weight radius=1
+ char ipo=2
+ uchar h1=4 h2=4 f1 f2 f3
+ char hide easing
+ float back=1.70158 amplitude=.8 period=4.1
+BPoint
+ float vec[4] alfa weight radius=1
+ uchar f1
+ChannelDriver
+ ListBase variables
+ char expression[256]
+ float curval influence=1
+ int type=1 flag
+DriverTarget
+ ID *id
+ char *rna_path pchan_name[64]
+ short transChan flag
+ int idtype
+DriverVar
+ DriverVar *next *prev
+ char name[64]
+ DriverTarget targets[8]
+ char num_targets type
+FModifier
+ FModifier *next *prev
+ FCurve *curve
+ void *data
+ char name[64]
+ short type flag
+ float influence=1
+FMod_Cycles
+ short before_mode after_mode before_cycles after_cycles
+FMod_Noise
+ float size=1 strength=1 phase=1 offset
+ short depth modification
+ float roughness=.5 lacunarity=2
+FMod_Stepped
+ float step_size=2 offset start_frame end_frame
+ int flag
+NlaTrack
+ NlaTrack *next *prev
+ ListBase strips
+ int flag index
+ char name[64]
+NlaStrip
+ NlaStrip *next *prev
+ ListBase strips
+ bAction *act
+ ListBase fcurves modifiers
+ char name[64]
+ float influence=1 strip_time start end actstart actend repeat=1 scale=1 blendin blendout
+ short blendmode extendmode type
+ int flag
+CurveMapPoint
+ float x y
+ short flag shorty
+CurveMap
+ short totpoint
+ float range=256 mintable maxtable=1 ext_in[2]=-.70710677,-.70710677 ext_out[2]=-.70710677,-.70710677
+ CurveMapPoint *curve
+rctf
+ float xmin xmax=1 ymin ymax=1
+CurveMapping
+ int flag=17 cur
+ rctf curr clipr
+ CurveMap cm[4]
+ float black[3] white[3]=1,1,1 bwmul[3]=1,1,1
+ColorManagedViewSettings
+ int flag
+ char look[64]=None view_transform[64]=AgX
+ float exposure gamma=1
+ColorManagedDisplaySettings
+ char display_device[64]=sRGB
+ColorManagedColorspaceSettings
+ char name[64]=sRGB
+PackedFile
+ int size seek
+ void *data
+ImagePackedFile
+ ImagePackedFile *next *prev
+ PackedFile *packedfile
+ int view tile_number=1001
+ char filepath[1024]
+ImageTile
+ ImageTile *next *prev
+ int tile_number=1001 gen_x gen_y
+ char gen_type gen_flag
+ short gen_depth=24
+ float gen_color[4]=0,0,0,1
+ char label[64]
+Image
+ ID id
+ char name[1024]
+ short source=1 type=0
+ PackedFile *packedfile
+ ListBase packedfiles
+ int lastframe
+ short seam_margin=8
+ int gen_x=1024 gen_y=1024
+ char gen_type gen_flag
+ short gen_depth
+ float gen_color[4]=0,0,0,1 aspx=1 aspy=1
+ ColorManagedColorspaceSettings colorspace_settings
+ char alpha_mode
+ int active_tile_index
+ ListBase tiles
+ImageUser
+ int framenr frames offset sfra
+ char cycl
+bNodeSocketValueInt
+ int subtype value min=-2147483648 max=2147483647
+bNodeSocketValueFloat
+ int subtype
+ float value min=-3.4e38 max=3.4e38
+bNodeSocketValueBoolean
+ char value
+bNodeSocketValueVector
+ int subtype
+ float value[4] min=-3.4e38 max=3.4e38
+bNodeSocketValueRotation
+ float value_euler[3]
+bNodeSocketValueRGBA
+ float value[4]
+bNodeSocketValueString
+ int subtype
+ char value[1024]
+bNodeSocket
+ bNodeSocket *next *prev
+ IDProperty *prop
+ char identifier[64] name[64]
+ void *storage
+ short in_out type flag=64 limit=1
+ char idname[64]
+ void *default_value
+ bNodeLink *link
+bNode
+ bNode *next *prev
+ ListBase inputs outputs
+ char name[64]
+ int identifier flag=65538
+ char idname[64]
+ short type custom1 custom2
+ float custom3 custom4
+ bNode *parent
+ float locx locy width=140 height=100 offsetx offsety
+ char label[64]
+ float color[3]=.608,.608,.608
+ ID *id
+ void *storage
+ IDProperty *prop
+bNodeLink
+ bNodeLink *next *prev
+ bNode *fromnode *tonode
+ bNodeSocket *fromsock *tosock
+ int flag=2
+bNodeTreeInterfaceItem
+ char item_type
+bNodeTreeInterfacePanel
+ bNodeTreeInterfaceItem item
+ char *name *description
+ int flag
+ bNodeTreeInterfaceItem **items_array
+ int items_num identifier
+bNodeTreeInterfaceSocket
+ bNodeTreeInterfaceItem item
+ char *name *description *socket_type
+ int flag
+ short attribute_domain default_input
+ char *default_attribute_name *identifier
+ void *socket_data
+ IDProperty *properties
+bNodeTreeInterface
+ bNodeTreeInterfacePanel root_panel
+ int active_index next_uid
+bNodeTree
+ ID id *owner_id
+ AnimData *adt
+ char idname[64]=ShaderNodeTree
+ ListBase nodes links
+ int type flag default_group_node_width=140
+ bNodeTreeInterface tree_interface
+TexMapping
+ float loc[3] rot[3] size[3]=1,1,1
+ int flag
+ char projx=1 projy=2 projz=3 mapping
+ int type
+ float mat[4][4]=I min[3] max[3]=1,1,1
+ Object *ob
+CBData
+ float r g b a pos
+ int cur
+ColorBand
+ short tot cur
+ char ipotype ipotype_hue color_mode
+ CBData data[32]
+ColorMapping
+ ColorBand coba
+ float bright=1 contrast=1 saturation=1
+ int flag
+ float blend_color[3]=.8,.8,.8 blend_factor
+ int blend_type
+NodeTexBase
+ TexMapping tex_mapping
+ ColorMapping color_mapping
+NodeTexSky
+ NodeTexBase base
+ int sky_model=3
+ float sun_direction[3]=0,0,1 turbidity=2.2 ground_albedo=.3 sun_size sun_intensity sun_elevation sun_rotation altitude air_density=1 dust_density=1 ozone_density=1
+ char sun_disc
+NodeTexImage
+ NodeTexBase base
+ ImageUser iuser
+ int color_space projection
+ float projection_blend
+ int interpolation extension
+NodeTexChecker
+ NodeTexBase base
+NodeTexBrick
+ NodeTexBase base
+ int offset_freq=2 squash_freq=2
+ float offset=.5 squash=1
+NodeTexEnvironment
+ NodeTexBase base
+ ImageUser iuser
+ int color_space projection interpolation
+NodeTexGradient
+ NodeTexBase base
+ int gradient_type
+NodeTexNoise
+ NodeTexBase base
+ int dimensions=3
+ uchar type=1 normalize=1
+NodeTexVoronoi
+ NodeTexBase base
+ int dimensions=3 feature distance normalize coloring
+NodeTexWave
+ NodeTexBase base
+ int wave_type bands_direction rings_direction wave_profile
+NodeTexMagic
+ NodeTexBase base
+ int depth=2
+NodeShaderAttribute
+ char name[256]
+ int type
+NodeShaderVectTransform
+ int type convert_to convert_from
+NodeShaderTangent
+ int direction_type axis
+ char uv_map[64]
+NodeShaderNormalMap
+ int space
+ char uv_map[64]
+NodeShaderUVMap
+ char uv_map[64]
+NodeShaderVertexColor
+ char layer_name[64]
+NodeMapRange
+ uchar data_type interpolation_type clamp=1
+NodeShaderMix
+ int8_t data_type factor_mode clamp_factor=1 clamp_result blend_type
+NodeCombSepColor
+ int8_t mode
+NodeFrame
+ short flag label_size=20
+MaterialLineArt
+ char mat_occlusion=1
+Material
+ ID id
+ AnimData *adt
+ short flag
+ float r=.8 g=.8 b=.8 a=1 specr=1 specg=1 specb=1 spec=.5 roughness=.4 metallic
+ char use_nodes=1 pr_type=1
+ short index
+ bNodeTree *nodetree
+ float alpha_threshold=.5
+ char blend_method blend_shadow=1 blend_flag=64
+ MaterialLineArt lineart
+ float line_col[4]=0,0,0,1
+World
+ ID id
+ AnimData *adt
+ float horr=.05 horg=.05 horb=.05 miststa=5 mistdist=25 aodist=10 aoenergy=1
+ short flag=16 use_nodes=1
+ bNodeTree *nodetree
+ int probe_resolution=10
+ float sun_threshold=10 sun_angle=.00918 sun_shadow_maximum_resolution=.001 sun_shadow_jitter_overblur=10 sun_shadow_filter_radius=1
+CameraDOFSettings
+ Object *focus_object
+ float focus_distance=10 aperture_fstop=2.8 aperture_rotation aperture_ratio=1
+ int aperture_blades
+ short flag
+CameraStereoSettings
+ float interocular_distance=.065 convergence_distance=1.95 pole_merge_angle_from=1.0471976 pole_merge_angle_to=1.3089969
+Camera
+ ID id
+ AnimData *adt
+ char type
+ short flag=4
+ float passepartalpha=.5 clipsta=.1 clipend=1000 lens=50 ortho_scale=6 drawsize=1 sensor_x=36 sensor_y=24 shiftx shifty
+ char sensor_fit panorama_type
+ float fisheye_fov=3.1415927 fisheye_lens=10.5 latitude_min=-1.5707964 latitude_max=1.5707964 longitude_min=-3.1415927 longitude_max=3.1415927
+ CameraDOFSettings dof
+ CameraStereoSettings stereo
+Lamp
+ ID id
+ AnimData *adt
+ short type
+ int mode=2097153
+ float r=1 g=1 b=1 energy=10 energy_new=10 temperature=6500 spotsize=.7853982 spotblend=.15 radius
+ short area_shape
+ float area_size=.25 area_sizey=.25 area_sizez=.25 area_spread=3.1415927 sun_angle=.00918 clipsta=.05 cascade_max_dist=200 cascade_exponent=.8 cascade_fade=.1
+ int cascade_count=4
+ float diff_fac=1 spec_fac=1 transmission_fac=1 volume_fac=1 att_dist=40 shadow_filter_radius=1 shadow_maximum_resolution=.001 shadow_jitter_overblur=10
+ short use_nodes
+ bNodeTree *nodetree
+Nurb
+ Nurb *next *prev
+ short type mat_nr hide flag=1
+ int pntsu pntsv=1
+ short resolu=12 resolv=12 orderu=4 orderv=4 flagu flagv
+ float *knotsu *knotsv
+ BPoint *bp
+ BezTriple *bezt
+ short tilt_interp radius_interp
+ int charidx
+TextBox
+ float x y w h
+CharInfo
+ float kern
+ short mat_nr
+ char flag
+VFont
+ ID id
+ char name[1024]
+ PackedFile *packedfile
+Curve
+ ID id
+ AnimData *adt
+ Object *bevobj *taperobj
+ ListBase nurb
+ Material **mat
+ float loc[3] size[3]=1,1,1
+ short type
+ char texflag=3
+ short twist_mode=3
+ float twist_smooth smallcaps_scale=.75
+ int pathlen=100
+ short totcol
+ int flag=4161
+ short bevresol=4
+ float width=1 ext1 ext2
+ short resolu=12 resolv=12 resolu_ren resolv_ren
+ char spacemode align_y overflow bevel_mode taper_radius_mode
+ float spacing=1 linedist=1 shear fsize=1 wordspace=1 ulpos ulheight=.05 xof yof linewidth
+ int pos selstart selend len_wchar len
+ char *str
+ VFont *vfont *vfontb *vfonti *vfontbi
+ TextBox *tb
+ int totbox=1 actbox=1
+ CharInfo *strinfo
+ float bevfac1 bevfac2=1
+bDeformGroup
+ bDeformGroup *next *prev
+ char name[64] flag
+CustomDataLayer
+ int type offset flag active active_rnd active_clone active_mask uid
+ char name[68]
+ void *data
+CustomData
+ CustomDataLayer *layers
+ int typemap[53] totlayer maxlayer totsize
+MDeformWeight
+ int def_nr
+ float weight
+MDeformVert
+ MDeformWeight *dw
+ int totweight flag
+KeyBlock
+ KeyBlock *next *prev
+ float pos curval
+ short type relative
+ int totelem uid
+ void *data
+ char name[64] vgroup[64]
+ float slidermin slidermax=1
+Key
+ ID id
+ AnimData *adt
+ KeyBlock *refkey
+ char elemstr[32]
+ int elemsize=12
+ ListBase block
+ ID *from
+ int totkey
+ char type=1
+ int uidgen
+Mesh
+ ID id
+ AnimData *adt
+ Key *key
+ Material **mat
+ int totvert totedge totpoly totloop *poly_offset_indices
+ CustomData vdata edata pdata ldata
+ ListBase vertex_group_names
+ int vertex_group_active_index attributes_active_index
+ float loc[3] size[3]=1,1,1
+ char texflag=1
+ ushort flag=16640
+ float smoothresh=.5235988 remesh_voxel_size=.1
+ int face_sets_color_default=1
+ short totcol
+ char *active_color_attribute *default_color_attribute
+Bone
+ Bone *next *prev *parent
+ ListBase childbase
+ char name[64]
+ float roll head[3] tail[3] bone_mat[3][3]
+ int flag
+ char inherit_scale_mode
+ int8_t drawtype=-1
+ float arm_head[3] arm_tail[3] arm_mat[4][4] arm_roll dist=.25 weight=1 xwidth=.1 length zwidth=.1 rad_head=.1 rad_tail=.05 roll1 roll2 ease1=1 ease2=1 scale_in[3]=1,1,1 scale_out[3]=1,1,1 size[3]=1,1,1
+ short segments=1
+bArmature
+ ID id
+ AnimData *adt
+ ListBase bonebase
+ int flag drawtype
+ short deformflag=3
+ int layer=1
+bPoseChannel
+ bPoseChannel *next *prev
+ ListBase constraints
+ char name[64]
+ short flag ikflag protectflag=1024
+ char constflag
+ Bone *bone
+ bPoseChannel *parent *child
+ ListBase iktree
+ Object *custom
+ float custom_scale_xyz[3]=1,1,1 custom_shape_wire_width=1 loc[3] size[3]=1,1,1 eul[3] quat[4]=1,0,0,0 rotAxis[3]=0,1,0 rotAngle
+ short rotmode
+ float chan_mat[4][4]=I pose_mat[4][4]=I constinv[4][4]=I limitmin[3]=-3.1415927,-3.1415927,-3.1415927 limitmax[3]=3.1415927,3.1415927,3.1415927 stiffness[3] ikstretch scale_in[3]=1,1,1 scale_out[3]=1,1,1
+ IDProperty *prop
+bAnimVizSettings
+ short recalc path_type path_step=1 path_range path_viewflag=6 path_bakeflag=2
+ int path_sf=1 path_ef=250 path_bc=10 path_ac=10
+bPose
+ ListBase chanbase
+ short flag
+ bAnimVizSettings avs
+bConstraintTarget
+ bConstraintTarget *next *prev
+ Object *tar
+ char subtarget[64]
+ float matrix[4][4]=I
+ short space flag type rotOrder
+ float weight=1
+bConstraint
+ bConstraint *next *prev
+ void *data
+ short type
+ char ownspace tarspace
+ short flag=2048 ui_expand_flag=1
+ char name[64]
+ float enforce=1 headtail
+bKinematicConstraint
+ Object *tar
+ short iterations=500 flag=150 rootbone max_rootbone
+ char subtarget[64]
+ Object *poletar
+ char polesubtarget[64]
+ float poleangle weight=1 orientweight=1
+ short type mode
+ float dist=1
+bArmatureConstraint
+ int flag
+ ListBase targets
+bTrackToConstraint
+ Object *tar
+ int reserved1=1 reserved2=2 flags
+ char subtarget[64]
+bRotateLikeConstraint
+ Object *tar
+ int flag=7
+ char euler_order mix_mode subtarget[64]
+bLocateLikeConstraint
+ Object *tar
+ int flag=7 reserved1
+ char subtarget[64]
+bSizeLikeConstraint
+ Object *tar
+ int flag=7
+ float power=1
+ char subtarget[64]
+bTransLikeConstraint
+ Object *tar
+ char mix_mode
+ int flag
+ char subtarget[64]
+bMinMaxConstraint
+ Object *tar
+ int minmaxflag=2
+ float offset
+ int flag
+ char subtarget[64]
+bLockTrackConstraint
+ Object *tar
+ int trackflag=1 lockflag=2
+ char subtarget[64]
+bDampTrackConstraint
+ Object *tar
+ int trackflag=1
+ char subtarget[64]
+bFollowPathConstraint
+ Object *tar
+ float offset offset_fac
+ int followflag
+ short trackflag=1 upflag=2
+bStretchToConstraint
+ Object *tar
+ int flag volmode plane
+ float orglength bulge=1 bulge_min=1 bulge_max=1 bulge_smooth
+ char subtarget[64]
+bChildOfConstraint
+ Object *tar
+ int flag=511
+ float invmat[4][4]=I
+ char subtarget[64]
+bLocLimitConstraint
+ float xmin xmax ymin ymax zmin zmax
+ short flag flag2
+bRotLimitConstraint
+ float xmin xmax ymin ymax zmin zmax
+ short flag flag2
+ char euler_order
+bSizeLimitConstraint
+ float xmin xmax ymin ymax zmin zmax
+ short flag flag2
+bDistLimitConstraint
+ Object *tar
+ char subtarget[64]
+ float dist soft
+ short flag mode
+bShrinkwrapConstraint
+ Object *target
+ float dist
+ short shrinkType
+ char projAxis=2 projAxisSpace
+ float projLimit
+ char shrinkMode flag trackAxis
+ModifierData
+ ModifierData *next *prev
+ int type mode=3
+ short flag ui_expand_flag=1
+ char name[64]
+SubsurfModifierData
+ ModifierData modifier
+ short subdivType levels renderLevels flags=4 uv_smooth=4 quality=3 boundary_smooth
+CurveModifierData
+ ModifierData modifier
+ Object *object
+ char name[64]
+ short defaxis=1 flag
+BuildModifierData
+ ModifierData modifier
+ float start length
+ short flag randomize
+ int seed
+MaskModifierData
+ ModifierData modifier
+ Object *ob_arm
+ char vgroup[64]
+ short mode flag
+ float threshold
+ArrayModifierData
+ ModifierData modifier
+ Object *start_cap *end_cap *curve_ob *offset_ob
+ float offset[3] scale[3] length merge_dist
+ int fit_type offset_type flags count=2
+ float uv_offset[2]
+MirrorModifierData
+ ModifierData modifier
+ short flag
+ float tolerance bisect_threshold=.001
+ uchar use_correct_order_on_merge=1
+ float uv_offset[2] uv_offset_copy[2]
+ Object *mirror_ob
+EdgeSplitModifierData
+ ModifierData modifier
+ float split_angle
+ int flags=6
+BevelModifierData
+ ModifierData modifier
+ float value
+ int res
+ short flags val_flags lim_flags e_flags mat=-1 edge_flags face_str_mode miter_inner miter_outer vmesh_method
+ char affect_type=1
+ short profile_type
+ float profile=.5 bevel_angle spread=.1
+ char defgrp_name[64] edge_weight_name[64]=bevel_weight_edge vertex_weight_name[64]=bevel_weight_vert
+Tex_Runtime
+Tex
+ ID id
+ AnimData *adt
+ float noisesize=.25 turbul=5 bright=1 contrast=1 saturation=1 rfac=1 gfac=1 bfac=1 filtersize=1 mg_H=1 mg_lacunarity=2 mg_octaves=2 mg_offset=1 mg_gain=1 dist_amount=1 ns_outscale=1 vn_w1=1 vn_mexp=2.5
+ short noisedepth=2 noisetype noisebasis noisebasis2 imaflag=514 flag=1 type stype
+ float cropxmax=1 cropymax=1
+ short xrepeat=1 yrepeat=1 extend=3
+ float checkerdist nabla=.025
+ ImageUser iuser
+ Image *ima
+DisplaceModifierData
+ ModifierData modifier
+ Tex *texture
+ Object *map_object
+ char map_bone[64] uvlayer_name[68]
+ int uvlayer_tmp texmapping
+ float strength
+ int direction
+ char defgrp_name[64]
+ float midlevel
+ int space
+ short flag
+DecimateModifierData
+ ModifierData modifier
+ float percent
+ short iter
+ char delimit symmetry_axis
+ float angle
+ char defgrp_name[64]
+ float defgrp_factor=1
+ short flag mode
+SmoothModifierData
+ ModifierData modifier
+ float fac
+ char defgrp_name[64]
+ short flag repeat
+CastModifierData
+ ModifierData modifier
+ Object *object
+ float fac radius size
+ char defgrp_name[64]
+ short flag type
+WaveModifierData
+ ModifierData modifier
+ Tex *texture
+ Object *map_object
+ char uvlayer_name[68]
+ int texmapping
+ Object *objectcenter
+ char defgrp_name[64]
+ short flag
+ float startx starty height width narrow speed damp=10 falloff timeoffs lifetime
+ArmatureModifierData
+ ModifierData modifier
+ short deformflag
+ Object *object
+ char defgrp_name[64]
+BooleanModifierData
+ ModifierData modifier
+ Object *object
+ Collection *collection
+ float double_threshold=1e-6
+ char operation solver=1 material_mode flag=2
+ShrinkwrapModifierData
+ ModifierData modifier
+ Object *target *auxTarget
+ char vgroup_name[64]
+ float keepDist
+ short shrinkType
+ char shrinkOpts
+ float projLimit
+ char projAxis subsurfLevels shrinkMode
+SimpleDeformModifierData
+ ModifierData modifier
+ Object *origin
+ char vgroup_name[64]
+ float factor limit[2]=0,1
+ char mode axis deform_axis flag
+SolidifyModifierData
+ ModifierData modifier
+ char defgrp_name[64] shell_defgrp_name[64] rim_defgrp_name[64]
+ float offset offset_fac=-1 offset_fac_vg offset_clamp
+ char mode nonmanifold_offset_mode=2 nonmanifold_boundary_mode
+ float crease_inner crease_outer crease_rim
+ int flag
+ short mat_ofs mat_ofs_rim
+ float merge_tolerance=.0001 bevel_convex
+ScrewModifierData
+ ModifierData modifier
+ Object *ob_axis
+ int steps render_steps iter
+ float screw_ofs angle merge_dist
+ short flag
+ char axis
+RemeshModifierData
+ ModifierData modifier
+ float threshold=1 scale=.9 hermite_num=1
+ char depth=4 flag mode=3
+ float voxel_size adaptivity
+TriangulateModifierData
+ ModifierData modifier
+ int flag quad_method ngon_method min_vertices=4
+WireframeModifierData
+ ModifierData modifier
+ char defgrp_name[64]
+ float offset offset_fac offset_fac_vg crease_weight=1
+ short flag mat_ofs
+WeldModifierData
+ ModifierData modifier
+ float merge_dist
+ char defgrp_name[64] flag mode
+RigidBodyOb
+ short type shape=5
+ int flag col_groups=1
+ short mesh_source=1
+ float mass=1 friction=.5 restitution margin=.04 lin_damping=.04 ang_damping=.1 lin_sleep_thresh=.4 ang_sleep_thresh=.5 orn[4]=1,0,0,0 pos[3]
+EffectorWeights
+ Collection *group
+ float weight[14]=1,1,1,1,1,1,1,1,1,1,1,1,1,1 global_gravity=1
+ short flag
+PointCache
+ PointCache *next *prev
+ int flag step=10 simframe startframe=1 endframe=250 editframe last_exact last_valid totpoint index=-1
+ short compression
+ char name[64] path[1024]
+RigidBodyWorld_Shared
+ PointCache *pointcache
+ ListBase ptcaches
+RigidBodyWorld
+ EffectorWeights *effector_weights
+ Collection *group *constraints
+ float ltime
+ RigidBodyWorld_Shared *shared
+ PointCache *pointcache
+ ListBase ptcaches
+ int numbodies
+ short steps_per_second=60 num_solver_iterations=10
+ int flag
+ float time_scale=1
+ObjectLineArt
+ short usage flags
+ float crease_threshold=2.443461
+ char intersection_priority
+Object
+ ID id
+ AnimData *adt
+ short type partype
+ int par1 par2 par3
+ char parsubstr[64]
+ Object *parent
+ bPose *pose
+ void *data
+ bAnimVizSettings avs
+ ListBase modifiers
+ int mode
+ Material **mat
+ char *matbits
+ int totcol actcol
+ float loc[3] dloc[3] size[3]=1,1,1 dscale[3]=1,1,1 rot[3] drot[3] quat[4]=1,0,0,0 dquat[4]=1,0,0,0 rotAxis[3]=0,1,0 drotAxis[3]=0,1,0 rotAngle drotAngle parentinv[4][4]=I constinv[4][4]=I
+ short flag=2048 transflag protectflag=1024 trackflag=1 upflag=2 nlaflag
+ char duplicator_visibility_flag=3
+ short base_flag=214 base_local_view_bits col_group=1 col_mask=-1 rotmode=1 dtx
+ char dt=5 empty_drawtype=2
+ float empty_drawsize=1 dupfacesca=1
+ short index actdef
+ float col[4]=1,1,1,1
+ short softflag restrictflag shapenr
+ char shapeflag
+ ListBase constraints
+ Collection *dup_group
+ RigidBodyOb *rigidbody_object
+ float ima_ofs[2] shadow_terminator_geometry_offset=.1
+ ObjectLineArt lineart
+CollectionObject
+ CollectionObject *next *prev
+ Object *ob
+CollectionChild
+ CollectionChild *next *prev
+ Collection *collection
+Collection
+ ID id *owner_id
+ ListBase gobject children
+ float dupli_ofs[3]
+ uchar flag
+ int8_t color_tag=-1
+LayerCollection
+ LayerCollection *next *prev
+ Collection *collection
+ short flag runtime_flag
+ ListBase layer_collections
+ short local_collections_bits=-1
+Base
+ Base *next *prev
+ Object *object
+ short flag=214 flag_from_collection=214 local_view_bits=-1 local_collections_bits=-1
+FreestyleConfig
+ ListBase modules
+ int mode=2 flags
+ float sphere_radius=.1 dkr_epsilon crease_angle=2.3462472
+ ListBase linesets
+ViewLayer
+ ViewLayer *next *prev
+ char name[64]=ViewLayer
+ short flag=5
+ ListBase object_bases
+ Base *basact
+ ListBase layer_collections
+ LayerCollection *active_collection
+ int samples layflag=32767 passflag=1
+ float pass_alpha_threshold=.5
+ short cryptomatte_flag=8 cryptomatte_levels=6
+ IDProperty *id_properties
+ FreestyleConfig freestyle_config
+SceneRenderView
+ SceneRenderView *next *prev
+ char name[64] suffix[64]
+ int viewflag
+ImageFormatData
+ char imtype=17 depth=2 planes=32 flag quality=90 compress=15 exr_codec=3
+ ColorManagedViewSettings view_settings
+ ColorManagedDisplaySettings display_settings
+FFMpegCodecData
+ int type=2 codec=27 audio_codec=86018 video_bitrate=6000 audio_bitrate=192 audio_mixrate=48000 audio_channels=2
+ float audio_volume=1
+ int gop_size=12 constant_rate_factor=23 ffmpeg_preset=10 rc_min_rate rc_max_rate=9000 rc_buffer_size=1792 mux_packet_size=2048 mux_rate=10080000
+BakeData
+ ImageFormatData im_format
+ char filepath[1024]=//
+ short width=512 height=512 margin=16 flag=1
+ float cage_extrusion max_ray_distance
+ int pass_filter=255
+ char normal_swizzle[3]=0,1,2 normal_space=3
+RenderData
+ ImageFormatData im_format
+ FFMpegCodecData ffcodecdata
+ int cfra
+ float subframe
+ int sfra=1 efra=250 images=100 framapto=100
+ short threads=1
+ float framelen=1 blurfac=.5
+ int frame_step=1
+ short dimensionspreset size=100
+ int xsch=1920 ysch=1080 tilex=64 tiley=64
+ short planes=24 imtype=17 quality=90
+ int scemode=81 mode=1
+ short frs_sec=24
+ char alphamode
+ rctf border
+ float xasp=1 yasp=1 frs_sec_base=1 gauss=1.5
+ int color_mgt_flag=1
+ float dither_intensity=1
+ char pic[1024]
+ int stamp=1311
+ short stamp_font_id=12
+ float fg_stamp[4]=.8,.8,.8,1 bg_stamp[4]=0,0,0,.25
+ char seq_prev_type=3
+ short simplify_subsurf=6 simplify_subsurf_render=6
+ float simplify_particles=1 simplify_particles_render=1 simplify_volumes=1
+ int line_thickness_mode=1
+ float unit_line_thickness=1
+ char engine[32]=CYCLES
+ ListBase views
+ short actview views_format
+ BakeData bake
+ CurveMapping mblur_shutter_curve
+ short hair_type perf_flag
+UvSculpt
+ int size=50
+ float strength=1
+ int8_t curve_preset=1
+UnifiedPaintSettings
+ int size=50
+ float unprojected_radius=.292 alpha=.5 weight=.5 rgb[3] secondary_rgb[3]=1,1,1
+ int flag=35
+ParticleBrushData
+ short size=50 step=10 invert count=10
+ int flag
+ float strength=.5
+ParticleEditSettings
+ short flag=7 totrekey=5 totaddkey=5 brushtype=-1
+ ParticleBrushData brush[7]
+ float emitterdist=.25
+ int selectmode=1 draw_step=2 fade_frames=2
+Paint
+ int flags=1 num_input_samples=1
+ char paint_cursor_col[4]
+ int symmetry_flags
+ImagePaintSettings
+ Paint paint
+ short flag missing_data=4 seam_bleed=2 normal_angle=80 screen_grab_size[2]=512,512
+ float clone_alpha=.5
+ToolSettings
+ float vgroup_weight=1 doublimit=.001
+ char automerge object_flag=1 selectmode=1 uvcalc_flag=5 uv_flag uv_selectmode=1
+ float uvcalc_margin=.001
+ char gpencil_v3d_align=1 gpencil_v2d_align=33 annotate_v3d_align=33
+ short annotate_thickness=3
+ ImagePaintSettings imapaint
+ ParticleEditSettings particle
+ float proportional_size=1 select_thresh=.01
+ char autokey_mode=2 transform_pivot_point=3 snap_node_mode=-128
+ short snap_mode=256 snap_uv_mode=256 snap_anim_mode=1 snap_flag=768 snap_flag_seq=1 snap_flag_anim=1
+ char snap_transform_mode_flag=1
+ short snap_face_nearest_steps=1 sculpt_paint_settings
+ int sculpt_paint_unified_size
+ UnifiedPaintSettings unified_paint_settings
+ float normal_vector[3]=0,0,1
+ char vgroupsubset uv_sculpt_settings
+UnitSettings
+ float scale_length=1
+ char system=1 length_unit=3 mass_unit=2 time_unit=3 temperature_unit
+AudioData
+ int mixrate=44100
+ float main=1 speed_of_sound=343.3 doppler_factor=1
+ int distance_model=2
+ float volume=1
+DisplaySafeAreas
+ float title[2]=.1,.05 action[2]=.035,.035 title_center[2]=.175,.05 action_center[2]=.15,.05
+View3DCursor
+ float location[3] rotation_quaternion[4]=1,0,0,0 rotation_euler[3] rotation_axis[3]=0,1,0 rotation_angle
+ short rotation_mode=1
+View3DShading
+ char type=3 prev_type=3 color_type
+ short flag=16
+ char light=1 cavity_type background_type
+ int render_pass=1
+ float xray_alpha=.5 xray_alpha_wire shadow_intensity=.5 single_color[3]=.8,.8,.8 cavity_valley_factor=1 cavity_ridge_factor=1
+SceneDisplay
+ float light_direction[3]=.57735026,.57735026,.57735026 shadow_shift=.1 matcap_ssao_distance=.2 matcap_ssao_attenuation=1
+ int matcap_ssao_samples=16
+ char viewport_aa=1 render_aa=8
+ View3DShading shading
+SceneEEVEE
+ int flag=420546658 gi_diffuse_bounces=3 gi_cubemap_resolution=512 gi_visibility_resolution=32 gi_irradiance_pool_size=16 taa_samples=16 taa_render_samples=64
+ float volumetric_start=.1 volumetric_end=100
+ int volumetric_tile_size=8 volumetric_samples=64
+ float volumetric_sample_distribution=.8
+ int volumetric_shadow_samples=16 volumetric_ray_depth=16
+ float gtao_distance=.2 gtao_thickness=.5 gtao_focus=.05
+ int gtao_resolution=2 fast_gi_step_count=8 fast_gi_ray_count=2
+ float gtao_quality=.25 fast_gi_thickness_near=.25 fast_gi_thickness_far=.7853982 bokeh_overblur=5 bokeh_max_size=100 bokeh_threshold=1 bokeh_neighbor_max=10
+ int motion_blur_samples=8 motion_blur_max=32 motion_blur_steps=1
+ float motion_blur_depth_scale=100
+ int shadow_ray_count=1 shadow_step_count=6
+ float shadow_resolution_scale=1 clamp_surface_indirect=10
+PhysicsSettings
+ float gravity[3]=0,0,-9.81
+ int flag=1
+TransformOrientationSlot
+ int type index_custom=-1
+ char flag
+TimeMarker
+ TimeMarker *next *prev
+ int frame
+ char name[64]
+ int flag
+ Object *camera
+Scene
+ ID id
+ AnimData *adt
+ Object *camera
+ World *world
+ Scene *set
+ ListBase base
+ Base *basact
+ View3DCursor cursor
+ int lay=1 layact=1
+ short flag
+ char use_nodes
+ bNodeTree *nodetree
+ Editing *ed
+ ToolSettings *toolsettings
+ DisplaySafeAreas safe_areas
+ RenderData r
+ AudioData audio
+ ListBase markers
+ TransformOrientationSlot orientation_slots[4]
+ ColorManagedColorspaceSettings sequencer_colorspace_settings
+ UnitSettings unit
+ PhysicsSettings physics_settings
+ ColorManagedViewSettings view_settings
+ ColorManagedDisplaySettings display_settings
+ ListBase view_layers
+ Collection *master_collection
+ RigidBodyWorld *rigidbody_world
+ SceneDisplay display
+ SceneEEVEE eevee
+ int simulation_frame_start=1 simulation_frame_end=250

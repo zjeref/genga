@@ -239,7 +239,7 @@ fn pick_one<T: PartialEq + Copy>(ui: &mut Ui, icon: I, tip: &str, width: f32, no
 
 // ---------------------------------------------------------------- small rows for settings of the view
 
-fn check(ui: &mut Ui, label: &str, on: &mut bool) -> bool {
+pub(super) fn check(ui: &mut Ui, label: &str, on: &mut bool) -> bool {
     let (id, r) = ui.allocate_space(v2(ui.available_width(), theme::ROW));
     let hit = fields::check_at(ui, id, r, *on, label, None).clicked();
     *on ^= hit;
@@ -250,7 +250,7 @@ fn radio<T: PartialEq>(ui: &mut Ui, label: &str, now: &mut T, v: T) {
         *now = v;
     }
 }
-fn value(ui: &mut Ui, label: &str, x: &mut f32, range: std::ops::RangeInclusive<f32>, unit: Unit, decimals: usize) -> bool {
+pub(super) fn value(ui: &mut Ui, label: &str, x: &mut f32, range: std::ops::RangeInclusive<f32>, unit: Unit, decimals: usize) -> bool {
     let (lo, hi) = (*range.start() as f64, *range.end() as f64);
     let spec = Spec { min: lo, max: hi, slider: (hi - lo <= 1000.0 && unit == Unit::None).then_some((lo, hi)), unit, decimals, ..Default::default() };
     let id = ui.scope_id().with(("value", label));
@@ -646,6 +646,7 @@ impl Viewport {
                 falloff(ui, &mut b.falloff);
                 check(ui, "Front Faces Only", &mut b.front_only);
             });
+            self.pattern_section(ui, app);
             w::section(ui, "Symmetry", true, |ui| {
                 for (k, l) in ["Mirror X", "Mirror Y", "Mirror Z"].into_iter().enumerate() {
                     check(ui, l, &mut self.brush.symmetry[k]);
@@ -658,6 +659,7 @@ impl Viewport {
                     }
                 }
             });
+            self.layer_sections(ui, app);
             return;
         }
         if is_paint(mode) {

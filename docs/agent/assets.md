@@ -37,6 +37,20 @@ Figures on two legs get a second run for the head, because a face that is small 
 - `asset.hair {"object": "Mia"}` after `asset.rig`: a pony tail, plaits or long strands get bones under the head and swing, also in Godot. Helmets, hats, short locks and hair that has grown together with the clothes stay as they are (`chains: []`).
 - `asset.drape {"object": "Mia"}` after `asset.rig`: an apron, a long coat, a robe or a skirt that is one piece with the model hangs from the belt. A lifted leg pushes it, behind a leg that goes away it stays hanging. It finds the cloth by itself (`edge` in the answer: heights of the lower edge); `changed: false` = trousers or bare legs, nothing to do. `asset.create` does it for people. For one that is held higher or lower than the hips: `"from": 0.9` (metres). Its bones start with `Cloth`; `asset.export` writes them into every move, so nothing is simulated in the game.
 
+### Fine surfaces: `asset.detail`
+Models from pictures and simple modelled things are smooth up close. `asset.detail {"object": "goblin"}` gives any finished, textured model leather grain, stitched seams, scratches, dents and pores: up to 18 close-ups are drawn again by the picture model and come back as colour, relief and roughness. Shape, UV map and the colour of larger areas stay, eyes and mouth too. Four to six minutes, `gen.setup {"for": "views"}`; the texture grows to 4096 where the model needs it, so use it for what is seen from near and not for a crowd.
+- Ask first, it takes seconds: `asset.detail {"object": "goblin", "plan": true}` tells what it takes everything for (`materials`: part, colour, material, share). Say what is wrong or missing: `"materials": {"helmet": "iron", "belt": "brown leather", "red parts": "wool"}` or a sentence. A part (helmet, belt, shoulder plates, boots, trousers) or a colour says where; a wrong material is worse than none, so leave out what you do not know.
+- Look at `picture`: before above, after below. Too much or too little: undo and the same call with `"amount": 0.4` or `1`; the drawings are kept, so that takes seconds. Something odd was drawn in one place: undo and another `"seed"`.
+- In one go: `asset.create {"picture": "goblin.png", "path": "out/goblin", "detail": true}`; for a folder that is finished already `{"path": "out/goblin", "detail": true}` draws only this, then makes skeleton, moves and files once more.
+- What a figure of `asset.create` holds comes along. A model of several materials or with a repeating texture goes through `asset.finish` first. Toon figures get none.
+```json genga_run
+{"ops": [
+  {"op": "object.add", "type": "rounded_box", "name": "Trunk", "size": [0.8, 0.5, 0.5], "location": [6, 0, 0.25], "color": "#7a4a28"},
+  {"op": "asset.finish", "objects": "Trunk", "name": "trunk", "texture": 256},
+  {"op": "asset.detail", "object": "trunk", "materials": {"brown parts": "old wood"}, "plan": true}
+]}
+```
+
 `asset.check {"object": "goblin"}` measures any model, also imported ones, against what a game needs, in every frame of every move. Each entry of `wrong` has a `fix` that can be called as it is, or null when no call helps. `asset.repair {"object": "goblin"}` does them all, measures after each and keeps only what helps.
 ```json genga_run
 {"ops": [

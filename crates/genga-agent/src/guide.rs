@@ -5,7 +5,7 @@ use genga_ops::{OpDef, expected, registry};
 use std::sync::OnceLock;
 
 /// Name, one line, text.
-pub const GUIDES: [(&str, &str, &str); 16] = [
+pub const GUIDES: [(&str, &str, &str); 17] = [
     ("start", "the way of working, units, axes, names, files", include_str!("../../../docs/agent/start.md")),
     ("modeling", "shapes, layout, editing meshes, modifiers, copies", include_str!("../../../docs/agent/modeling.md")),
     ("assets", "ready-made parametric things, clay modelling, variants, versions, changing earlier steps, checking", include_str!("../../../docs/agent/assets.md")),
@@ -21,6 +21,7 @@ pub const GUIDES: [(&str, &str, &str); 16] = [
     ("film", "shots, cuts, sound, subtitles, video files", include_str!("../../../docs/agent/film.md")),
     ("python", "bpy scripts and when to use them", include_str!("../../../docs/agent/python.md")),
     ("recipes", "complete small jobs from the first to the last call", include_str!("../../../docs/agent/recipes.md")),
+    ("programs", "what you know from ZBrush, Substance Painter, Marmoset, Maya, Houdini, Nuke, DaVinci Resolve, and its call here", include_str!("../../../docs/agent/programs.md")),
     ("troubleshooting", "black pictures, things in the wrong place, slow renders", include_str!("../../../docs/agent/troubleshooting.md")),
 ];
 /// The skill for Claude Code.
@@ -183,6 +184,25 @@ const SAME: &[&[&str]] = &[
     &["water", "sea", "ocean", "lake", "river", "pond"],
     &["sunset", "dusk", "dawn", "evening", "sunrise", "morning", "sky", "sun"],
     &["orbit", "planet", "revolve", "circle", "parent"],
+    // the words of other programs
+    &["alpha", "alphas", "stamp", "imprint", "emboss", "relief", "greeble"],
+    &["polygroup", "polygroups", "face_groups", "face_group"],
+    &["dynamesh", "zremesher", "remesh", "retopology", "retopo", "quads"],
+    &["sculpt", "zbrush", "levels", "multires", "subdivision"],
+    &["weld", "hose", "chain", "bolts", "bolt", "screws", "track", "along", "belt", "cable"],
+    &["mask", "masks", "generator", "substance", "layers", "layer", "decal"],
+    &["wear", "edge", "scratches", "dirt", "rust", "weathering", "used"],
+    &["bake", "curvature", "texel", "density"],
+    &["marmoset", "viewer", "web", "website", "browser", "html", "webgl", "web_page", "share"],
+    &["turntable", "showcase", "spin"],
+    &["mechanism", "hinge", "piston", "hydraulic", "gear", "gears", "wheel", "slide", "machine", "maya"],
+    &["collide", "clash", "floating", "loose", "check_parts", "interference"],
+    &["fracture", "shatter", "voronoi", "break", "destruction", "destroy", "explode", "houdini", "debris"],
+    &["greenscreen", "bluescreen", "chroma", "keying", "keylight", "key", "screen", "spill"],
+    &["cryptomatte", "cutout", "matte", "pass", "passes", "aov", "nuke", "compositing", "composite", "comp", "merge"],
+    &["grade", "grading", "lut", "cube", "wheels", "lift", "gamma", "gain", "curves", "davinci", "resolve", "contrast", "saturation", "correction"],
+    &["scopes", "waveform", "vectorscope", "histogram", "parade"],
+    &["blend", "blender"],
 ];
 
 /// Material presets: name and what they look like.

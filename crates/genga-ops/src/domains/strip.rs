@@ -57,7 +57,7 @@ impl New {
             Some(f) if !(0.0..=len).contains(&f) => Err(Error::invalid(format!("{what} is {f} frames, but the strip has only {len}"))),
             f => Ok(f.unwrap_or(0.0)),
         };
-        let strip = Strip { name: name.clone(), channel, frame_start: start, frame_end: end, mute: false, fade_in: fade(self.fade_in, "fade_in")?, fade_out: fade(self.fade_out, "fade_out")?, kind: self.kind };
+        let strip = Strip { name: name.clone(), channel, frame_start: start, frame_end: end, mute: false, fade_in: fade(self.fade_in, "fade_in")?, fade_out: fade(self.fade_out, "fade_out")?, key: None, grade: None, kind: self.kind };
         s.doc.scene_mut().strips.push(strip);
         let mut r = serde_json::Map::new();
         r.insert("strip".into(), json!(name));
@@ -96,7 +96,7 @@ fn choice<T: serde::de::DeserializeOwned>(what: &str, name: &str, all: &[&str]) 
     let n = name.trim().to_lowercase().replace([' ', '-'], "_");
     serde_json::from_value(json!(n.to_uppercase())).map_err(|_| Error::not_found(what, name, all.iter().copied()))
 }
-fn strip_index(doc: &Doc, name: &str) -> Result<usize> {
+pub(super) fn strip_index(doc: &Doc, name: &str) -> Result<usize> {
     let all = &doc.scene.strips;
     all.iter().position(|s| s.name == name).ok_or_else(|| {
         if all.is_empty() { Error::invalid(format!("strip \"{name}\" not found: the time line is empty")) } else { Error::not_found("strip", name, all.iter().map(|s| &*s.name)) }
@@ -626,10 +626,15 @@ fn render_film(s: &mut Session, p: RenderFilm) -> Result<Value> {
 }
 /// The session's renderer and its way to tell how far things are.
 pub(super) fn with_renderer<T>(s: &mut Session, f: impl FnOnce(&Doc, &mut genga_render::Renderer, &mut dyn FnMut(f32, &str) -> bool) -> Result<T>) -> Result<T> {
+    let doc = s.doc.clone();
+    with_renderer_on(s, &doc, f)
+}
+/// The same for another document.
+pub(super) fn with_renderer_on<T>(s: &mut Session, doc: &Doc, f: impl FnOnce(&Doc, &mut genga_render::Renderer, &mut dyn FnMut(f32, &str) -> bool) -> Result<T>) -> Result<T> {
     s.renderer()?;
     let mut r = s.take_renderer().ok_or_else(|| Error::other("the renderer is gone"))?;
     let mut tell = s.on_progress.take();
-    let out = f(&s.doc, &mut r, &mut |x, what| tell.as_mut().is_none_or(|t| t(x, what)));
+    let out = f(doc, &mut r, &mut |x, what| tell.as_mut().is_none_or(|t| t(x, what)));
     s.give_renderer(r);
     s.on_progress = tell;
     out
@@ -728,7 +733,7 @@ fn contact_sheet(s: &mut Session, p: ContactSheet) -> Result<Value> {
             mute: false,
             fade_in: 0.0,
             fade_out: 0.0,
-            kind: StripKind::Text(TextStrip { text, size: label as f32 * 0.72 / size.1 as f32, outline: 0.0, color: [0.75, 0.75, 0.75, 1.0], location: Some([(x as f32 + cw as f32 / 2.0) / size.0 as f32, 1.0 - (y as f32 + ch as f32 + label as f32 / 2.0) / size.1 as f32]), ..Default::default() }),
+            key: None, grade: None, kind: StripKind::Text(TextStrip { text, size: label as f32 * 0.72 / size.1 as f32, outline: 0.0, color: [0.75, 0.75, 0.75, 1.0], location: Some([(x as f32 + cw as f32 / 2.0) / size.0 as f32, 1.0 - (y as f32 + ch as f32 + label as f32 / 2.0) / size.1 as f32]), ..Default::default() }),
         });
     }
     genga_video::Overlay::default().draw(&mut sheet, &names, 0.0);

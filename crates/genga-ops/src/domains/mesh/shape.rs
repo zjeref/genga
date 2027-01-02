@@ -3,7 +3,7 @@
 
 use super::edit::{half, middle, one, up, yes};
 use super::*;
-use genga_geo::sculpt::{self, Brush, Kind as BrushKind, Sculptor, stroke_with_detail};
+use genga_geo::sculpt::{self, Brush, Kind as BrushKind, Lay, Pressed, Sculptor, stroke_with_detail};
 
 const RAD: f32 = std::f32::consts::PI / 180.0;
 
@@ -349,12 +349,18 @@ impl JsonSchema for Mirrors {
 /// smooth, flatten, fill, scrape, pinch, crease, grab, snake_hook, layer, nudge, mask. The mesh needs
 /// many vertices: `radius` should cover several of them. Divide it first (mesh.subdivide), or pass
 /// `detail` and the brush makes them where it goes.
+///
+/// With `pattern` the brush presses a relief in. Prints, one at every point: bolt, rivet, screw,
+/// bullet_hole, or a picture file (white = high). Along the stroke: weld, stitches (`radius` is half
+/// their width). Painted on, fixed to the surface: cast, hammered, dents, scratches, brushed, knurl,
+/// tread, cracks, pores, wrinkles, leather, scales, weave, bark, stone. For a whole object at once:
+/// mesh.emboss.
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Sculpt {
     object: Option<String>,
-    #[serde(default = "draw")]
-    brush: String,
+    /// default: draw; with a pattern: layer, which gives it the same height everywhere
+    brush: Option<String>,
     /// [[x, y, z], ...] or with pressure 0 to 1 [[x, y, z, pressure], ...]; taken to the nearest point
     /// of the surface. For grab, snake_hook and nudge the way from the first point on is the pull
     points: Vec<Vec<f32>>,
@@ -382,17 +388,60 @@ struct Sculpt {
     /// dynamic topology: the surface under the brush gets triangles with sides of about this length,
     /// metres (try radius / 8); fine parts become coarser too
     detail: Option<f32>,
+    /// sculpt into this shape key: a layer that can be turned up and down
     shape_key: Option<String>,
-}
-fn draw() -> String {
-    "draw".into()
+    /// a built-in pattern, a picture file or an image of the document
+    pattern: Option<String>,
+    /// metres until the pattern repeats; default: depends on the pattern and the radius. Prints are as
+    /// large as the brush
+    pattern_size: Option<f32>,
+    /// metres that the highest place of the pattern stands out; instead of `strength`
+    height: Option<f32>,
+    /// turn the pattern, degrees
+    #[serde(default)]
+    roll: f32,
+    /// scatter this many prints around the points, each turned and sized a little differently
+    spray: Option<u32>,
+    /// spray: how far from the points, metres; default: three times the radius
+    spread: Option<f32>,
+    /// another number = other places
+    #[serde(default)]
+    seed: u64,
+    /// stay inside the face group where the stroke begins; see mesh.face_groups
+    #[serde(default)]
+    within: bool,
 }
 fn fifth() -> f32 {
     0.2
 }
 fn sculpt_op(s: &mut Session, p: Sculpt) -> Result<Value> {
-    let kind = BrushKind::parse(&p.brush)?;
-    let falloff = p.falloff.as_deref().map_or(Ok(Falloff::Smooth), falloff)?;
+    let name = p.brush.as_deref().unwrap_or(if p.pattern.is_some() { "layer" } else { "draw" });
+    let kind = BrushKind::parse(name)?;
+    finite("pattern_size", [p.pattern_size.unwrap_or(1.0), p.height.unwrap_or(0.0), p.roll, p.spread.unwrap_or(0.0)])?;
+    let pressed = match &p.pattern {
+        Some(n) => {
+            if !kind.presses() {
+                return Err(Error::invalid(format!("the brush \"{name}\" cannot press a pattern in; use layer, draw, inflate, clay or mask")));
+            }
+            let (pattern, lay, k) = super::relief::pattern(&s.doc, n)?;
+            let size = p.pattern_size.unwrap_or(k * p.radius);
+            if size <= 0.0 {
+                return Err(Error::invalid("\"pattern_size\" must be more than 0"));
+            }
+            Some(Pressed { pattern: Arc::new(pattern), lay, size, roll: p.roll * RAD })
+        }
+        None => None,
+    };
+    let prints = pressed.as_ref().is_some_and(|x| x.lay == Lay::Stamp);
+    if p.spray.is_some() && !prints {
+        return Err(Error::invalid("\"spray\" scatters prints; pass a \"pattern\" like rivet, bullet_hole or a picture"));
+    }
+    if pressed.as_ref().is_some_and(|x| x.lay == Lay::Along) && p.points.len() < 2 {
+        return Err(Error::invalid(format!("\"{}\" runs along the stroke; pass at least two points", p.pattern.as_deref().unwrap_or(""))));
+    }
+    // a print has its own shape; the brush must not round it off
+    let plain = if pressed.as_ref().is_some_and(|x| x.lay != Lay::Surface) { Falloff::Constant } else { Falloff::Smooth };
+    let falloff = p.falloff.as_deref().map_or(Ok(plain), falloff)?;
     if !(p.radius > 0.0 && p.radius.is_finite()) {
         return Err(Error::invalid("\"radius\" must be more than 0"));
     }
@@ -404,7 +453,7 @@ fn sculpt_op(s: &mut Session, p: Sculpt) -> Result<Value> {
         return Err(Error::invalid(format!("point {i} is not [x, y, z] or [x, y, z, pressure]")));
     }
     if kind.drags() && p.points.len() < 2 {
-        return Err(Error::invalid(format!("\"{}\" pulls from the first point to the others; pass at least two", p.brush)));
+        return Err(Error::invalid(format!("\"{}\" pulls from the first point to the others; pass at least two", name)));
     }
     let w = Work::sized(s, p.object.as_deref())?;
     if w.mesh.face_count() == 0 {
@@ -431,16 +480,25 @@ fn sculpt_op(s: &mut Session, p: Sculpt) -> Result<Value> {
     if off > p.radius {
         s.note(format!("some points were {off:.3} m away from the surface and were taken to it"));
     }
-    let brush = Brush { kind, radius: p.radius, strength: p.strength.unwrap_or(kind.strength()), falloff, invert: p.invert, symmetry: p.symmetry.0, autosmooth: p.autosmooth.clamp(0.0, 1.0), front_only: p.front_only, spacing: p.spacing };
+    let strength = match p.height {
+        Some(h) if kind == BrushKind::Layer => h / (0.25 * p.radius),
+        Some(_) => return Err(Error::invalid("\"height\" belongs to the layer brush; use \"strength\" with the others")),
+        None => p.strength.unwrap_or(kind.strength()),
+    };
+    let brush = Brush { kind, radius: p.radius, strength, falloff, invert: p.invert, symmetry: p.symmetry.0, autosmooth: p.autosmooth.clamp(0.0, 1.0), front_only: p.front_only, spacing: p.spacing, within: p.within };
+    if prints {
+        return stamp(s, w, key, brush, &points, pressed.unwrap(), &p);
+    }
     if let Some(detail) = p.detail {
         let before = w.mesh.face_count();
-        let (out, most) = stroke_with_detail(&w.mesh, key, brush, &points, detail)?;
+        let (out, most) = stroke_with_detail(&w.mesh, key, brush, pressed.as_ref(), &points, detail)?;
         let mut r = w.store(s, out)?;
         r["faces_before"] = json!(before);
         r["furthest"] = json!(most);
         return Ok(tidy(r));
     }
     let was = shape(&w.mesh, key);
+    tool.press(pressed);
     let changed = tool.stroke(brush, &points);
     let most = changed.verts.iter().map(|v| was[*v as usize].distance(tool.positions()[*v as usize])).fold(0.0, f32::max);
     if changed.verts.len() < 12 {
@@ -450,6 +508,54 @@ fn sculpt_op(s: &mut Session, p: Sculpt) -> Result<Value> {
     tool.write(&mut out, key);
     let mut r = w.store(s, out)?;
     r["changed"] = json!(changed.verts.len());
+    r["furthest"] = json!(most);
+    Ok(tidy(r))
+}
+/// Prints of a pattern, one after the other.
+fn stamp(s: &mut Session, w: Work, key: Option<usize>, brush: Brush, points: &[(Vec3, f32)], pressed: Pressed, p: &Sculpt) -> Result<Value> {
+    // place, and what makes this print different from the others: size and turn
+    let mut prints: Vec<(Vec3, f32, f32, f32)> = points.iter().map(|(q, f)| (*q, *f, 1.0, 0.0)).collect();
+    if let Some(n) = p.spray {
+        let n = at_most("spray", n, 5000)?;
+        let tool = Sculptor::new(&w.mesh, key);
+        let mut r = Rng::new(p.seed ^ 0x5b7a);
+        let spread = p.spread.unwrap_or(3.0 * brush.radius).max(0.0);
+        prints = (0..n).filter_map(|_| {
+            // anywhere on the line through the points, then sideways
+            let (i, t) = (r.index(points.len().max(2) - 1), r.f32());
+            let (a, b) = (points[i], points[(i + 1).min(points.len() - 1)]);
+            let (d, a_) = (r.unit_vec3() * spread * r.f32().sqrt(), a.0.lerp(b.0, t));
+            let (size, turn) = (r.range(0.65, 1.15), r.range(-180.0, 180.0) * RAD);
+            tool.nearest(a_ + d).map(|h| (h.position, a.1 + (b.1 - a.1) * t, size, turn))
+        }).collect();
+    }
+    let before = w.mesh.face_count();
+    let mut m = w.mesh.clone();
+    let was = shape(&m, key);
+    let mut tool = Sculptor::new(&m, key);
+    let (mut changed, mut most, mut least) = (0, 0f32, usize::MAX);
+    for (q, f, size, turn) in &prints {
+        let one = Brush { radius: brush.radius * size, ..brush };
+        let print = Pressed { roll: pressed.roll + turn, ..pressed.clone() };
+        if let Some(d) = p.detail {
+            let (out, far) = stroke_with_detail(&m, key, one, Some(&print), &[(*q, *f)], d)?;
+            (m, most) = (out, most.max(far));
+        } else {
+            tool.press(Some(print));
+            let n = tool.stroke(one, &[(*q, *f)]).verts.len();
+            (changed, least) = (changed + n, least.min(n));
+        }
+    }
+    if p.detail.is_none() {
+        tool.write(&mut m, key);
+        most = was.iter().zip(tool.positions()).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
+        if least < 150 {
+            s.note(format!("a print reached only {least} vertices, too few to show its shape; pass \"detail\": {}", tidy(json!(brush.radius / 24.0))));
+        }
+    }
+    let mut r = w.store(s, m)?;
+    r["prints"] = json!(prints.len());
+    if p.detail.is_some() { r["faces_before"] = json!(before) } else { r["changed"] = json!(changed) }
     r["furthest"] = json!(most);
     Ok(tidy(r))
 }

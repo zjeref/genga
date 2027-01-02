@@ -321,6 +321,7 @@ impl<'a> Build<'a> {
         let per_face = |old: &Buf<u32>| if old.is_empty() { Buf::new() } else { extend(old, &faces, self.face_src.iter().map(|f| old.get(*f as usize).copied().unwrap_or(0))) };
         let per_edge = EdgeData { style: &style, runs: &edges, ne, new: new_edges.len(), map: &edge_map };
         let mut out = Mesh {
+            levels: None,
             primitive: None,
             positions: positions.into(),
             edges: out_edges.into(),
