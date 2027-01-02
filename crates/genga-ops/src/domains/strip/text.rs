@@ -196,7 +196,7 @@ fn load(s: &mut Session, p: Load) -> Result<Value> {
         // whole frames; `range` would stretch a line that happens to end on the last one
         let name = unique_name(base_name(t.style), |n| s.doc.scene.strips.iter().any(|x| x.name == n));
         let channel = (Lane::Text as u32..).find(|c| !s.doc.scene.strips.iter().any(|x| x.channel == *c && x.frame_start < end && x.frame_end > start)).unwrap();
-        s.doc.scene_mut().strips.push(Strip { name: name.clone(), channel, frame_start: start, frame_end: end, mute: false, fade_in: 0.0, fade_out: 0.0, kind: StripKind::Text(t) });
+        s.doc.scene_mut().strips.push(Strip { name: name.clone(), channel, frame_start: start, frame_end: end, mute: false, fade_in: 0.0, fade_out: 0.0, key: None, grade: None, kind: StripKind::Text(t) });
         (first, last) = (first.min(start), last.max(end));
         names.push(name);
     }

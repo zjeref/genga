@@ -11,14 +11,42 @@ use crate::{
 use draw::{Mips, fill};
 use image::RgbaImage;
 use genga_core::*;
-use std::{collections::HashSet, path::PathBuf};
+use rayon::prelude::*;
+use std::{collections::HashSet, path::PathBuf, sync::Arc};
 
+/// Take the screen colour out of a picture.
+pub fn cut(p: &mut RgbaImage, k: &ScreenKey) {
+    p.par_chunks_mut(4 * 4096).for_each(|row| {
+        // neighbours are often equal
+        let mut last = ([0u8; 3], k.cut([0; 3]));
+        for c in row.chunks_exact_mut(4) {
+            let px = [c[0], c[1], c[2]];
+            if last.0 != px { last = (px, k.cut(px)) }
+            let a = (last.1[3] as u32 * c[3] as u32 / 255) as u8;
+            c.copy_from_slice(&[last.1[0], last.1[1], last.1[2], a]);
+        }
+    });
+}
+/// Change the colours of a picture by a table.
+pub fn paint(p: &mut RgbaImage, t: &ColorTable) {
+    let f = |px: [u8; 3]| (t.at(Vec3::from(px.map(|v| v as f32 / 255.0))) * 255.0 + 0.5).to_array().map(|v| v.clamp(0.0, 255.0) as u8);
+    p.par_chunks_mut(4 * 4096).for_each(|row| {
+        let mut last = ([0u8; 3], f([0; 3]));
+        for c in row.chunks_exact_mut(4) {
+            let px = [c[0], c[1], c[2]];
+            if last.0 != px { last = (px, f(px)) }
+            c[..3].copy_from_slice(&last.1);
+        }
+    });
+}
 /// Draws the strips of a document over rendered frames: subtitles, titles, pictures, colour, screen
 /// effects. Keeps fonts, images and movie readers between frames.
 #[derive(Default)]
 pub struct Overlay {
     fonts: Option<text::Fonts>,
-    images: Vec<(Source, Mips)>,
+    images: Vec<(Source, Option<ScreenKey>, Option<Arc<Grade>>, Mips)>,
+    /// worked out once for each grade
+    tables: Vec<(Arc<Grade>, Arc<ColorTable>)>,
     /// (file, offset) -> reader; `None` when it cannot be read
     movies: Vec<((PathBuf, u32), Option<Movie>)>,
     warned: HashSet<String>,
@@ -70,9 +98,9 @@ impl Overlay {
                     l.over(p, (x + slide as i32, y), fade);
                 }
             }
-            StripKind::Image { image, location, scale, opacity } => match self.image(doc, image) {
+            StripKind::Image { image, location, scale, opacity } => match self.image(doc, image, s) {
                 Ok(k) => {
-                    let m = &mut self.images[k].1;
+                    let m = &mut self.images[k].3;
                     let (iw, ih) = (m.size().0 as f32, m.size().1 as f32);
                     // scale 1 fits into the frame
                     let k = (w / iw).min(h / ih) * scale;
@@ -90,14 +118,17 @@ impl Overlay {
                         // covers the frame, cut at the sides or above and below
                         let k = (w / iw).max(h / ih);
                         let (dw, dh) = (iw * k, ih * k);
-                        Mips::new((*f).clone()).draw(p, [(w - dw) / 2.0, (h - dh) / 2.0, dw, dh], (opacity * fade).min(1.0));
+                        let mut f = (*f).clone();
+                        self.dress(&mut f, s);
+                        Mips::new(f).draw(p, [(w - dw) / 2.0, (h - dh) / 2.0, dw, dh], (opacity * fade).min(1.0));
                     }
                     Ok(None) => {}
                     Err(e) => self.warn(format!("strip \"{}\" is not shown: {e}", s.name)),
                 }
             }
             StripKind::Scene { .. } => {
-                if let Some(shot) = shot {
+                if let Some(mut shot) = shot {
+                    self.dress(&mut shot, s);
                     Mips::new(shot).draw(p, [0.0, 0.0, w, h], fade.min(1.0));
                 }
             }
@@ -117,8 +148,23 @@ impl Overlay {
             ),
         }
     }
+    /// Green screen out, colours changed: what the strip wants done to its own picture.
+    fn dress(&mut self, p: &mut RgbaImage, s: &Strip) {
+        if let Some(k) = &s.key { cut(p, k) }
+        let Some(g) = &s.grade else { return };
+        let t = match self.tables.iter().find(|t| Arc::ptr_eq(&t.0, g) || t.0 == *g) {
+            Some(t) => t.1.clone(),
+            None => {
+                let t = Arc::new(g.table("", 33));
+                if self.tables.len() > 16 { self.tables.clear() }
+                self.tables.push((g.clone(), t.clone()));
+                t
+            }
+        };
+        paint(p, &t);
+    }
     /// Index in `images`.
-    fn image(&mut self, doc: &Doc, name: &str) -> Result<usize> {
+    fn image(&mut self, doc: &Doc, name: &str, s: &Strip) -> Result<usize> {
         let i = doc.image(name)?;
         let source = if !i.packed.is_empty() {
             Source::Packed(i.packed.clone())
@@ -128,7 +174,7 @@ impl Overlay {
         } else {
             Source::file(&doc.resolve_path(&i.filepath))?
         };
-        if let Some(k) = self.images.iter().position(|x| x.0.same(&source)) {
+        if let Some(k) = self.images.iter().position(|x| x.0.same(&source) && x.1 == s.key && x.2 == s.grade) {
             return Ok(k);
         }
         let p = match (&source, &i.generated) {
@@ -142,7 +188,11 @@ impl Overlay {
         if p.width() == 0 || p.height() == 0 {
             return Err(Error::invalid(format!("image \"{name}\" has no size")));
         }
-        self.images.push((source, Mips::new(p)));
+        let mut p = p;
+        self.dress(&mut p, s);
+        // turning a knob leaves old versions behind
+        if self.images.len() > 64 { self.images.clear() }
+        self.images.push((source, s.key, s.grade.clone(), Mips::new(p)));
         Ok(self.images.len() - 1)
     }
     fn movie(&mut self, path: PathBuf, offset: f32, seconds: f64) -> Result<Option<std::sync::Arc<RgbaImage>>> {

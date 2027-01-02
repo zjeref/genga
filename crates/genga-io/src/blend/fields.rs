@@ -1,6 +1,6 @@
 //! Properties by their Blender names, through the table in `fields.txt`.
 
-use super::file::At;
+use super::{file::At, write::out::Rec};
 use serde_json::{Map, Value, json};
 use std::{collections::HashMap, sync::OnceLock};
 
@@ -77,6 +77,44 @@ pub fn read(kind: &str, x: &At) -> Map<String, Value> {
         out.insert(r.name.into(), v);
     }
     out
+}
+
+/// The other way round: properties into the fields of a record. Fields behind a pointer named `inner`
+/// ("storage", "data") are in the second record.
+pub fn write(kind: &str, v: &Map<String, Value>, main: &mut Rec, inner: &str, mut second: Option<&mut Rec>) {
+    for r in table().get(kind).into_iter().flatten() {
+        let Some(v) = v.get(r.name).filter(|v| !v.is_null()) else { continue };
+        let (to, path) = match r.path.strip_prefix(inner).and_then(|p| p.strip_prefix('.')) {
+            Some(p) => match second.as_deref_mut() {
+                Some(s) => (s, p),
+                None => continue,
+            },
+            None => (&mut *main, r.path),
+        };
+        if !to.has(path) {
+            continue;
+        }
+        match &r.how {
+            How::Plain => match v {
+                Value::Array(a) => _ = to.set(path, &a.iter().map(|v| v.as_f64().unwrap_or(0.0) as f32).collect::<Vec<_>>()[..]),
+                Value::Bool(b) => _ = to.set(path, *b),
+                v => _ = to.set(path, v.as_f64().unwrap_or(0.0)),
+            },
+            How::Text => _ = to.set(path, v.as_str().unwrap_or("")),
+            How::Bits(bits, yes) => {
+                let on = |i: usize| v.as_bool().or_else(|| v.get(i)?.as_bool()).unwrap_or(false) == *yes;
+                bits.iter().enumerate().for_each(|(i, b)| _ = to.bit(path, *b, on(i)));
+            }
+            How::Choice(all) => {
+                let s = v.as_str().unwrap_or("");
+                // "TRACK_X" is X in Genga
+                let found = all.iter().find(|c| c.0 == s).or_else(|| all.iter().find(|c| c.0.split_once('_').is_some_and(|c| c.1 == s)));
+                if let Some(c) = found {
+                    to.set(path, c.1);
+                }
+            }
+        }
+    }
 }
 
 #[test]

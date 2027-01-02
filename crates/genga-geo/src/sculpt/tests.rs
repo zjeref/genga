@@ -166,7 +166,7 @@ fn strokes_bring_their_own_detail() {
     let volume = |m: &Mesh| crate::edit::info(m, &Affine3A::IDENTITY);
     let b = Brush { radius: 0.4, strength: 1.0, ..Default::default() };
     let line = [(vec3(-0.3, 0.0, 1.0), 1.0), (vec3(0.3, 0.0, 1.0), 1.0)];
-    let (d, most) = stroke_with_detail(&m, None, b, &line, 0.05).unwrap();
+    let (d, most) = stroke_with_detail(&m, None, b, None, &line, 0.05).unwrap();
     d.validate().unwrap();
     assert!(most > 0.15 && most < 0.25, "{most}");
     let i = volume(&d);
@@ -183,7 +183,7 @@ fn strokes_bring_their_own_detail() {
     assert!(thin > 0.1, "{thin}");
     // pulled out: closed, finely divided all along, and coarser again on request
     let hook = Brush { kind: Kind::SnakeHook, radius: 0.4, strength: 1.0, ..Default::default() };
-    let (h, _) = stroke_with_detail(&m, None, hook, &[(vec3(0.0, 0.0, 1.0), 1.0), (vec3(0.0, 0.3, 2.5), 1.0)], 0.06).unwrap();
+    let (h, _) = stroke_with_detail(&m, None, hook, None, &[(vec3(0.0, 0.0, 1.0), 1.0), (vec3(0.0, 0.3, 2.5), 1.0)], 0.06).unwrap();
     h.validate().unwrap();
     assert!(volume(&h).closed);
     let one = { let f = refine_under(&m, None, &hook, &[vec3(0.0, 0.0, 1.0)], 0.06).unwrap(); let mut s = Sculptor::new(&f, None); s.stroke(hook, &[(vec3(0.0, 0.0, 1.0), 1.0), (vec3(0.0, 0.3, 2.5), 1.0)]); s.positions().iter().map(|p| p.z).fold(0.0, f32::max) };
@@ -196,9 +196,191 @@ fn strokes_bring_their_own_detail() {
     // an open sheet with UVs and a shape key
     let mut s = sheet();
     s.shape_keys = vec![ShapeKey { name: "Basis".into(), positions: s.positions.clone() }, ShapeKey { name: "up".into(), positions: s.positions.iter().map(|p| *p + Vec3::Z).collect() }];
-    let (k, _) = stroke_with_detail(&s, Some(1), Brush { radius: 0.3, ..b }, &[(vec3(0.0, 0.0, 1.0), 1.0)], 0.01).unwrap();
+    let (k, _) = stroke_with_detail(&s, Some(1), Brush { radius: 0.3, ..b }, None, &[(vec3(0.0, 0.0, 1.0), 1.0)], 0.01).unwrap();
     k.validate().unwrap();
     assert!(k.vert_count() > s.vert_count());
     assert!(k.positions.iter().all(|p| p.z == 0.0) && k.shape_keys[1].positions.iter().any(|p| p.z > 1.1));
-    assert!(stroke_with_detail(&m, None, b, &line, 0.0).is_err() && stroke_with_detail(&m, None, b, &line, 1e-5).is_err());
+    assert!(stroke_with_detail(&m, None, b, None, &line, 0.0).is_err() && stroke_with_detail(&m, None, b, None, &line, 1e-5).is_err());
+}
+
+// ------------------------------------------------------------ patterns, groups, levels
+
+fn pressed(name: &str, size: f32) -> Pressed {
+    let (p, lay, _) = Pattern::named(name).unwrap();
+    Pressed { pattern: Arc::new(p), lay, size, roll: 0.0 }
+}
+#[test]
+fn every_pattern_has_relief_and_repeats_without_an_edge() {
+    for (name, lay, _, _) in PATTERNS {
+        let (p, l, _) = Pattern::named(name).unwrap();
+        let (lo, hi) = p.range();
+        assert!(l == lay && hi - lo > 0.4 && lo >= -1.0 && hi <= 1.0, "{name}: {lo} to {hi}");
+        let n = p.side();
+        let jump = |a: usize, b: usize| (p.heights()[a] - p.heights()[b]).abs();
+        if lay == Lay::Surface {
+            let inside = (0..n).map(|j| jump(j * n + n / 2, j * n + n / 2 + 1)).sum::<f32>() / n as f32;
+            let upwards = (0..n).map(|i| jump(n / 2 * n + i, (n / 2 + 1) * n + i)).sum::<f32>() / n as f32;
+            let edge = (0..n).map(|j| jump(j * n + n - 1, j * n)).sum::<f32>() / n as f32;
+            let top = (0..n).map(|i| jump((n - 1) * n + i, i)).sum::<f32>() / n as f32;
+            assert!(edge < inside * 3.0 + 0.03 && top < upwards * 3.0 + 0.03, "{name}: {edge} {top} at the edge, {inside} {upwards} inside");
+        }
+        if lay == Lay::Stamp {
+            assert!((0..n).all(|i| p.heights()[i].abs() < 0.05 && p.heights()[i * n].abs() < 0.05), "{name} is cut off at its edge");
+        }
+    }
+    assert!(Pattern::named("hamered").unwrap_err().to_string().contains("hammered"));
+}
+#[test]
+fn a_picture_stands_upright() {
+    // white in the upper left corner
+    let p = Pattern::picture(4, 2, &[1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], false).unwrap();
+    assert!(p.at(0.1, 0.65) > 0.9 && p.at(0.9, 0.65) == 0.0 && p.at(0.1, 0.35) == 0.0 && p.at(0.1, 0.95) == 0.0, "a wide picture sits in the middle");
+}
+#[test]
+fn a_stamp_prints_once_and_upright() {
+    let m = sheet();
+    let mut s = Sculptor::new(&m, None);
+    s.press(Some(pressed("rivet", 0.0)));
+    s.stroke(Brush { falloff: Falloff::Constant, ..brush(Kind::Layer) }, &[(Vec3::ZERO, 1.0)]);
+    let top = height(&s, 0.0, 0.0);
+    assert!((top - 0.075).abs() < 0.006, "{top}");
+    assert!(height(&s, 0.29, 0.0) < 0.01 && height(&s, 0.2, 0.0) > 0.03);
+    consistent(&s, &m);
+}
+#[test]
+fn a_picture_on_the_floor_is_read_from_the_front() {
+    let m = sheet();
+    let mut s = Sculptor::new(&m, None);
+    let light: Vec<f32> = (0..64 * 64).map(|i| (i % 64 < 32) as u8 as f32).collect();
+    s.press(Some(Pressed { pattern: Arc::new(Pattern::picture(64, 64, &light, false).unwrap()), ..pressed("rivet", 0.0) }));
+    s.stroke(Brush { falloff: Falloff::Constant, ..brush(Kind::Layer) }, &[(Vec3::ZERO, 1.0)]);
+    let (left, right) = (height(&s, -0.15, 0.0), height(&s, 0.15, 0.0));
+    assert!(left > 0.05 && right < 0.01, "left {left}, right {right}");
+}
+#[test]
+fn a_pattern_stays_in_place_under_the_stroke() {
+    let m = sheet();
+    let run = |pts: &[(Vec3, f32)], spacing: f32| {
+        let mut s = Sculptor::new(&m, None);
+        s.press(Some(pressed("hammered", 0.4)));
+        s.stroke(Brush { spacing, falloff: Falloff::Constant, ..brush(Kind::Layer) }, pts);
+        s.positions().to_vec()
+    };
+    let back: Vec<_> = across().into_iter().rev().collect();
+    let (a, b) = (run(&across(), 0.05), run(&back, 0.05));
+    let most = a.iter().zip(&b).filter(|(p, _)| p.x.abs() < 0.5 && p.y.abs() < 0.2).map(|(p, q)| p.distance(*q)).fold(0.0, f32::max);
+    let depth = a.iter().map(|p| p.z).fold(0.0, f32::min);
+    assert!(depth < -0.04 && most < 0.004, "there and back give the same print: {most} of {depth}");
+}
+#[test]
+fn a_weld_runs_along_its_line() {
+    let m = sheet();
+    let mut s = Sculptor::new(&m, None);
+    s.press(Some(pressed("weld", 0.1)));
+    let b = Brush { radius: 0.08, falloff: Falloff::Constant, ..brush(Kind::Layer) };
+    s.stroke(b, &along(vec3(-0.5, 0.2, 0.0), vec3(0.5, 0.2, 0.0)));
+    for x in [-0.4, -0.1, 0.2, 0.4] {
+        assert!(height(&s, x, 0.2) > 0.012, "bead at {x}: {}", height(&s, x, 0.2));
+    }
+    assert!(height(&s, 0.0, 0.32) == 0.0 && height(&s, 0.7, 0.2) == 0.0);
+    consistent(&s, &m);
+}
+#[test]
+fn mirrored_prints_are_mirrored() {
+    let m = ball();
+    for name in ["screw", "stitches", "scales"] {
+        let mut s = Sculptor::new(&m, None);
+        s.press(Some(Pressed { roll: 0.4, ..pressed(name, 0.25) }));
+        s.stroke(Brush { radius: 0.2, falloff: Falloff::Constant, symmetry: [true, false, false], ..brush(Kind::Layer) }, &[(vec3(0.5, -0.8, 0.3).normalize(), 1.0), (vec3(0.7, -0.6, 0.35).normalize(), 1.0)]);
+        let tree = PointTree::new(s.positions().iter().enumerate().map(|(i, p)| (*p, i as u32)));
+        let most = s.positions().iter().map(|p| tree.nearest(*p * vec3(-1.0, 1.0, 1.0), 1.0).unwrap().1).fold(0.0, f32::max);
+        let moved = s.positions().iter().map(|p| (p.length() - 1.0).abs()).fold(0.0, f32::max);
+        assert!(moved > 0.01 && most < 0.004, "{name}: {most} beside the mirror, {moved} moved");
+    }
+}
+#[test]
+fn strokes_stay_in_their_group() {
+    let mut m = sheet();
+    let g: Vec<i32> = (0..m.face_count()).map(|f| if m.face_center(f).x < 0.0 { 1 } else { 2 }).collect();
+    write_groups(&mut m, &g);
+    assert_eq!(face_groups(&m), g);
+    for kind in [Kind::Draw, Kind::Grab, Kind::Smooth, Kind::Mask] {
+        let mut s = Sculptor::new(&m, None);
+        let pts = if kind == Kind::Grab { vec![(vec3(0.1, 0.0, 0.0), 1.0), (vec3(0.1, 0.0, 0.2), 1.0)] } else { across().into_iter().rev().collect() };
+        let c = s.stroke(Brush { within: true, ..brush(kind) }, &pts);
+        assert!(kind == Kind::Smooth || !c.verts.is_empty());
+        assert!(c.verts.iter().all(|v| m.positions[*v as usize].x > 0.0 || s.positions[*v as usize] == m.positions[*v as usize] && s.mask[*v as usize] == 0.0), "{kind:?}");
+    }
+}
+#[test]
+fn groups_from_the_shape() {
+    let cube = prim(json!({"shape": "cube"}));
+    assert_eq!(split_groups(&cube, Split::Sharp(0.5)), [1, 2, 3, 4, 5, 6]);
+    assert_eq!(split_groups(&cube, Split::Pieces), [1; 6]);
+    let mut m = cube.clone();
+    write_groups(&mut m, &[1; 6]);
+    assert!(m.attributes.is_empty(), "one group is no group");
+}
+#[test]
+fn levels_carry_details_up_and_down() {
+    let base = prim(json!({"shape": "cube"}));
+    let top = add_levels(&base, 4, true).unwrap();
+    assert_eq!((level_of(&top), top.face_count()), ((4, 5), 6 * 256));
+    // a bump on the fine level
+    let mut s = Sculptor::new(&top, None);
+    s.stroke(Brush { radius: 0.3, ..brush(Kind::Draw) }, &[(s.pick(vec3(0.0, 0.0, 5.0), Vec3::NEG_Z).unwrap().position, 1.0)]);
+    let mut fine = top.clone();
+    s.write(&mut fine, None);
+    let bump = fine.positions.iter().zip(top.positions.iter()).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
+    // down and up again without a change: exactly the same
+    let same = go_to_level(&go_to_level(&fine, 1).unwrap(), 4).unwrap();
+    let most = same.positions.iter().zip(fine.positions.iter()).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
+    assert!(bump > 0.1 && most < 2e-6, "{most}");
+    // the roughest level, moved and turned: the bump goes along
+    let mut rough = go_to_level(&fine, 0).unwrap();
+    assert_eq!((rough.vert_count(), level_of(&rough)), (8, (0, 5)));
+    let by = Affine3A::from_rotation_translation(Quat::from_rotation_x(1.2), vec3(3.0, 1.0, 0.0));
+    rough.positions = rough.positions.iter().map(|p| by.transform_point3(*p)).collect::<Vec<_>>().into();
+    let moved = go_to_level(&rough, 4).unwrap();
+    let most = moved.positions.iter().zip(fine.positions.iter()).map(|(a, b)| a.distance(by.transform_point3(*b))).fold(0.0, f32::max);
+    assert!(most < 1e-4, "the detail turned with the shape: {most}");
+    moved.validate().unwrap();
+    rough.validate().unwrap();
+    // and stays when the file is written and read
+    let back: Mesh = serde_json::from_value(serde_json::to_value(&rough).unwrap()).unwrap();
+    assert_eq!(back, rough);
+}
+#[test]
+fn a_flat_level_keeps_the_shape() {
+    let base = prim(json!({"shape": "cube"}));
+    let m = add_levels(&base, 2, false).unwrap();
+    assert!(m.positions.iter().all(|p| (p.abs().max_element() - 1.0).abs() < 1e-6));
+    assert!(add_levels(&m, 9, true).is_err() && go_to_level(&m, 3).is_err() && go_to_level(&base, 1).unwrap_err().to_string().contains("no levels"));
+    let cut = Mesh { levels: m.levels.clone(), ..crate::edit::delete(&m, crate::edit::Delete::Faces, &[0]).mesh };
+    assert!(cut.face_count() < m.face_count() && go_to_level(&cut, 0).unwrap_err().to_string().contains("flatten"));
+}
+#[test]
+fn layers_masks_and_groups_cross_the_levels() {
+    let mut m = add_levels(&prim(json!({"shape": "cube"})), 3, true).unwrap();
+    let basis = m.positions.clone();
+    m.shape_keys = vec![ShapeKey { name: "Basis".into(), positions: basis.clone() }, ShapeKey { name: "Big".into(), positions: basis.iter().map(|p| *p * 1.5).collect::<Vec<_>>().into() }];
+    write_mask(&mut m, &vec![1.0; basis.len()]);
+    let g: Vec<i32> = (0..m.face_count()).map(|f| (f / 64) as i32).collect();
+    write_groups(&mut m, &g);
+    let low = go_to_level(&m, 0).unwrap();
+    assert_eq!(face_groups(&low), [0, 1, 2, 3, 4, 5]);
+    assert!(low.shape_keys[1].positions.iter().zip(low.positions.iter()).all(|(k, p)| k.length() > p.length() * 1.05));
+    let up = go_to_level(&low, 3).unwrap();
+    assert_eq!(face_groups(&up), g);
+    let most = up.shape_keys[1].positions.iter().zip(m.shape_keys[1].positions.iter()).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
+    assert!(most < 1e-5, "{most}");
+    up.validate().unwrap();
+}
+#[test]
+fn grain_over_a_part_leaves_its_edges_straight() {
+    let m = add_levels(&prim(json!({"shape": "cube"})), 6, false).unwrap();
+    let n = m.vert_count();
+    let out = emboss(&m, None, &vec![1.0; n], &pressed("cast", 0.5), &Emboss { depth: 0.02, edges: 0.1, sharp: 0.6 });
+    let moved = |on: bool| out.iter().zip(m.positions.iter()).filter(|(_, p)| (p.abs().to_array().iter().filter(|x| **x > 0.999).count() > 1) == on).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
+    assert!(moved(true) == 0.0 && moved(false) > 0.004 && moved(false) < 0.021, "{} {}", moved(true), moved(false));
 }

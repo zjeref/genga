@@ -328,7 +328,7 @@ fn joined(s: &Session, clips: &[&Clip], stills: bool) -> Doc {
             Some(image) => StripKind::Image { image, location: [0.5, 0.5], scale: 1.0, opacity: 1.0 },
             None => StripKind::Movie { filepath: full(s, &c.file), offset: 0.0, opacity: 1.0 },
         };
-        q.strips.push(Strip { name: c.name.clone(), channel: 0, frame_start: c.take.frames[0], frame_end: c.take.frames[1] + 1.0, mute: false, fade_in: 0.0, fade_out: 0.0, kind });
+        q.strips.push(Strip { name: c.name.clone(), channel: 0, frame_start: c.take.frames[0], frame_end: c.take.frames[1] + 1.0, mute: false, fade_in: 0.0, fade_out: 0.0, key: None, grade: None, kind });
     }
     q.strips.sort_by_key(|x| x.channel);
     d

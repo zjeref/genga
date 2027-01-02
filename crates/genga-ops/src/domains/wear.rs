@@ -124,13 +124,13 @@ fn wear(s: &mut Session, p: Wear) -> Result<Value> {
     Ok(json!({ "materials": out }))
 }
 /// Materials that an object shows.
-fn on(d: &Doc, object: &str) -> Vec<String> {
+pub(super) fn on(d: &Doc, object: &str) -> Vec<String> {
     let Some(o) = d.objects.get(object) else { return vec![] };
     let own = match &o.data { ObjectData::Mesh(m) => d.meshes.get(m).map(|m| m.materials.clone()), _ => None }.unwrap_or_default();
     o.materials.iter().chain(&own).flatten().filter(|m| d.materials.contains_key(*m)).cloned().collect()
 }
 /// How wide worn edges are, and how far dirt reaches out of a corner.
-fn sizes(s: &mut Session, material: &str, width: Option<f32>) -> Result<(f32, f32)> {
+pub(super) fn sizes(s: &mut Session, material: &str, width: Option<f32>) -> Result<(f32, f32)> {
     let users: Vec<String> = s.doc.objects.keys().filter(|n| on(&s.doc, n).iter().any(|m| m == material)).cloned().collect();
     let (mut whole, mut thin) = (Aabb::EMPTY, vec![]);
     for n in &users {
@@ -182,7 +182,7 @@ const FIRST: &str = "Wear";
 const CHANNELS: [(&str, &str, &str); 4] = [("Base Color", "Wear Color", "A"), ("Roughness", "Wear Roughness", "Value"), ("Metallic", "Wear Metallic", "Value"), ("Normal", "Wear Normal", "Normal")];
 
 /// Remove the wear of an earlier call and return its settings.
-fn take_off(t: &mut NodeTree) -> Result<serde_json::Map<String, Value>> {
+pub(super) fn take_off(t: &mut NodeTree) -> Result<serde_json::Map<String, Value>> {
     let Some(shader) = t.main_shader() else { return Ok(Default::default()) };
     let mut old = serde_json::Map::new();
     for (input, node, socket) in CHANNELS {
@@ -199,29 +199,31 @@ fn take_off(t: &mut NodeTree) -> Result<serde_json::Map<String, Value>> {
     Ok(old)
 }
 /// A node and one of its outputs.
-type Out = (String, &'static str);
-struct Net<'a> {
-    t: &'a mut NodeTree,
+pub(super) type Out = (String, &'static str);
+/// Adds nodes whose names begin with the same word, so that they can be taken off again.
+pub(super) struct Net<'a> {
+    pub t: &'a mut NodeTree,
+    pub first: String,
 }
 impl Net<'_> {
-    fn node(&mut self, name: &str, kind: &str, props: Value, inputs: &[(&str, In)]) -> Result<String> {
+    pub fn node(&mut self, name: &str, kind: &str, props: Value, inputs: &[(&str, In)]) -> Result<String> {
         let mut n = Node::new(kind)?;
         for (k, v) in props.as_object().into_iter().flatten() { n.set_prop(k, v)?; }
         for (k, v) in inputs { if let In::Is(v) = v { n.set_input(k, v)?; } }
-        let name = unique_name(&format!("{FIRST} {name}"), |x| self.t.nodes.contains_key(x));
+        let name = unique_name(&format!("{} {name}", self.first), |x| self.t.nodes.contains_key(x));
         self.t.nodes.insert(name.clone(), n);
         for (k, v) in inputs { if let In::From(o) = v { self.t.link(&o.0, o.1, &name, k)?; } }
         Ok(name)
     }
-    fn math(&mut self, name: &str, op: &str, a: In, b: In) -> Result<Out> {
+    pub fn math(&mut self, name: &str, op: &str, a: In, b: In) -> Result<Out> {
         Ok((self.node(name, "ShaderNodeMath", json!({ "operation": op }), &[("Value", a), ("Value_001", b)])?, "Value"))
     }
     /// 0 below `lo`, 1 above `hi`, soft between; the other way round when `lo` is larger.
-    fn step(&mut self, name: &str, v: In, lo: f32, hi: f32, to: f32) -> Result<Out> {
+    pub fn step(&mut self, name: &str, v: In, lo: f32, hi: f32, to: f32) -> Result<Out> {
         let (a, b, x, y) = if lo <= hi { (lo, hi, 0.0, to) } else { (hi, lo, to, 0.0) };
         Ok((self.node(name, "ShaderNodeMapRange", json!({ "interpolation_type": "SMOOTHSTEP" }), &[("Value", v), ("From Min", n(a)), ("From Max", n(b.max(a + 1e-4))), ("To Min", n(x)), ("To Max", n(y))])?, "Result"))
     }
-    fn noise(&mut self, name: &str, at: &Out, scale: f32, detail: f32) -> Result<Out> {
+    pub fn noise(&mut self, name: &str, at: &Out, scale: f32, detail: f32) -> Result<Out> {
         Ok((self.node(name, "ShaderNodeTexNoise", json!({}), &[("Vector", In::From(at.clone())), ("Scale", n(scale)), ("Detail", n(detail)), ("Roughness", n(0.62))])?, "Fac"))
     }
     fn mix(&mut self, name: &str, t: &Out, a: &Out, b: In, blend: &str) -> Result<Out> {
@@ -239,11 +241,11 @@ impl Net<'_> {
     }
 }
 #[derive(Clone)]
-enum In {
+pub(super) enum In {
     Is(Value),
     From(Out),
 }
-fn n(v: f32) -> In {
+pub(super) fn n(v: f32) -> In {
     In::Is(json!(v))
 }
 
@@ -273,7 +275,7 @@ fn put_on(t: &mut NodeTree, like: Like, all: &serde_json::Map<String, Value>, l:
         if let Some(f) = from { t.link(&f.from_node, &f.from_socket, node, socket)?; }
     }
     let (mut col, mut rough, mut metal): (Out, Out, Out) = (("Wear Color".into(), "Result"), ("Wear Roughness".into(), "Value"), ("Wear Metallic".into(), "Value"));
-    let g = &mut Net { t };
+    let g = &mut Net { t, first: FIRST.into() };
 
     // where: place in the world, moved by the seed
     let geo = g.node("Geometry", "ShaderNodeNewGeometry", json!({}), &[])?;

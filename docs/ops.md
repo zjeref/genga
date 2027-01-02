@@ -10,7 +10,8 @@ This file is the plan the crates are built against. The live list is `genga help
 - `file.save {path?}` Save the document
 - `file.append {path, objects?}` Add objects of another .genga file to this document, with their materials, animation and data
 - `file.import {path, collection?, scale?, toon?, location?}` Bring in a model, a motion or a drawing: glb/gltf, vrm (anime characters), fbx, bvh, blend, obj, stl, ply, svg
-- `file.export {path, objects?, apply_modifiers?, animations?}` Write a model file (glb, gltf, fbx, obj, stl, ply, bvh...); the format comes from the extension
+- `file.export {path, objects?, apply_modifiers?, animations?}` Write a model file (glb, gltf, fbx, blend, obj, stl, ply, bvh...); the format comes from the extension. .blend keeps the whole scene for Blender, .html is a page that shows the model
+- `file.web_page {path, objects?, title?, background?, turn?, texture?, faces?, animations?, picture?}` A model as one web page that turns in every browser, with views for clay, wires, colour, roughness, metal, normals and UV
 - `asset.export {object?, objects?, collection?, path, name?, kind?, engine?, formats?, moves?, collision?, loose?, shading?, preview?, keep?}` Finished asset as files for a game engine: glb with loops, Godot's bone names and collision, a ready .tscn scene; fbx and textures for Unity and Unreal; preview.png, report.json. Lamps stay lamps. `objects` or `collection`: several things that stand together, each kind once, and one scene that places all of them; `keep`: also the model itself, so that asset.open brings it back
 - `file.purge {}` Remove data nothing uses any more (meshes, materials, images, actions...)
 - `file.pack {}` Put all external pictures and sounds into the document, so that one file holds everything
@@ -122,9 +123,15 @@ Every operator leaves the new or changed elements selected and returns counts.
 - `mesh.lod {object?, levels?, ratios?, show?}` Lighter copies for the distance
 - `mesh.parts {object?, most?, least?, apart?, colors?, separate?, cap?}` Split into named parts: wheels, legs, a lid
 - `mesh.loft {sections, outline?, sides?, closed?, caps?, level?, hard?, grain?, material?, name?, location?, rotation?}` A light solid from cross-sections one after another: bottle, barrel stave, blade, handle, column, ring
+- `mesh.emboss {pattern, objects?, size?, depth?, select?, detail?, edges?, angle?, roll?, layer?}` Press a pattern into the whole surface or a part: cast, hammered, scratches, leather, scales, knurl or a picture
+- `mesh.levels {object?, action?, count?, level?, smooth?}` Sculpt from rough to fine: levels with four times as many faces each; details follow changes of the rough shape
+- `mesh.face_groups {object?, by?, select?, angle?, names?, picture?}` Parts of the surface with numbers and names, for brushes and every `select`; the picture shows the numbers
+- `mesh.along {kind, points?, curve?, between?, object?, select?, wheels?, axis?, size?, width?, closed?, bend?, sag?, ends?, spacing?, on?, facing?, separate?, material?, name?, parent?, collection?, seed?}` Lay weld, hose, pipe, rope, chain, belt, crawler track or bolts along points, a curve, edges or the seam of two objects
+- `mesh.uv_parts {objects?, share?, size?, pixels?, gap?, keep?, longest?, name?}` Clean UVs at the same scale for many objects at once, and a report of everything that is not perfect
 
 ## Game assets and kits
 - `material.wear {material? | objects?, amount?, like?, under?, edges?, chips?, dirt?, ground?, dust?, rain?, rust?, moss?, width?, seed?, colors?}` Age a material where the shape would age: rubbed edges, dirt in corners, chipped paint, rust, rain streaks. 0 takes it off again
+- `material.layers {material?, objects?, layers?, action?, layer?, to?, picture?}` Materials on top of each other, each with a mask that follows the shape: edges, corners, top, ground, patches, streaks, scratches, stripes, checks, painted, picture
 - `asset.part {objects, joint?, axis?, max?, radius?, steer?, name?, painted?, collision?, sharp?, cell?}` Say what a piece is for before asset.finish: a lid that turns, a wheel, rivets that are only painted on, a shape to bump into
 - `asset.finish {objects?, name?, faces?, texture?, texel_density?, wear?, detail?, round?, pivot?, collision?, each?, share?, apart?, keep?}` Modelled objects become one light game asset: one material, one set of textures, moving parts, simple collision, its lamps; glass stays see-through as a second material. The models stay and can be changed; with the same `name` again it takes the place of the older version, in linked copies too
 - `kit.make {recipe?, name?, pieces?, texture?, keep?, ...inputs}` A building kit: walls, doors, corners, floors, stairs that fit together and share one texture
@@ -177,6 +184,7 @@ Paths of `anim.*`: `location`, `rotation` (degrees), `scale`, one axis (`locatio
 - `nla.set {strip, object?, action?, frame_start?, frame_end?, action_range?, name?, blend?, influence?, repeat?, scale?, reverse?, blend_in?, blend_out?, hold?, bones?, mute?}` Change a clip: any of the settings of nla.add, `mute`, or a new place in time
 - `nla.remove {object?, strip?, track?}` Remove a clip (`strip`) or a whole layer (`track`); without either, all layers of the object
 - `driver.add {path, expression, objects?, variables?, kind?, name?}` Compute a property from others, every frame: a wheel that turns as far as the car drives, a lamp that is brighter when someone is near
+- `rig.mechanism {kind, objects?, at?, axis?, min?, max?, on?, cylinder?, rod?, from?, to?, teeth?, radius?, vehicle?, curve?, link?, count?, picture?}` One joint of a machine: hinge, slide, piston, gears, wheel, rope, track; says which number to animate
 - `driver.remove {objects?, path?, kind?, name?}` Take away drivers: those of `path`, or all of the objects
 - `constraint.add {type, object?, target?, bone?, target_bone?, name?, influence?, owner_space?, target_space?, settings?}` Tie an object or bone to another one: look at it, copy it, follow it, reach for it with a hand
 - `constraint.set {constraint, object?, bone?, target?, target_bone?, influence?, mute?, owner_space?, target_space?, name?, index?, settings?}` Change a constraint: `influence`, `mute`, `target` and any of its settings (degrees)
@@ -267,10 +275,11 @@ Paths of `anim.*`: `location`, `rotation` (degrees), `scale`, one axis (`locatio
 - `version.pick {number, location?, name?}` Take one of them · `version.breed {parents, count?, seed?, spread?, path?}` Mix two into new ones
 
 ## Models from pictures and words (`gen.*`; run on this computer, need an NVIDIA card with 6 GB free and a download)
-- `asset.create {picture | words, path?, name?, kind?, height?, moves?, faces?, texture?, quality?, style?, engine?, held?, head?, joints?, redo?, until?, seed?, location?}` A finished game asset from a picture or a few words: neutral pose drawn first, clean light model, what it holds as an object of its own, skeleton, movements, files, preview.png and report.json. Keeps every step in the folder and goes on where it stopped
+- `asset.create {picture | words, path?, name?, kind?, height?, moves?, faces?, texture?, quality?, style?, engine?, held?, head?, detail?, joints?, redo?, until?, seed?, location?}` A finished game asset from a picture or a few words: neutral pose drawn first, clean light model, what it holds as an object of its own, skeleton, movements, files, preview.png and report.json. Keeps every step in the folder and goes on where it stopped
 - `asset.check {object?, kind?, faces?, texture?, height?, engine?}` Is it ready for a game? Holes, loose and hidden pieces, material, textures, size, ground, pivot, weights, stiff armour, loops, sliding feet, limbs through the body; each finding with a call that repairs it
 - `asset.join {body, head?, hands?, faces?, size?}` Put a finer head, made alone, on a generated body, and hands with five fingers into its sleeves: one mesh, one material
 - `asset.face {object?, from?, faces?}` Give a stiff head eyeballs, lids, a mouth that opens and 17 expressions (VRM names)
+- `asset.detail {object?, words?, materials?, amount?, texture?, views?, seed?, plan?}` Fine surfaces for any finished, textured model: leather grain, stitched seams, scratches, dents, pores as colour, relief and roughness. Close-ups from all sides are drawn again by the picture model; shape, UV map and the colours of larger areas stay. `plan: true` tells in seconds what it takes everything for; `asset.create {"detail": true}` does it as a step. Eyes and toon figures stay as they are
 - `asset.hair {object?, bones?, stiffness?}` Pony tails, plaits and long strands of a figure with a skeleton get bones and swing
 - `asset.drape {object?, from?}` Aprons, coats, robes and skirts that are one piece with the model hang from the belt and lie on the legs instead of bending with them; trousers stay as they are (`changed: false`)
 - `asset.repair {object?, checks?, kind?, faces?, texture?, height?, engine?}` Do what asset.check proposes, one call after another, and measure after each: only what removes a fault and makes nothing else worse stays. An empty `repaired` means that nothing changed; `stays` says what is still wrong and why
@@ -299,6 +308,7 @@ Paths of `anim.*`: `location`, `rotation` (degrees), `scale`, one axis (`locatio
 
 ## Check
 - `scene.check {only?, skip?, fix?, ignore?}` Floating, sunken, intersecting, wrong size for the name, camera, light, contrast, z-fighting, textures, normals, expression; each finding with a call that repairs it
+- `scene.check_parts {objects?, frame_start?, frame_end?, every?, touch?, depth?, ignore?, fix?, picture?}` Look at every frame for parts that float, come loose or run into each other; `fix` closes gaps
 
 ## Window
 - `view.show {objects?, direction?, camera?, shading?, workspace?}` Turn the open window to something, so that the person sees it. A window that shows an agent's work follows it until the person turns the view
@@ -309,6 +319,7 @@ Paths of `anim.*`: `location`, `rotation` (degrees), `scale`, one axis (`locatio
 - `particles.add {preset?, object?, location?, amount?, size?, color?, settings?}` (snow, rain, sparks, smoke, petals, confetti, dust, bubbles, fireworks, magic) · `particles.set` · `particles.remove`
 - `force.add {type, strength?, location?...}` · `force.remove` · `spring.add {bones?, preset?...}` (hair, ribbon, skirt, tail, ears) · `spring.remove`
 - `sim.bake {objects?, frame_start?, frame_end?}` · `sim.info` → what moves by physics, and warnings
+- `sim.shatter {objects?, pieces?, pattern?, hit_by?, frame?, at?, force?, material?, inside?, rough?, physics?, seed?, picture?}` Break things into pieces that fit, in the moment they are hit, and let physics scatter them
 
 ## Sound, film, render
 - `sound.add {path?, sound?, frame?, frame_end?, volume?, offset?, fade_in?, fade_out?, repeat?, speech?, duck?, pan?, pitch?, link?, channel?, name?}` Put a sound file on the time line: WAV, MP3, OGG, FLAC, M4A, Opus or the sound of a video
@@ -328,3 +339,10 @@ Paths of `anim.*`: `location`, `rotation` (degrees), `scale`, one axis (`locatio
 - `film.render {path?, frame_start?, frame_end?, frame_step?, engine?, samples?, width?, height?, scale?, motion_blur?, sound?, loudness?, codec?, quality?, resume?}` Render the animation to a film with sound, or to pictures
 - `film.contact_sheet {path?, frames?, count?, frame_start?, frame_end?, columns?, width?, movie?, engine?, samples?}` Frames of the film side by side on one picture, with their numbers
 - `render.image {path?, camera?, frame?, engine?, samples?, width?, height?, transparent?}` · `render.settings {...}` · `render.devices {}`
+- `grade.set {strip?, look?, look_strength?, shadows?, midtones?, highlights?, exposure?, contrast?, saturation?, temperature?, tint?, curve?, red?, green?, blue?, lut?, lut_strength?, reset?, picture?}` Colours of the picture or of one strip: looks, three wheels, curves, .cube tables; shows before and after
+- `grade.match {reference, strip?, strength?, only_color?}` Give the scene or a strip the colours of another picture
+- `grade.scopes {image?, strip?}` Waveform, RGB parade, vectorscope, histogram, and in words what is wrong
+- `grade.lut {path, strip?, size?}` Write the colour changes as a .cube table
+- `comp.key {path?, strip?, color?, range?, soft?, spill?, frame_start?, scale?, location?, off?}` Take a green or blue screen away and lay the film over the scene
+- `comp.cutout {layers, folder?, frame?, width?, height?, samples?, whole?, mattes?}` Render the scene in layers cut out by object names, as transparent PNGs
+- `comp.merge {layers, path?, grade?}` Lay pictures over each other: blend modes, mattes, blur, colours for each

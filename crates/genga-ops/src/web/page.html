@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{TITLE}}</title>
+<style>
+:root { --ink: #1c1f23; --glass: #ffffffb8; --line: #0000001f; }
+html, body { margin: 0; height: 100%; overflow: hidden; font: 14px/1.4 system-ui, sans-serif; color: var(--ink); background: {{BACK}}; }
+body.dark { --ink: #f1f2f3; --glass: #24272bb8; --line: #ffffff26; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline: none; }
+canvas:active { cursor: grabbing; }
+h1 { position: fixed; left: max(20px, env(safe-area-inset-left)); top: 16px; margin: 0; font-size: 17px; font-weight: 600; pointer-events: none; }
+#bar { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none; background: var(--glass); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(12px); }
+button, select { font: inherit; color: inherit; background: none; border: 0; border-radius: 8px; padding: 8px 12px; min-height: 40px; white-space: nowrap; cursor: pointer; }
+select option { color: #1c1f23; }
+button:hover { background: var(--line); }
+button[aria-pressed=true] { background: var(--ink); color: {{BACK}}; }
+button:focus-visible, select:focus-visible, canvas:focus-visible { outline: 2px solid #2f7df6; outline-offset: -2px; }
+.gap { flex: none; width: 1px; margin: 6px 4px; background: var(--line); }
+#say { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" role="img" aria-label="{{TITLE}}, a 3D model. Drag to turn it, scroll or pinch to come closer, arrow keys work too."></canvas>
+<h1>{{TITLE}}</h1>
+<div id="bar" role="toolbar" aria-label="Ways to look at the model"></div>
+<div id="say">Loading</div>
+<script type="application/json" id="settings">{{SETTINGS}}</script>
+<script type="text/plain" id="light">{{LIGHT}}</script>
+<script type="text/plain" id="model">{{MODEL}}</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), say = t => { $('say').textContent = t };
+const set = JSON.parse($('settings').textContent);
+document.body.classList.toggle('dark', set.back[0] * .3 + set.back[1] * .6 + set.back[2] * .1 < .45);
+const bytes = id => { const s = atob($(id).textContent.trim()), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b };
+
+// ---- small matrix helpers, column by column as WebGL wants them
+const V = { sub: (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], add: (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]], mul: (a, k) => [a[0]*k, a[1]*k, a[2]*k], dot: (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2], cross: (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]], unit: a => { const l = Math.hypot(...a) || 1; return [a[0]/l, a[1]/l, a[2]/l] } };
+const M = {
+  one: () => [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1],
+  mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3]; return o },
+  trs(t, q, s) { const [x, y, z, w] = q; return [(1-2*(y*y+z*z))*s[0], 2*(x*y+z*w)*s[0], 2*(x*z-y*w)*s[0], 0, 2*(x*y-z*w)*s[1], (1-2*(x*x+z*z))*s[1], 2*(y*z+x*w)*s[1], 0, 2*(x*z+y*w)*s[2], 2*(y*z-x*w)*s[2], (1-2*(x*x+y*y))*s[2], 0, t[0], t[1], t[2], 1] },
+  at: (m, p) => [0, 1, 2].map(r => m[r]*p[0] + m[4+r]*p[1] + m[8+r]*p[2] + m[12+r]),
+  inverse(m) {
+    const o = new Array(16), [a,b,c,d,e,f,g,h,i,j,k,l,n,p,q,r] = m;
+    const t0=a*f-b*e, t1=a*g-c*e, t2=a*h-d*e, t3=b*g-c*f, t4=b*h-d*f, t5=c*h-d*g, t6=i*p-j*n, t7=i*q-k*n, t8=i*r-l*n, t9=j*q-k*p, ta=j*r-l*p, tb=k*r-l*q;
+    const D = 1/(t0*tb-t1*ta+t2*t9+t3*t8-t4*t7+t5*t6);
+    o[0]=(f*tb-g*ta+h*t9)*D; o[1]=(c*ta-b*tb-d*t9)*D; o[2]=(p*t5-q*t4+r*t3)*D; o[3]=(k*t4-j*t5-l*t3)*D;
+    o[4]=(g*t8-e*tb-h*t7)*D; o[5]=(a*tb-c*t8+d*t7)*D; o[6]=(q*t2-n*t5-r*t1)*D; o[7]=(i*t5-k*t2+l*t1)*D;
+    o[8]=(e*ta-f*t8+h*t6)*D; o[9]=(b*t8-a*ta-d*t6)*D; o[10]=(n*t4-p*t2+r*t0)*D; o[11]=(j*t2-i*t4-l*t0)*D;
+    o[12]=(f*t7-e*t9-g*t6)*D; o[13]=(a*t9-b*t7+c*t6)*D; o[14]=(p*t1-n*t3-q*t0)*D; o[15]=(i*t3-j*t1+k*t0)*D;
+    return o
+  },
+  look(eye, to, up) { const z = V.unit(V.sub(eye, to)), x = V.unit(V.cross(up, z)), y = V.cross(z, x); return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -V.dot(x,eye),-V.dot(y,eye),-V.dot(z,eye),1] },
+  persp(f, a, n, r) { const t = 1/Math.tan(f/2); return [t/a,0,0,0, 0,t,0,0, 0,0,(r+n)/(n-r),-1, 0,0,2*r*n/(n-r),0] },
+  ortho: (w, h, n, f) => [1/w,0,0,0, 0,1/h,0,0, 0,0,-2/(f-n),0, 0,0,-(f+n)/(f-n),1],
+  flips: m => m[0]*(m[5]*m[10]-m[6]*m[9]) - m[4]*(m[1]*m[10]-m[2]*m[9]) + m[8]*(m[1]*m[6]-m[2]*m[5]) < 0,
+};
+
+// ---- the file
+function readGlb(b) {
+  const d = new DataView(b.buffer), n = d.getUint32(12, true);
+  return { json: JSON.parse(new TextDecoder().decode(b.subarray(20, 20 + n))), bin: b.subarray(28 + n) };
+}
+const KINDS = { 5120: [Int8Array, 127], 5121: [Uint8Array, 255], 5122: [Int16Array, 32767], 5123: [Uint16Array, 65535], 5125: [Uint32Array, 1], 5126: [Float32Array, 1] };
+const WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+function numbers(g, i, whole) {
+  const a = g.json.accessors[i], w = WIDTH[a.type], [T, most] = KINDS[a.componentType], out = new (whole ? Uint32Array : Float32Array)(a.count * w), size = T.BYTES_PER_ELEMENT;
+  const get = (view, at, count, width, K, step, put) => { const v = g.json.bufferViews[view], s = K.BYTES_PER_ELEMENT, stride = v.byteStride || width * s, from = (v.byteOffset || 0) + (at || 0); const c = new Uint8Array(g.bin.slice(from, from + stride * (count - 1) + width * s)).buffer, tight = stride % s === 0, all = tight ? new K(c, 0, Math.floor(c.byteLength / s)) : null; for (let k = 0; k < count; k++) for (let j = 0; j < width; j++) put(k, j, all[k * stride / s + j]) };
+  const scale = a.normalized ? 1 / most : 1;
+  if (a.bufferView !== undefined) get(a.bufferView, a.byteOffset, a.count, w, T, size, (k, j, v) => { out[k*w+j] = v * scale });
+  if (a.sparse) { const at = []; get(a.sparse.indices.bufferView, a.sparse.indices.byteOffset, a.sparse.count, 1, KINDS[a.sparse.indices.componentType][0], 0, (k, j, v) => { at[k] = v }); get(a.sparse.values.bufferView, a.sparse.values.byteOffset, a.sparse.count, w, T, size, (k, j, v) => { out[at[k]*w+j] = v * scale }) }
+  return out;
+}
+
+// ---- programs
+const LIGHT = `
+uniform sampler2DArray env; uniform mat3 turnEnv;
+vec2 place(vec3 d) { return vec2(atan(d.z, d.x) / 6.2831853 + .5, acos(clamp(d.y, -1., 1.)) / 3.1415927); }
+vec3 around(vec3 d, float rough) { vec2 p = place(d); float l = rough * 5.; float a = floor(l); return mix(textureLod(env, vec3(p, a), 0.).rgb, textureLod(env, vec3(p, min(a + 1., 5.)), 0.).rgb, l - a); }
+vec3 soft(vec3 d) { return textureLod(env, vec3(place(d), 6.), 0.).rgb; }
+// Khronos "PBR neutral": keeps the colours of a product as they are
+vec3 show(vec3 c) { float x = min(c.r, min(c.g, c.b)), o = x < .08 ? x - 6.25 * x * x : .04; c -= o; float p = max(c.r, max(c.g, c.b)); if (p >= .76) { float d = .24, n = 1. - d * d / (p + d - .76); c *= n / p; float g = 1. - 1. / (.15 * (p - n) + 1.); c = mix(c, vec3(n), g); } return mix(c * 12.92, 1.055 * pow(max(c, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+`;
+const SKIN = `
+layout(location=0) in vec3 pos; layout(location=1) in vec3 nor; layout(location=2) in vec2 uv; layout(location=3) in vec4 col; layout(location=4) in vec4 joints; layout(location=5) in vec4 weights; layout(location=6) in vec2 uv2;
+uniform mat4 model, cam; uniform bool skinned; uniform highp sampler2D bones;
+mat4 bone(int i) { return mat4(texelFetch(bones, ivec2(0, i), 0), texelFetch(bones, ivec2(1, i), 0), texelFetch(bones, ivec2(2, i), 0), texelFetch(bones, ivec2(3, i), 0)); }
+mat4 world() { return skinned ? weights.x * bone(int(joints.x)) + weights.y * bone(int(joints.y)) + weights.z * bone(int(joints.z)) + weights.w * bone(int(joints.w)) : model; }
+`;
+const HEAD = '#version 300 es\nprecision highp float; precision highp int; precision highp sampler2DArray; precision highp sampler2DShadow;\n';
+const SRC = {
+  main: [SKIN + `uniform mat4 lit; out vec3 P, N; out vec2 U, W; out vec4 C; out vec4 S;
+void main() { mat4 m = world(); vec4 p = m * vec4(pos, 1.); P = p.xyz; mat3 k = mat3(m); N = cross(k[1], k[2]) * nor.x + cross(k[2], k[0]) * nor.y + cross(k[0], k[1]) * nor.z; if (determinant(k) < 0.) N = -N; U = uv; W = uv2; C = col; S = lit * p; gl_Position = cam * p; }`,
+  LIGHT + `in vec3 P, N; in vec2 U, W; in vec4 C; in vec4 S; out vec4 o;
+uniform vec3 eye, key, keyColor; uniform int mode; uniform vec4 base; uniform vec3 glow, spec; uniform vec2 mr; uniform float bump, ao, cut, ior, clear, coat, coatRough; uniform int blend; uniform bool unlit, two, drawn; uniform vec3 shadeColor; uniform vec2 edge;
+uniform sampler2D tBase, tMr, tNor, tAo, tGlow; uniform ivec4 has; uniform bool hasGlow; uniform ivec4 which; uniform int whichGlow; uniform mat3 move; uniform sampler2DShadow shade; uniform sampler2D tShade; uniform bool hasShade; uniform int whichShade;
+vec2 pick(int k) { return (move * vec3(k == 1 ? W : U, 1.)).xy; }
+float D(float a, float h) { float d = h * h * (a * a - 1.) + 1.; return a * a / (3.1415927 * d * d); }
+float G(float a, float v, float l) { float k = a * .5; return .25 / ((v * (1. - k) + k) * (l * (1. - k) + k)); }
+vec3 spread(vec3 f, float r, float v) { vec4 q = r * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a = min(q.x * q.x, exp2(-9.28 * v)) * q.x + q.y; vec2 b = vec2(-1.04, 1.04) * a + q.zw; return f * b.x + b.y; }
+float open() { vec3 p = S.xyz * .5 + .5; if (p.z > 1.) return 1.; float s = 0., w = 1.2 / 2048.; for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) s += texture(shade, vec3(p.xy + vec2(i, j) * w, p.z)); return s / 9.; }
+void main() {
+  vec4 c = base * C; if (has.x > 0) c *= texture(tBase, pick(which.x));
+  if (blend == 1 && c.a < cut) discard;
+  vec3 n = normalize(N), v = normalize(eye - P); if (!gl_FrontFacing && two) n = -n;
+  vec3 flatN = n;
+  if (has.z > 0) { vec2 u = pick(which.z); vec3 a = dFdx(P), b = dFdy(P); vec2 s = dFdx(u), t = dFdy(u); vec3 q = cross(b, n), r = cross(n, a), T = q * s.x + r * t.x, B = q * s.y + r * t.y; float d = max(dot(T, T), dot(B, B)); if (d > 1e-20) { float k = inversesqrt(d); vec3 x = texture(tNor, u).xyz * 2. - 1.; x.xy *= bump; if (!gl_FrontFacing && two) x.xy = -x.xy; n = normalize(-T * k * x.x * -1. + B * k * x.y * -1. * -1. + n * x.z); } }
+  float metal = mr.x, rough = mr.y, hid = 1.; if (has.y > 0) { vec3 x = texture(tMr, pick(which.y)).rgb; metal *= x.b; rough *= x.g; } if (has.w > 0) hid = mix(1., texture(tAo, pick(which.w)).r, ao);
+  rough = clamp(rough, .045, 1.);
+  if (mode == 1 || mode == 2) { c = vec4(mode == 1 ? vec3(.62) : vec3(.5), 1.); metal = 0.; rough = .6; }
+  if (mode == 3) { o = vec4(show(c.rgb * .9), 1.); return; }
+  if (mode == 4) { o = vec4(vec3(rough), 1.); return; }
+  if (mode == 5) { o = vec4(vec3(metal), 1.); return; }
+  if (mode == 6) { o = vec4(n * .5 + .5, 1.); return; }
+  if (mode == 7) { vec2 q = floor(U * 16.); float k = mod(q.x + q.y, 2.); vec2 l = abs(fract(U * 16.) - .5); vec3 x = mix(vec3(.93), vec3(.16 + .5 * fract(U.x), .30 + .45 * fract(U.y), .72), k); o = vec4(x * (.6 + .4 * max(dot(flatN, v), 0.)), 1.); return; }
+  if (drawn && mode == 0) { float d = min(dot(n, key), open() * 2. - 1.) + edge.x, t = clamp((d + 1. - edge.y) / max(2. - 2. * edge.y, 1e-3), 0., 1.); vec3 dark = shadeColor; if (hasShade) dark *= texture(tShade, pick(whichShade)).rgb; c.rgb = mix(dark, c.rgb, t); }
+  if (unlit && mode == 0) { o = vec4(show(c.rgb) * (blend == 2 ? c.a : 1.), blend == 2 ? c.a : 1.); return; }
+  float f = pow((ior - 1.) / (ior + 1.), 2.), a = rough * rough, nv = max(dot(n, v), 1e-3);
+  vec3 f0 = mix(min(vec3(f) * spec, 1.), c.rgb, metal), dif = c.rgb * (1. - metal), h = normalize(key + v), r = reflect(-v, n);
+  float nl = max(dot(n, key), 0.), sun = nl > 0. ? open() : 0., nh = max(dot(n, h), 0.), vh = max(dot(v, h), 0.);
+  vec3 F = f0 + (1. - f0) * pow(1. - vh, 5.);
+  // what is below the horizon of the smooth surface cannot be mirrored
+  float down = clamp(1. + 1.2 * dot(r, flatN), 0., 1.); down *= down;
+  float gap = mix(1., hid, .8);
+  vec3 body = dif * soft(n) * hid + dif * (1. - F) * nl * sun * keyColor / 3.1415927;
+  vec3 mirror = spread(f0, rough, nv) * around(r, rough) * down * gap + F * D(a, nh) * G(a, nv, max(nl, 1e-3)) * nl * sun * keyColor;
+  if (coat > 0.) { float w = coat * (.04 + .96 * pow(1. - nv, 5.)); body *= 1. - w; mirror = mirror * (1. - w) + w * around(reflect(-v, flatN), coatRough) + coat * .04 * D(coatRough * coatRough + .002, nh) * .25 * nl * sun * keyColor; }
+  vec3 e = glow; if (hasGlow) e *= texture(tGlow, pick(whichGlow)).rgb; if (mode == 0) mirror += e;
+  float alpha = mode == 0 && blend == 2 ? c.a * (1. - clear * .88) : 1.;
+  if (mode == 0 && blend == 2) { float s = clamp(max(mirror.r, max(mirror.g, mirror.b)), 0., 1.); float all = alpha + s * (1. - alpha); o = vec4(show((body * alpha + mirror) / max(all, 1e-3)) * all, all); return; }
+  o = vec4(show(body + mirror), 1.);
+}`],
+  deep: [SKIN + `void main() { gl_Position = cam * world() * vec4(pos, 1.); }`, `out vec4 o; void main() { o = vec4(1); }`],
+  near: [SKIN + `out float z; void main() { gl_Position = cam * world() * vec4(pos, 1.); z = gl_Position.z * .5 + .5; }`, `in float z; out vec4 o; void main() { float k = 1. - z; o = vec4(k * k); }`],
+  wire: [SKIN + `void main() { gl_Position = cam * world() * vec4(pos, 1.); gl_Position.z -= 2e-4 * gl_Position.w; }`, `uniform vec4 ink; out vec4 o; void main() { o = ink; }`],
+  full: [`out vec2 q; void main() { q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; gl_Position = vec4(q * 2. - 1., 0., 1.); }`, null],
+  ground: [`uniform mat4 cam, lit; uniform vec4 disc; out vec2 q; out vec4 S; void main() { vec2 k = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; q = k; vec4 p = vec4(disc.x + k.x * disc.w, disc.y, disc.z + k.y * disc.w, 1.); S = lit * p; gl_Position = cam * p; }`,
+  `in vec2 q; in vec4 S; out vec4 o; uniform sampler2D near; uniform sampler2DShadow shade; uniform float part;
+void main() { vec3 p = S.xyz * .5 + .5; float s = 0.; for (int i = -3; i < 4; i++) for (int j = -3; j < 4; j++) s += texture(shade, vec3(p.xy + vec2(i, j) * 1.6 / 2048., p.z)); s = 1. - s / 49.; float k = texture(near, q * .5 + .5).r; float e = smoothstep(1., .55, length(q)); float a = (1. - (1. - s * .26) * (1. - clamp(k * 1.1, 0., 1.) * .6)) * e; o = vec4(0., 0., 0., a); }`],
+  blur: [null, `in vec2 q; out vec4 o; uniform sampler2D t; uniform vec2 d; void main() { float s = 0., w = 0.; for (int i = -12; i < 13; i++) { float k = exp(-float(i * i) / 60.); s += k * texture(t, q + d * float(i)).r; w += k; } o = vec4(s / w); }`],
+  filter: [null, `in vec2 q; out vec4 o; uniform sampler2D t; uniform float rough; uniform vec2 size;
+vec2 place(vec3 d) { return vec2(atan(d.z, d.x) / 6.2831853 + .5, acos(clamp(d.y, -1., 1.)) / 3.1415927); }
+float flip(uint b) { b = (b << 16u) | (b >> 16u); b = ((b & 0x55555555u) << 1u) | ((b & 0xAAAAAAAAu) >> 1u); b = ((b & 0x33333333u) << 2u) | ((b & 0xCCCCCCCCu) >> 2u); b = ((b & 0x0F0F0F0Fu) << 4u) | ((b & 0xF0F0F0F0u) >> 4u); b = ((b & 0x00FF00FFu) << 8u) | ((b & 0xFF00FF00u) >> 8u); return float(b) * 2.3283064365386963e-10; }
+void main() {
+  float u = (q.x - .5) * 6.2831853, v = q.y * 3.1415927; vec3 n = vec3(sin(v) * cos(u), cos(v), sin(v) * sin(u));
+  if (rough == 0.) { o = vec4(textureLod(t, q, 0.).rgb, 1.); return; }
+  vec3 x = normalize(cross(abs(n.y) < .99 ? vec3(0, 1, 0) : vec3(1, 0, 0), n)), y = cross(n, x), s = vec3(0.); float w = 0.; const int K = 256; float a = rough * rough;
+  for (int i = 0; i < K; i++) {
+    float e = (float(i) + .5) / float(K), p = 6.2831853 * flip(uint(i)), c, pdf; vec3 l;
+    if (rough < 0.) { c = sqrt(1. - e); float r = sqrt(e); l = x * r * cos(p) + y * r * sin(p) + n * c; pdf = c / 3.1415927; c = 1.; }
+    else { float h = sqrt((1. - e) / (1. + (a * a - 1.) * e)), r = sqrt(1. - h * h); vec3 m = x * r * cos(p) + y * r * sin(p) + n * h; l = 2. * h * m - n; c = dot(n, l); if (c <= 0.) continue; float d = h * h * (a * a - 1.) + 1.; pdf = a * a / (3.1415927 * d * d) * .25; }
+    float lod = max(0., .5 * log2(size.x * size.y / (19.7 * float(K) * pdf * .5)) + .5);
+    s += textureLod(t, place(l), lod).rgb * c; w += c; }
+  o = vec4(s / w, 1.); }`],
+};
+SRC.blur[0] = SRC.filter[0] = SRC.full[0];
+
+(async () => {
+  const canvas = $('view'), gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+  if (!gl) return say('This browser cannot show 3D. A current version of Chrome, Edge, Firefox or Safari can.');
+  gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
+  const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+  const program = ([v, f]) => {
+    const p = gl.createProgram();
+    for (const [k, t] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const s = gl.createShader(k); gl.shaderSource(s, HEAD + t); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s) }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+    const at = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const n = gl.getActiveUniform(p, i).name; at[n] = gl.getUniformLocation(p, n) }
+    return { p, at };
+  };
+  const P = {}; for (const k of ['main', 'deep', 'near', 'wire', 'ground', 'blur', 'filter']) P[k] = program(SRC[k]);
+  const empty = gl.createVertexArray();
+  const target = (w, h, inside, format, type, more) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, inside, w, h, 0, format, type, null); for (const [k, v] of Object.entries({ TEXTURE_MIN_FILTER: gl.LINEAR, TEXTURE_MAG_FILTER: gl.LINEAR, TEXTURE_WRAP_S: gl.CLAMP_TO_EDGE, TEXTURE_WRAP_T: gl.CLAMP_TO_EDGE, ...more })) gl.texParameteri(gl.TEXTURE_2D, gl[k], v); return t };
+  const onto = (t, depth) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, depth ? gl.DEPTH_ATTACHMENT : gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return f };
+  const use = (unit, t, kind = gl.TEXTURE_2D) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(kind, t) };
+
+  // ---- light around the model: one layer per roughness, the last one for matt surfaces
+  const env = gl.createTexture();
+  {
+    const [w, h] = set.light, raw = bytes('light'), f = new Float32Array(w * h * 4);
+    for (let i = 0; i < w * h; i++) { const k = raw[i*4+3] ? 2 ** (raw[i*4+3] - 136) : 0; for (let c = 0; c < 3; c++) f[i*4+c] = Math.min(raw[i*4+c] * k, 200); f[i*4+3] = 1 }
+    const t = gl.createTexture(); use(0, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.FLOAT, f); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    use(1, env, gl.TEXTURE_2D_ARRAY); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA16F, w, h, 7); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, w, h); gl.useProgram(P.filter.p); gl.uniform1i(P.filter.at.t, 0); gl.uniform2f(P.filter.at.size, w, h); gl.bindVertexArray(empty);
+    for (let l = 0; l < 7; l++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, env, 0, l); gl.uniform1f(P.filter.at.rough, l === 6 ? -1 : l / 5); gl.drawArrays(gl.TRIANGLES, 0, 3) }
+    gl.deleteFramebuffer(fb); gl.deleteTexture(t);
+  }
+
+  // ---- the model
+  const g = readGlb(bytes('model')), J = g.json; $('model').remove();
+  const pictures = await Promise.all((J.images || []).map(i => { const v = J.bufferViews[i.bufferView], from = v.byteOffset || 0; return createImageBitmap(new Blob([g.bin.slice(from, from + v.byteLength)], { type: i.mimeType }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) }));
+  const textures = new Map();
+  const texture = (i, color) => {
+    const key = i + (color ? 'c' : ''); if (textures.has(key)) return textures.get(key);
+    const t = gl.createTexture(), d = J.textures[i], s = (J.samplers || [])[d.sampler] || {}; gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, color ? gl.SRGB8_ALPHA8 : gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, pictures[d.source]); gl.generateMipmap(gl.TEXTURE_2D);
+    for (const [k, v] of [['MIN_FILTER', s.minFilter || gl.LINEAR_MIPMAP_LINEAR], ['MAG_FILTER', s.magFilter || gl.LINEAR], ['WRAP_S', s.wrapS || gl.REPEAT], ['WRAP_T', s.wrapT || gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], v);
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    textures.set(key, t); return t;
+  };
+  const materials = [...(J.materials || []), {}].map(m => {
+    const b = m.pbrMetallicRoughness || {}, x = m.extensions || {}, clear = (x.KHR_materials_transmission || {}).transmissionFactor || 0, t = [b.baseColorTexture, b.metallicRoughnessTexture, m.normalTexture, m.occlusionTexture], e = m.emissiveTexture, k = ((b.baseColorTexture || m.normalTexture || {}).extensions || {}).KHR_texture_transform;
+    const toon = x.VRMC_materials_mtoon, power = (x.KHR_materials_emissive_strength || {}).emissiveStrength || 1, r = k ? k.rotation || 0 : 0, sc = k && k.scale || [1, 1], of = k && k.offset || [0, 0];
+    return { base: b.baseColorFactor || [1, 1, 1, 1], mr: [b.metallicFactor ?? 1, b.roughnessFactor ?? 1], t: t.map((v, i) => v ? texture(v.index, i === 0) : null), which: t.map(v => v ? v.texCoord || 0 : 0), e: e ? texture(e.index, true) : null, whichE: e ? e.texCoord || 0 : 0, glow: (m.emissiveFactor || [0, 0, 0]).map(v => v * power), bump: (m.normalTexture || {}).scale ?? 1, ao: (m.occlusionTexture || {}).strength ?? 1, cut: m.alphaCutoff ?? .5, blend: clear > 0 || m.alphaMode === 'BLEND' ? 2 : m.alphaMode === 'MASK' ? 1 : 0, clear, tShade: toon && toon.shadeMultiplyTexture ? texture(toon.shadeMultiplyTexture.index, true) : null, whichShade: toon && toon.shadeMultiplyTexture ? toon.shadeMultiplyTexture.texCoord || 0 : 0, unlit: !!x.KHR_materials_unlit || !!toon, drawn: !!toon, shade: toon && toon.shadeColorFactor || [1, 1, 1], edge: toon ? [toon.shadingShiftFactor || 0, toon.shadingToonyFactor ?? .9] : [0, 0], two: !!m.doubleSided, ior: (x.KHR_materials_ior || {}).ior ?? 1.5, spec: ((x.KHR_materials_specular || {}).specularColorFactor || [1, 1, 1]).map(v => v * ((x.KHR_materials_specular || {}).specularFactor ?? 1)), coat: (x.KHR_materials_clearcoat || {}).clearcoatFactor || 0, coatRough: Math.max((x.KHR_materials_clearcoat || {}).clearcoatRoughnessFactor || 0, .03), move: [Math.cos(r)*sc[0], -Math.sin(r)*sc[0], 0, Math.sin(r)*sc[1], Math.cos(r)*sc[1], 0, of[0], of[1], 1] };
+  });
+  let triangles = 0;
+  const shapes = (J.meshes || []).map(m => m.primitives.filter(p => (p.mode ?? 4) === 4).map(p => {
+    const a = p.attributes, pos = numbers(g, a.POSITION), count = pos.length / 3, index = p.indices !== undefined ? numbers(g, p.indices, true) : Uint32Array.from({ length: count }, (_, i) => i);
+    let nor = a.NORMAL !== undefined ? numbers(g, a.NORMAL) : null;
+    if (!nor) { nor = new Float32Array(count * 3); for (let i = 0; i < index.length; i += 3) { const [x, y, z] = [0, 1, 2].map(k => [...pos.subarray(index[i+k]*3, index[i+k]*3+3)]), n = V.cross(V.sub(y, x), V.sub(z, x)); for (let k = 0; k < 3; k++) for (let c = 0; c < 3; c++) nor[index[i+k]*3+c] += n[c] } }
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const attach = (at, data, w, use) => { if (!data) return null; const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, use || gl.STATIC_DRAW); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, w, gl.FLOAT, false, 0, 0); return b };
+    const get = k => a[k] !== undefined ? numbers(g, a[k]) : null;
+    const bp = attach(0, pos, 3), bn = attach(1, nor, 3); attach(2, get('TEXCOORD_0'), 2); attach(6, get('TEXCOORD_1'), 2); attach(4, get('JOINTS_0'), 4); attach(5, get('WEIGHTS_0'), 4);
+    if (a.COLOR_0 !== undefined) attach(3, get('COLOR_0'), WIDTH[J.accessors[a.COLOR_0].type]);
+    const bi = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bi); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW); gl.bindVertexArray(null);
+    triangles += index.length / 3;
+    const morph = (p.targets || []).map(t => ({ pos: t.POSITION !== undefined ? numbers(g, t.POSITION) : null, nor: t.NORMAL !== undefined ? numbers(g, t.NORMAL) : null }));
+    return { vao, bp, bn, pos, nor, index, count: index.length, material: materials[p.material ?? materials.length - 1], colored: a.COLOR_0 !== undefined, morph, lines: null };
+  }));
+  const nodes = (J.nodes || []).map(n => { const m = n.matrix; let t = n.translation || [0, 0, 0], r = n.rotation || [0, 0, 0, 1], s = n.scale || [1, 1, 1]; return { t, r, s, rest: [t, r, s], fixed: m || null, mesh: n.mesh, skin: n.skin, kids: n.children || [], w: n.weights || (n.mesh !== undefined && J.meshes[n.mesh].weights) || [], world: M.one() } });
+  const roots = J.scenes ? J.scenes[J.scene || 0].nodes : nodes.map((_, i) => i).filter(i => !nodes.some(n => n.kids.includes(i)));
+  const skins = (J.skins || []).map(s => ({ joints: s.joints, back: s.inverseBindMatrices !== undefined ? numbers(g, s.inverseBindMatrices) : null, data: new Float32Array(s.joints.length * 16), t: target(4, s.joints.length, gl.RGBA32F, gl.RGBA, gl.FLOAT, { TEXTURE_MIN_FILTER: gl.NEAREST, TEXTURE_MAG_FILTER: gl.NEAREST }) }));
+  const clips = (J.animations || []).map((a, i) => { const c = a.channels.filter(c => c.target.node !== undefined).map(c => { const s = a.samplers[c.sampler]; return { node: nodes[c.target.node], path: c.target.path, x: numbers(g, s.input), y: numbers(g, s.output), how: s.interpolation || 'LINEAR' } }); return { name: a.name || 'Animation ' + (i + 1), c, from: Math.min(...c.map(c => c.x[0])), to: Math.max(...c.map(c => c.x[c.x.length-1])) } }).filter(c => c.c.length);
+
+  const pose = (clip, time) => {
+    for (const c of clip ? clip.c : []) {
+      const n = c.x.length, w = c.how === 'CUBICSPLINE' ? c.y.length / n / 3 : c.y.length / n; let k = 0, top = n - 1;
+      while (top - k > 1) { const m = (k + top) >> 1; if (c.x[m] <= time) k = m; else top = m }
+      const b = Math.min(k + 1, n - 1), span = c.x[b] - c.x[k], f = span > 0 ? Math.min(Math.max((time - c.x[k]) / span, 0), 1) : 0, v = new Array(w);
+      if (c.how === 'CUBICSPLINE') { const q = f * f, r = q * f; for (let i = 0; i < w; i++) v[i] = (2*r-3*q+1) * c.y[(k*3+1)*w+i] + (r-2*q+f) * span * c.y[(k*3+2)*w+i] + (3*q-2*r) * c.y[(b*3+1)*w+i] + (r-q) * span * c.y[b*3*w+i] }
+      else { const h = c.how === 'STEP' ? (f < 1 ? 0 : 1) : f; let sign = 1; if (c.path === 'rotation') { let d = 0; for (let i = 0; i < 4; i++) d += c.y[k*w+i] * c.y[b*w+i]; if (d < 0) sign = -1 } for (let i = 0; i < w; i++) v[i] = c.y[k*w+i] * (1 - h) + c.y[b*w+i] * h * sign }
+      if (c.path === 'rotation') { const l = Math.hypot(...v) || 1; c.node.r = v.map(x => x / l) } else if (c.path === 'translation') c.node.t = v; else if (c.path === 'scale') c.node.s = v; else c.node.w = v;
+    }
+    const walk = (i, up) => { const n = nodes[i]; n.world = M.mul(up, n.fixed || M.trs(n.t, n.r, n.s)); n.kids.forEach(k => walk(k, n.world)) };
+    roots.forEach(i => walk(i, M.one()));
+    for (const s of skins) { s.joints.forEach((j, i) => s.data.set(s.back ? M.mul(nodes[j].world, Array.from(s.back.subarray(i*16, i*16+16))) : nodes[j].world, i * 16)); gl.bindTexture(gl.TEXTURE_2D, s.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 4, s.joints.length, gl.RGBA, gl.FLOAT, s.data) }
+    for (const n of nodes) if (n.mesh !== undefined) for (const p of shapes[n.mesh]) { const key = n.w.join(); if (!p.morph.length || p.now === key) continue; p.now = key; for (const [b, rest, k] of [[p.bp, p.pos, 'pos'], [p.bn, p.nor, 'nor']]) { const o = rest.slice(); p.morph.forEach((m, i) => { const w = n.w[i] || 0, d = m[k]; if (w && d) for (let j = 0; j < o.length; j++) o[j] += w * d[j] }); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, o, gl.DYNAMIC_DRAW) } }
+  };
+  // the box around everything, over the whole movement
+  const box = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
+  const grow = () => { for (const n of nodes) if (n.mesh !== undefined) J.meshes[n.mesh].primitives.forEach(p => { const a = J.accessors[p.attributes.POSITION], s = n.skin !== undefined ? skins[n.skin] : null, m = s ? M.mul(nodes[s.joints[0]].world, s.back ? Array.from(s.back.subarray(0, 16)) : M.one()) : n.world; if (a.min) for (let i = 0; i < 8; i++) { const q = M.at(m, [i & 1 ? a.max[0] : a.min[0], i & 2 ? a.max[1] : a.min[1], i & 4 ? a.max[2] : a.min[2]]); for (let k = 0; k < 3; k++) { box[0][k] = Math.min(box[0][k], q[k]); box[1][k] = Math.max(box[1][k], q[k]) } } }) };
+  pose(null, 0); grow(); for (const c of clips) for (let i = 0; i <= 12; i++) { pose(c, c.from + (c.to - c.from) * i / 12); grow() }
+  const mid = V.mul(V.add(...box), .5), radius = Math.max(Math.hypot(...V.sub(box[1], box[0])) / 2, 1e-4), floor = box[0][1];
+
+  // ---- shadows
+  const SIZE = 2048, sun = V.unit(set.key), deep = target(SIZE, SIZE, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, { TEXTURE_COMPARE_MODE: gl.COMPARE_REF_TO_TEXTURE }), deepTo = onto(deep, true); gl.drawBuffers([gl.NONE]);
+  const lit = M.mul(M.ortho(radius * 1.02, radius * 1.02, 0, radius * 4.2), M.look(V.add(mid, V.mul(sun, radius * 2.1)), mid, Math.abs(sun[1]) > .98 ? [1, 0, 0] : [0, 1, 0]));
+  const C = 512, wide = radius * 1.5, near = [0, 1].map(() => target(C, C, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE)), nearTo = near.map(t => onto(t));
+  // looking up from the floor; x goes right and z goes up in the picture
+  const below = M.mul(M.ortho(wide, wide, 0, Math.max(radius * .22, 1e-4)), [1,0,0,0, 0,0,-1,0, 0,1,0,0, -mid[0], -mid[2], floor, 1]);
+  const paint = (pr, each) => { for (const n of nodes) if (n.mesh !== undefined) { const s = n.skin !== undefined ? skins[n.skin] : null, flip = !s && M.flips(n.world); let first = true; for (const p of shapes[n.mesh]) { if (each && !each(p, flip)) continue; if (first) { gl.uniformMatrix4fv(pr.at.model, false, n.world); gl.uniform1i(pr.at.skinned, s ? 1 : 0); if (s) use(7, s.t); first = false } gl.bindVertexArray(p.vao); gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_INT, 0) } } };
+  const shadows = () => {
+    gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, deepTo); gl.viewport(0, 0, SIZE, SIZE); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.5, 6); gl.useProgram(P.deep.p); gl.uniform1i(P.deep.at.bones, 7); gl.uniformMatrix4fv(P.deep.at.cam, false, lit); paint(P.deep, p => p.material.blend !== 2); gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, nearTo[0]); gl.viewport(0, 0, C, C); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.useProgram(P.near.p); gl.uniform1i(P.near.at.bones, 7); gl.uniformMatrix4fv(P.near.at.cam, false, below); paint(P.near); gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND);
+    gl.useProgram(P.blur.p); gl.uniform1i(P.blur.at.t, 0); gl.bindVertexArray(empty); for (const i of [0, 1, 0, 1]) { gl.bindFramebuffer(gl.FRAMEBUFFER, nearTo[1 - i]); use(0, near[i]); gl.uniform2f(P.blur.at.d, i ? 0 : 1 / C, i ? 1 / C : 0); gl.drawArrays(gl.TRIANGLES, 0, 3) }
+  };
+
+  // ---- the camera
+  const from = V.unit(set.from), start = { yaw: Math.atan2(from[0], from[2]), tilt: Math.asin(from[1]), far: 1, at: [0, 0, 0] }, now = structuredClone(start), want = structuredClone(start);
+  const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches; let turning = set.turn > 0 && !quiet, mode = 0, clip = clips.length ? 0 : -1, playing = clips.length > 0 && !quiet, time = 0, dirty = true, moved = true;
+  const buttons = [], bar = $('bar'), button = (text, label, press) => { const b = document.createElement('button'); b.textContent = text; b.title = label; b.onclick = () => { press(b); dirty = true }; bar.append(b); return b }, gap = () => { const d = document.createElement('div'); d.className = 'gap'; bar.append(d) };
+  [['Finished', 'As it should look'], ['Clay', 'Only the shape'], ['Wires', 'The mesh'], ['Colour', 'Colour without light'], ['Roughness', 'White is matt, black is smooth'], ['Metal', 'White is metal'], ['Normals', 'Which way the surface looks'], ['UV', 'How the textures lie: even squares are good']].forEach(([t, l], i) => { const b = button(t, l, () => { mode = i; buttons.forEach((x, k) => x.setAttribute('aria-pressed', k === i)) }); b.setAttribute('aria-pressed', i === 0); buttons.push(b) });
+  gap();
+  const spin = button('Turn', 'Turn by itself', () => { turning = !turning; spin.setAttribute('aria-pressed', turning) }); spin.setAttribute('aria-pressed', turning);
+  if (clips.length) { const b = button(playing ? 'Pause' : 'Play', 'Play the animation', () => { playing = !playing; b.textContent = playing ? 'Pause' : 'Play' }); if (clips.length > 1) { const s = document.createElement('select'); s.setAttribute('aria-label', 'Animation'); clips.forEach((c, i) => s.add(new Option(c.name, i))); s.onchange = () => { for (const n of nodes) [n.t, n.r, n.s] = n.rest; clip = +s.value; time = 0; moved = true }; bar.append(s) } }
+  button('Reset', 'Back to the first view', () => { Object.assign(want, structuredClone(start)); want.yaw = start.yaw + Math.round((now.yaw - start.yaw) / 6.2831853) * 6.2831853 });
+  const still = () => { if (turning) spin.click() }, near2 = .15, far2 = 4;
+  const axes = () => { const cy = Math.cos(now.yaw), sy = Math.sin(now.yaw), ct = Math.cos(now.tilt), st = Math.sin(now.tilt), z = [sy*ct, st, cy*ct], x = [cy, 0, -sy]; return { x, y: V.cross(z, x), z } };
+  // far enough for its height, and for its width from every side
+  const fov = .6, flat = Math.hypot(box[1][0] - box[0][0], box[1][2] - box[0][2]) / 2, high = (box[1][1] - box[0][1]) / 2, away = () => { const a = canvas.width / canvas.height, t = Math.tan(fov / 2), s = Math.abs(from[1]); return Math.max((high * Math.sqrt(1 - s * s) + flat * s) / t * 1.22, flat / (t * a) * 1.06) + flat * .5 };
+  const slide = (dx, dy) => { const { x, y } = axes(), k = 2 * away() * want.far * Math.tan(fov / 2) / canvas.clientHeight; want.at = V.add(want.at, V.add(V.mul(x, -dx * k), V.mul(y, dy * k))); const l = Math.hypot(...want.at); if (l > radius) want.at = V.mul(want.at, radius / l) };
+  const zoom = k => { want.far = Math.min(Math.max(want.far * k, near2 * .2), far2) }, fingers = new Map();
+  canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); still() };
+  canvas.onpointerup = canvas.onpointercancel = e => fingers.delete(e.pointerId);
+  canvas.onpointermove = e => { const a = fingers.get(e.pointerId); if (!a) return; const b = [e.clientX, e.clientY], dx = b[0] - a[0], dy = b[1] - a[1]; if (fingers.size === 2) { const o = [...fingers].find(f => f[0] !== e.pointerId)[1]; zoom(Math.hypot(a[0]-o[0], a[1]-o[1]) / Math.max(Math.hypot(b[0]-o[0], b[1]-o[1]), 1)); slide(dx / 2, dy / 2) } else if (e.buttons & 6 || e.shiftKey) slide(dx, dy); else { want.yaw -= dx * .007; want.tilt = Math.min(Math.max(want.tilt + dy * .007, -1.5), 1.5) } fingers.set(e.pointerId, b) };
+  canvas.oncontextmenu = e => e.preventDefault();
+  canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(Math.min(Math.max(e.deltaY, -120), 120) * .0015)) }, { passive: false });
+  canvas.onkeydown = e => { const k = { ArrowLeft: () => { want.yaw -= .2 }, ArrowRight: () => { want.yaw += .2 }, ArrowUp: () => { want.tilt = Math.min(want.tilt + .15, 1.5) }, ArrowDown: () => { want.tilt = Math.max(want.tilt - .15, -1.5) }, '+': () => zoom(.85), '=': () => zoom(.85), '-': () => zoom(1.18) }[e.key]; if (k) { k(); still(); e.preventDefault() } };
+  onresize = () => { dirty = true };
+
+  const draw = () => {
+    const ratio = Math.min(devicePixelRatio || 1, 2), w = Math.max(Math.round(canvas.clientWidth * ratio), 1), h = Math.max(Math.round(canvas.clientHeight * ratio), 1); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
+    const { z } = axes(), d = away() * now.far, look = V.add(mid, now.at), eye = V.add(look, V.mul(z, d)), out = Math.hypot(...V.sub(eye, mid)), lens = M.persp(fov, w / h, Math.max(out - radius * 1.6, radius * .004), out + radius * 3); lens[9] = -.07; /* room for the buttons */ const cam = M.mul(lens, M.look(eye, look, axes().y));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const pr = P.main; gl.useProgram(pr.p); const u = pr.at; gl.uniformMatrix4fv(u.cam, false, cam); gl.uniformMatrix4fv(u.lit, false, lit); gl.uniform3fv(u.eye, eye); gl.uniform3fv(u.key, sun); gl.uniform3fv(u.keyColor, set.keyColor); gl.uniform1i(u.mode, mode);
+    [['env', 1], ['tBase', 2], ['tMr', 3], ['tNor', 4], ['tAo', 5], ['tGlow', 6], ['bones', 7], ['shade', 8], ['tShade', 9]].forEach(([k, i]) => gl.uniform1i(u[k], i)); use(1, env, gl.TEXTURE_2D_ARRAY); use(8, deep);
+    const one = (p, flip) => { const m = p.material; gl.frontFace(flip ? gl.CW : gl.CCW); m.two ? gl.disable(gl.CULL_FACE) : gl.enable(gl.CULL_FACE); gl.uniform4fv(u.base, m.base); gl.uniform2fv(u.mr, m.mr); gl.uniform3fv(u.glow, m.glow); gl.uniform3fv(u.spec, m.spec); for (const k of ['bump', 'ao', 'cut', 'ior', 'clear', 'coat', 'coatRough']) gl.uniform1f(u[k], m[k]); gl.uniform1i(u.blend, m.blend); gl.uniform1i(u.unlit, m.unlit ? 1 : 0); gl.uniform1i(u.drawn, m.drawn ? 1 : 0); gl.uniform3fv(u.shadeColor, m.shade); gl.uniform2fv(u.edge, m.edge); gl.uniform1i(u.hasShade, m.tShade ? 1 : 0); gl.uniform1i(u.whichShade, m.whichShade); if (m.tShade) use(9, m.tShade); gl.uniform1i(u.two, m.two ? 1 : 0); m.t.forEach((t, i) => t && use(2 + i, t)); gl.uniform4iv(u.has, m.t.map(t => t ? 1 : 0)); gl.uniform4iv(u.which, m.which); gl.uniform1i(u.hasGlow, m.e ? 1 : 0); gl.uniform1i(u.whichGlow, m.whichE); if (m.e) use(6, m.e); gl.uniformMatrix3fv(u.move, false, m.move); if (!p.colored) gl.vertexAttrib4f(3, 1, 1, 1, 1); return true };
+    paint(pr, (p, f) => (mode > 0 || p.material.blend !== 2) && one(p, f));
+    // the ground is seen only from above
+    if (eye[1] > floor) { gl.useProgram(P.ground.p); const a = P.ground.at; gl.enable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.uniformMatrix4fv(a.cam, false, cam); gl.uniformMatrix4fv(a.lit, false, lit); gl.uniform4f(a.disc, mid[0], floor - radius * 4e-4, mid[2], wide); gl.uniform1i(a.near, 0); use(0, near[0]); gl.uniform1i(a.shade, 8); gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthMask(true); gl.disable(gl.BLEND) }
+    if (mode === 0) { gl.useProgram(pr.p); gl.enable(gl.BLEND); gl.depthMask(false); paint(pr, (p, f) => p.material.blend === 2 && one(p, f)); gl.depthMask(true); gl.disable(gl.BLEND) }
+    if (mode === 2) {
+      gl.useProgram(P.wire.p); gl.uniform1i(P.wire.at.bones, 7); gl.uniformMatrix4fv(P.wire.at.cam, false, cam); gl.uniform4f(P.wire.at.ink, .05, .06, .08, .55); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      for (const n of nodes) if (n.mesh !== undefined) { const s = n.skin !== undefined ? skins[n.skin] : null; gl.uniformMatrix4fv(P.wire.at.model, false, n.world); gl.uniform1i(P.wire.at.skinned, s ? 1 : 0); if (s) use(7, s.t); for (const p of shapes[n.mesh]) { if (!p.lines) { const seen = new Set(), l = []; for (let i = 0; i < p.index.length; i += 3) for (let k = 0; k < 3; k++) { const a = p.index[i+k], b = p.index[i+(k+1)%3], key = Math.min(a, b) * 4194304 + Math.max(a, b); if (!seen.has(key)) { seen.add(key); l.push(a, b) } } const v = gl.createVertexArray(); gl.bindVertexArray(v); const to = (at, b, w) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, w, gl.FLOAT, false, 0, 0) }; to(0, p.bp, 3); gl.bindVertexArray(p.vao); const old = [4, 5].map(i => gl.getVertexAttrib(i, gl.VERTEX_ATTRIB_ARRAY_ENABLED) ? gl.getVertexAttrib(i, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING) : null); gl.bindVertexArray(v); old.forEach((b, i) => b && to(4 + i, b, 4)); const e = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(l), gl.STATIC_DRAW); p.lines = { v, n: l.length } } gl.bindVertexArray(p.lines.v); gl.drawElements(gl.LINES, p.lines.n, gl.UNSIGNED_INT, 0) } }
+      gl.disable(gl.BLEND);
+    }
+    gl.bindVertexArray(null);
+  };
+  const parts = nodes.filter(n => n.mesh !== undefined).length; $('say').remove(); canvas.title = `${Math.round(triangles).toLocaleString('en')} triangles in ${parts} part${parts === 1 ? '' : 's'}`;
+  let last = performance.now();
+  const step = t => {
+    const dt = Math.min((t - last) / 1000, .1); last = t;
+    if (turning) { want.yaw += dt * 6.2831853 / set.turn; dirty = true }
+    const k = 1 - Math.exp(-dt * 12); for (const n of ['yaw', 'tilt', 'far']) { const d = want[n] - now[n]; if (Math.abs(d) > 1e-5) { now[n] += d * (turning && n === 'yaw' ? 1 : k); dirty = true } } for (let i = 0; i < 3; i++) { const d = want.at[i] - now.at[i]; if (Math.abs(d) > radius * 1e-5) { now.at[i] += d * k; dirty = true } }
+    if (clip >= 0 && (playing || moved)) { const c = clips[clip], long = Math.max(c.to - c.from, 1e-3); if (playing) time = (time + dt) % long; pose(c, c.from + time); moved = true }
+    if (moved) { shadows(); moved = false; dirty = true }
+    if (dirty) { draw(); dirty = false }
+    requestAnimationFrame(step);
+  };
+  // for pictures made by a program: page.html#mode=2&still
+  const q = new URLSearchParams(location.hash.slice(1)); if (q.has('mode')) buttons[+q.get('mode')]?.click(); if (q.has('still')) still(); if (q.has('time')) { playing = false; time = +q.get('time') }
+  requestAnimationFrame(step);
+})().catch(e => say('The model could not be shown: ' + e.message));
+</script>
+</body>
+</html>

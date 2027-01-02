@@ -8,6 +8,7 @@ description = "Import and export: glTF, VRM, OBJ, STL, PLY, FBX, BVH, .blend, US
 [dependencies]
 genga-core.workspace = true
 genga-eval.workspace = true
+genga-geo.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true

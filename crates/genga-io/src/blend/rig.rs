@@ -3,7 +3,7 @@
 use super::{file::*, *};
 
 /// Modifiers by their number in the file.
-const MODIFIERS: &[(i64, &str)] = &[
+pub const MODIFIERS: &[(i64, &str)] = &[
     (1, "SUBSURF"), (3, "CURVE"), (4, "BUILD"), (5, "MIRROR"), (6, "DECIMATE"), (7, "WAVE"), (8, "ARMATURE"), (11, "BOOLEAN"), (12, "ARRAY"), (13, "EDGE_SPLIT"),
     (14, "DISPLACE"), (16, "SMOOTH"), (17, "CAST"), (22, "CLOTH"), (23, "COLLISION"), (24, "BEVEL"), (25, "SHRINKWRAP"), (27, "MASK"), (28, "SIMPLE_DEFORM"), (29, "MULTIRES"),
     (33, "SOLIDIFY"), (34, "SCREW"), (39, "OCEAN"), (41, "REMESH"), (42, "SKIN"), (44, "TRIANGULATE"), (48, "WIREFRAME"), (55, "WELD"),
@@ -17,7 +17,7 @@ const OTHER_MODIFIERS: &[(i64, &str)] = &[
 pub fn modifier_type(n: i64) -> Option<&'static str> {
     MODIFIERS.iter().find(|m| m.0 == n).map(|m| m.1)
 }
-const CONSTRAINTS: &[(i64, &str)] = &[
+pub const CONSTRAINTS: &[(i64, &str)] = &[
     (1, "CHILD_OF"), (2, "TRACK_TO"), (3, "IK"), (4, "FOLLOW_PATH"), (5, "LIMIT_ROTATION"), (6, "LIMIT_LOCATION"), (7, "LIMIT_SCALE"), (8, "COPY_ROTATION"), (9, "COPY_LOCATION"),
     (10, "COPY_SCALE"), (13, "LOCKED_TRACK"), (14, "LIMIT_DISTANCE"), (15, "STRETCH_TO"), (16, "FLOOR"), (20, "SHRINKWRAP"), (21, "DAMPED_TRACK"), (23, "COPY_TRANSFORMS"),
 ];
@@ -119,7 +119,8 @@ impl<'a> Import<'a> {
         o.hide_render |= r & 4 != 0;
         let cycles = data::props(ob, "cycles_visibility");
         let seen = |bit: i64, old: &str| r & bit == 0 && cycles[old].as_f64() != Some(0.0) && cycles[old].as_bool() != Some(false);
-        o.visible_camera = seen(8, "camera");
+        // the camera never sees a light in Genga, whatever the file says
+        o.visible_camera = seen(8, "camera") || ob.int("type") == 10;
         o.visible_diffuse = seen(16, "diffuse");
         o.visible_glossy = seen(32, "glossy");
         o.visible_transmission = seen(64, "transmission");

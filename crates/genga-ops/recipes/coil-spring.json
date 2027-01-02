@@ -1,0 +1,17 @@
+{
+ "recipe": "Coil Spring",
+ "about": "A compression spring with closed ends, standing",
+ "tags": ["machine", "spring", "suspension", "coil", "steel"],
+ "inputs": {
+  "radius": {"value": 0.04, "min": 0.003, "max": 0.6, "unit": "m"},
+  "height": {"value": 0.16, "min": 0.01, "max": 2, "unit": "m"},
+  "wire": {"value": 0.01, "min": 0.0008, "max": 0.12, "unit": "m", "about": "thickness"},
+  "turns": {"value": 7, "min": 2, "max": 24},
+  "color": {"value": "#3b5fa8", "unit": "color"}
+ },
+ "vars": {"n": "floor((turns + 2)*36)", "free": "max(height - wire*3, wire)"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Spring Paint", "preset": "paint", "color": "=color"}},
+  {"op": "mesh.loft", "params": {"name": "Coil", "sections": [{"$repeat": {"k": "=n + 1"}, "$let": {"t": "=k/36", "z": "=if(t < 1, t*wire, if(t > turns + 1, wire*2 + free - wire + (t - turns - 1)*wire, wire + (t - 1)/turns*free))"}, "at": ["=(radius - wire/2)*cos(k*10)", "=(radius - wire/2)*sin(k*10)", "=wire/2 + z"], "size": "=wire*pick(min(min(k, n - k), 2), 0.7, 0.93, 1)"}], "sides": 14, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Spring Paint", "hard": 50}}
+ ]
+}

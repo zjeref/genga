@@ -444,6 +444,7 @@ const BUILT_IN: &[&str] = built_in![
     "stairs", "street-lamp", "sword", "table", "treasure-chest", "tree", "window",
     "axe", "bench", "cart", "coin", "dungeon-kit", "key", "lantern", "market-stall", "potion", "rocks", "sci-fi-crate", "sci-fi-door",
     "shield", "sign", "terminal", "torch", "traffic-cone", "village-kit", "well",
+    "bearing", "bolt", "coil-spring", "crawler-track", "diesel-engine", "electric-motor", "gear", "hydraulic-cylinder", "pulley", "valve",
 ];
 
 macro_rules! thumbs {
@@ -456,6 +457,7 @@ const THUMBS: &[(&str, &[u8])] = thumbs![
     "potted-plant", "rock", "rocket", "rocks", "sci-fi-crate", "sci-fi-door", "shield", "sign", "sofa", "spaceship",
     "stairs", "street-lamp", "sword", "table", "terminal", "torch", "traffic-cone", "treasure-chest",
     "tree", "village-kit", "well", "window",
+    "bearing", "bolt", "coil-spring", "crawler-track", "diesel-engine", "electric-motor", "gear", "hydraulic-cylinder", "pulley", "valve",
 ];
 /// A small picture (JPEG) of a recipe that comes with Genga.
 pub fn thumbnail(name: &str) -> Option<&'static [u8]> {

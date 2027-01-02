@@ -52,7 +52,7 @@ fn overlay_works() -> bool {
     // drawn before it is stored: the overlay may use other threads
     let works = {
         let mut d = Doc::empty();
-        d.scene_mut().strips = vec![Strip { name: "Test".into(), channel: 1, frame_start: 0.0, frame_end: 10.0, mute: false, fade_in: 0.0, fade_out: 0.0, kind: StripKind::Color { color: [1.0; 4], opacity: 1.0 } }];
+        d.scene_mut().strips = vec![Strip { name: "Test".into(), channel: 1, frame_start: 0.0, frame_end: 10.0, mute: false, fade_in: 0.0, fade_out: 0.0, key: None, grade: None, kind: StripKind::Color { color: [1.0; 4], opacity: 1.0 } }];
         let mut p = image::RgbaImage::from_pixel(16, 16, image::Rgba([0, 0, 0, 255]));
         genga_video::Overlay::default().draw(&mut p, &d, 5.0);
         p.get_pixel(8, 8).0[0] > 100

@@ -444,6 +444,230 @@ fn sculpting_a_plain_cube() {
     volume(&mut s);
     assert!(fails(&mut s, "mesh.sculpt", json!({"points": [[0, 0, 1]], "radius": 0.5, "detail": 0.00001})).contains("bigger"));
 }
+/// Patterns under the brush: prints, lines, and what is painted on.
+#[test]
+fn brushes_with_patterns() {
+    let plate = || { let mut s = with(json!({"shape": "grid", "size": 2, "x_segments": 160, "y_segments": 160})); s.doc.object_mut("A").unwrap().scale = Vec3::ONE; s };
+    // a bolt stands out by its height, once, and only there
+    let mut s = plate();
+    let r = go(&mut s, "mesh.sculpt", json!({"pattern": "bolt", "points": [[0.4, 0.4, 0], [-0.4, 0.4, 0]], "radius": 0.3, "height": 0.1}));
+    assert_eq!(r["prints"], 2);
+    assert!((r["furthest"].as_f64().unwrap() - 0.1).abs() < 0.03, "{r}");
+    let high = |s: &Session, x: f32, y: f32| mesh(s).positions.iter().filter(|p| p.truncate().distance(vec2(x, y)) < 0.1).map(|p| p.z).fold(0.0, f32::max);
+    assert!(high(&s, 0.4, 0.4) > 0.06 && high(&s, -0.4, 0.4) > 0.06 && high(&s, 0.0, -0.5) == 0.0);
+    // sprayed the same way twice, differently with another seed
+    let spray = |seed: u64| { let mut s = plate(); let r = go(&mut s, "mesh.sculpt", json!({"pattern": "rivet", "points": [[0, 0, 0]], "radius": 0.12, "spray": 9, "spread": 0.7, "seed": seed})); assert_eq!(r["prints"], 9); mesh(&s).positions.clone() };
+    assert!(spray(1) == spray(1) && spray(1) != spray(2));
+    // a weld runs along its line; a layer is a shape key and leaves the basis alone
+    let flat = mesh(&plate()).positions.clone();
+    let mut s = plate();
+    go(&mut s, "mesh.shape_key", json!({"action": "add", "name": "Weld"}));
+    go(&mut s, "mesh.sculpt", json!({"pattern": "weld", "points": [[-0.8, 0, 0], [0.8, 0, 0]], "radius": 0.1, "shape_key": "Weld"}));
+    let m = mesh(&s);
+    let weld = m.shape_keys.iter().find(|k| k.name == "Weld").unwrap();
+    assert!(m.positions == flat && weld.positions.iter().any(|p| p.z > 0.01) && weld.positions.iter().all(|p| p.y.abs() < 0.12 || p.z == 0.0));
+    // a picture, and what is wrong with a call
+    let dir = std::env::temp_dir().join(format!("genga-pattern-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let pic = dir.join("half.png");
+    image::GrayImage::from_fn(64, 64, |x, _| image::Luma([if x < 32 { 255 } else { 0 }])).save(&pic).unwrap();
+    let mut s = plate();
+    go(&mut s, "mesh.sculpt", json!({"pattern": pic, "points": [[0, 0, 0]], "radius": 0.5, "height": 0.1}));
+    let side = |k: f32| mesh(&s).positions.iter().filter(|p| p.truncate().distance(vec2(0.25 * k, 0.0)) < 0.1).map(|p| p.z).fold(0.0, f32::max);
+    assert!((side(1.0) - side(-1.0)).abs() > 0.05, "{} {}", side(1.0), side(-1.0));
+    std::fs::remove_dir_all(&dir).ok();
+    let mut s = cube();
+    for (p, want) in [
+        (json!({"pattern": "blot", "points": [[0, 0, 1]], "radius": 1}), "bolt"),
+        (json!({"pattern": "no/such.png", "points": [[0, 0, 1]], "radius": 1}), "no picture"),
+        (json!({"pattern": "weld", "points": [[0, 0, 1]], "radius": 1}), "two points"),
+        (json!({"pattern": "bolt", "brush": "grab", "points": [[0, 0, 1], [0, 0, 2]], "radius": 1}), "cannot press"),
+        (json!({"pattern": "cast", "spray": 3, "points": [[0, 0, 1]], "radius": 1}), "prints"),
+        (json!({"brush": "draw", "height": 1, "points": [[0, 0, 1]], "radius": 1}), "strength"),
+    ] {
+        let e = fails(&mut s, "mesh.sculpt", p.clone());
+        assert!(e.contains(want), "{p}: {e}");
+    }
+}
+#[test]
+fn grain_over_everything() {
+    // a plain cube: detail makes the faces, edges stay straight
+    let mut s = cube();
+    let r = go(&mut s, "mesh.emboss", json!({"pattern": "cast", "size": 0.8, "depth": 0.03, "detail": 0.05}));
+    assert!(r["faces"].as_u64().unwrap() > 5000 && near(r["furthest"].as_f64().unwrap().min(0.01), 0.01), "{r}");
+    let m = mesh(&s);
+    let on_edge = m.positions.iter().filter(|p| p.x.abs() > 0.9999 && p.y.abs() > 0.9999).count();
+    assert!(on_edge > 30, "the edges are straight: {on_edge}");
+    // one side only
+    let mut s = cube();
+    go(&mut s, "mesh.emboss", json!({"pattern": "knurl", "size": 0.5, "depth": 0.04, "detail": 0.06, "select": {"facing": "top"}}));
+    let b = mesh(&s).bounds();
+    assert!(b.max.z > 1.005 || mesh(&s).positions.iter().any(|p| p.z < 0.999 && p.z > 0.9), "{b:?}");
+    assert!(near(b.min.z as f64, -1.0) && near(b.max.x as f64, 1.0));
+    // as a layer it is a shape key that shows at once, and can be turned down
+    let mut s = with(json!({"shape": "ico_sphere", "subdivisions": 6}));
+    let plain = mesh(&s).positions.clone();
+    go(&mut s, "mesh.emboss", json!({"pattern": "leather", "size": 0.6, "layer": "Skin"}));
+    assert_eq!(s.doc.object("A").unwrap().shape_keys["Skin"], 1.0);
+    assert!(mesh(&s).positions == plain && mesh(&s).shape_keys[1].positions != plain);
+    go(&mut s, "mesh.shape_key", json!({"action": "value", "name": "Skin", "value": 0.5}));
+    // too coarse: it says what to do
+    let r = cube().call("mesh.emboss", json!({"pattern": "cast", "size": 0.3})).unwrap();
+    assert!(r.warnings[0].contains("detail"), "{r:?}");
+    let mut s = cube();
+    assert!(fails(&mut s, "mesh.emboss", json!({"pattern": "cast", "detail": 0.0001})).contains("bigger"));
+    assert!(fails(&mut s, "mesh.emboss", json!({"pattern": "cats"})).contains("cast"));
+}
+#[test]
+fn levels_and_face_groups() {
+    let mut s = cube();
+    let r = go(&mut s, "mesh.levels", json!({"action": "add", "count": 4}));
+    assert_eq!((r["level"].as_u64(), r["levels"].as_u64(), &r["faces_per_level"]), (Some(4), Some(5), &json!([6, 24, 96, 384, 1536])));
+    go(&mut s, "mesh.sculpt", json!({"points": [[0, 0, 0.9]], "radius": 0.3, "strength": 1}));
+    let fine = mesh(&s).positions.clone();
+    // down, move the whole top, up: the details went along
+    let r = go(&mut s, "mesh.levels", json!({"action": "go", "level": 0}));
+    assert_eq!(r["faces"], 6);
+    go(&mut s, "mesh.transform", json!({"select": {"side": "top"}, "move": [0, 0, 1]}));
+    let r = go(&mut s, "mesh.levels", json!({"action": "go", "level": -1}));
+    assert_eq!(r["faces"], 1536);
+    let up = mesh(&s).positions.iter().zip(fine.iter()).filter(|(a, _)| a.z > 1.0).map(|(a, b)| a.z - b.z).fold(f32::MAX, f32::min);
+    assert!(up > 0.3, "{up}");
+    assert_eq!(go(&mut s, "mesh.levels", json!({"action": "flatten"}))["levels"], 1);
+    assert!(fails(&mut s, "mesh.levels", json!({"action": "go", "level": 3})).contains("level"));
+    // groups from the shape, and brushes that stay inside one
+    let mut s = cube();
+    go(&mut s, "mesh.subdivide", json!({"cuts": 15}));
+    let r = go(&mut s, "mesh.face_groups", json!({"by": "sharp"}));
+    assert_eq!(r["groups"], 6);
+    go(&mut s, "mesh.sculpt", json!({"points": [[0.9, 0, 1]], "radius": 0.5, "strength": 1, "within": true}));
+    assert!(mesh(&s).positions.iter().any(|p| p.z > 1.02) && mesh(&s).positions.iter().all(|p| p.x < 1.0 + 1e-4));
+    let r = go(&mut s, "mesh.face_groups", json!({"select": {"facing": "top"}}));
+    let n = r["group"].as_i64().unwrap();
+    assert_eq!(go(&mut s, "mesh.select", json!({"select": {"face_group": n}}))["selected"]["faces"], r["faces_per_group"][n.to_string()]);
+    // names last longer than numbers
+    let r = go(&mut s, "mesh.face_groups", json!({"by": "sharp", "names": {"lid": 1, "sides": [2, 3]}}));
+    assert_eq!(r["names"], json!(["lid", "sides"]));
+    assert!(std::path::Path::new(r["picture"].as_str().unwrap()).is_file(), "{r}");
+    assert_eq!(r["largest"].as_array().unwrap().len(), r["groups"].as_u64().unwrap().min(30) as usize);
+    go(&mut s, "mesh.face_groups", json!({"by": "clear"}));
+    assert!(go(&mut s, "mesh.select", json!({"select": {"face_group": "sides"}}))["selected"]["faces"].as_u64().unwrap() > 0);
+    let e = fails(&mut s, "mesh.select", json!({"select": {"face_group": "side"}}));
+    assert!(e.contains("sides"), "{e}");
+    assert_eq!(go(&mut s, "mesh.face_groups", json!({"by": "clear"}))["groups"], 0);
+}
+/// Parts that run along a line are closed solids in the right place.
+#[test]
+fn parts_along_a_line() {
+    let solid = |s: &Session, n: &str| -> f32 {
+        let m = s.doc.mesh_of(n).unwrap();
+        m.validate().unwrap();
+        let open = genga_geo::topo::Topo::new(m);
+        assert!((0..m.edge_count() as u32).all(|e| open.edge_faces(e).count() == 2), "{n} is closed");
+        (0..m.face_count()).map(|f| m.face_center(f).dot(m.face_normal_raw(f)) / 6.0).sum()
+    };
+    for (kind, size, count) in [("weld", 0.01, 0), ("hose", 0.03, 0), ("pipe", 0.06, 0), ("rope", 0.02, 0), ("chain", 0.02, 24), ("roller_chain", 0.05, 30), ("belt", 0.006, 0), ("track", 0.2, 7), ("bolts", 0.012, 16)] {
+        let mut s = Session::with(Doc::empty());
+        let r = go(&mut s, "mesh.along", json!({"kind": kind, "size": size, "points": [[0, 0, 1], [1, 0, 1], [1.5, 0, 1]], "name": "P"}));
+        assert!(near(r["length"].as_f64().unwrap(), 1.5), "{kind}: {r}");
+        assert!(r["pieces"].as_u64().unwrap_or(0).abs_diff(count) <= 1, "{kind}: {r}");
+        let v = solid(&s, "P");
+        assert!(v > 0.0, "{kind} looks outwards: {v}");
+        let b = s.bounds("P").unwrap();
+        assert!((b.center().z - 1.0).abs() < size * 1.2 && b.min.x > -0.1 - size && b.max.x < 1.6 + size && b.min.x < 0.15 && b.max.x > 1.3, "{kind}: {b:?}");
+        // the same call makes the same
+        let mut t = Session::with(Doc::empty());
+        go(&mut t, "mesh.along", json!({"kind": kind, "size": size, "points": [[0, 0, 1], [1, 0, 1], [1.5, 0, 1]], "name": "P"}));
+        assert!(s.doc.mesh_of("P").unwrap() == t.doc.mesh_of("P").unwrap(), "{kind}");
+    }
+}
+/// One metre has the same size on every part, nothing lies on top of something else.
+#[test]
+fn parts_get_one_texture_scale() {
+    let mut s = Session::with(Doc::empty());
+    go(&mut s, "object.add", json!({"type": "cube", "name": "Box", "size": [2, 1, 0.5]}));
+    go(&mut s, "object.add", json!({"type": "sphere", "name": "Ball", "size": 0.7, "location": [3, 0, 0]}));
+    go(&mut s, "object.add", json!({"type": "torus", "name": "Ring", "size": [1, 1, 0.2], "location": [0, 3, 0]}));
+    go(&mut s, "mesh.along", json!({"kind": "hose", "size": 0.04, "points": [[0, 0, 1], [1, 0, 1.3], [2, 0, 1]], "name": "Hose"}));
+    go(&mut s, "mesh.along", json!({"kind": "rope", "size": 0.03, "points": [[0, 0, 2], [2, 0, 2]], "name": "Rope"}));
+    go(&mut s, "mesh.along", json!({"kind": "chain", "size": 0.03, "points": [[0, 0, 3], [1, 0, 3]], "name": "Chain"}));
+    // stretched by its object: counts as large as it looks
+    go(&mut s, "object.transform", json!({"objects": "Box", "scale": [1, 1, 3]}));
+    for share in ["each", "one"] {
+        let r = go(&mut s, "mesh.uv_parts", json!({"share": share, "pixels": 2048}));
+        assert_eq!((r["parts"].as_u64(), r["not_perfect"].as_array().map_or(0, |a| a.len())), (Some(6), 0), "{share}: {r}");
+        let all = r["metres_per_texture"].as_f64().unwrap();
+        for n in ["Box", "Ball", "Ring", "Hose", "Rope", "Chain"] {
+            let i = go(&mut s, "mesh.uv_info", json!({"object": n}));
+            let (own, over, lo, hi) = (i["metres_per_texture"].as_f64().unwrap(), i["overlap"].as_f64().unwrap_or(0.0), &i["min"], &i["max"]);
+            assert!((own / all - 1.0).abs() < 0.02 && over < 0.005, "{share} {n}: {own} of {all}, {i}");
+            assert!([&lo[0], &lo[1]].iter().all(|x| x.as_f64().unwrap() >= -1e-4) && [&hi[0], &hi[1]].iter().all(|x| x.as_f64().unwrap() <= 1.0001), "{n} lies in the square: {i}");
+        }
+        // again: all clean, nothing new
+        let r = go(&mut s, "mesh.uv_parts", json!({"share": share, "pixels": 2048}));
+        assert!(r["laid_out_anew"].as_u64().unwrap_or(0) == 0 && (r["metres_per_texture"].as_f64().unwrap() / all - 1.0).abs() < 0.08, "{r}");
+    }
+    // a wished scale that is too fine is said, and the scale is still what was asked for
+    let r = s.call("mesh.uv_parts", json!({"size": 0.5})).unwrap();
+    assert!(r.result["metres_per_texture"] == 0.5 && r.warnings.iter().any(|n| n.contains("more than one texture")), "{r:?}");
+}
+#[test]
+fn a_track_goes_around_its_wheels() {
+    let mut s = Session::with(Doc::empty());
+    for (n, x) in [("Front", 0.0), ("Back", 3.0)] {
+        go(&mut s, "object.add", json!({"type": "cylinder", "name": n, "size": [0.8, 0.8, 0.4], "rotation": [90, 0, 0], "location": [x, 0, 0.5]}));
+    }
+    let r = go(&mut s, "mesh.along", json!({"kind": "track", "wheels": ["Front", "Back"], "size": 0.2, "width": 0.5, "name": "Track"}));
+    let b = s.bounds("Track").unwrap();
+    // around both: twice the distance and one turn
+    let want = 6.0 + std::f64::consts::TAU * 0.4246;
+    assert!((r["length"].as_f64().unwrap() - want).abs() < 0.02, "{r} {want}");
+    assert!(near(b.size().y as f64, 0.5) || b.size().y < 0.56, "{b:?}");
+    assert!(b.min.x < -0.45 && b.max.x > 3.45 && b.min.z < 0.05 && b.max.z > 0.95);
+    // the shoes stand outside the wheels
+    let inside = s.doc.mesh_of("Track").unwrap().positions.iter().map(|p| *p + b.center()).filter(|p| p.y.abs() < 0.2 && vec2(p.x, p.z - 0.5).length() < 0.385).count();
+    assert_eq!(inside, 0);
+    // every shoe an object of its own, all with one mesh
+    let n = s.doc.objects.len();
+    let r = go(&mut s, "mesh.along", json!({"kind": "chain", "wheels": [[0, 2, 0, 0.3], [0, 4, 0.5, 0.2]], "size": 0.03, "separate": true, "name": "Loop"}));
+    let k = r["pieces"].as_u64().unwrap() as usize;
+    assert!(k % 2 == 0 && s.doc.objects.len() == n + k + 1, "{r}");
+    assert_eq!(s.doc.meshes.keys().filter(|m| m.starts_with("Loop")).count(), 1);
+}
+#[test]
+fn welds_find_the_seam() {
+    // a post on a plate that only touches it
+    let mut s = Session::with(Doc::empty());
+    go(&mut s, "object.add", json!({"type": "cube", "name": "Plate", "size": [2, 2, 0.1], "location": [0, 0, 0.05]}));
+    go(&mut s, "object.add", json!({"type": "cube", "name": "Post", "size": [0.4, 0.3, 1], "location": [0.2, 0, 0.6]}));
+    let r = go(&mut s, "mesh.along", json!({"kind": "weld", "between": ["Plate", "Post"], "size": 0.02, "name": "Seam"}));
+    assert!((r["length"].as_f64().unwrap() - 1.4).abs() < 0.03, "{r}");
+    assert!(r["lines"].is_null(), "one ring: {r}");
+    let b = s.bounds("Seam").unwrap();
+    assert!((b.center() - vec3(0.2, 0.0, 0.1)).length() < 0.01 && b.size().z < 0.03, "{b:?}");
+    // round and pushed in
+    go(&mut s, "object.add", json!({"type": "cylinder", "name": "Pipe", "size": [0.3, 0.3, 1], "location": [-0.5, 0, 0.3]}));
+    let r = go(&mut s, "mesh.along", json!({"kind": "weld", "between": ["Plate", "Pipe"], "size": 0.02}));
+    // it goes right through: a seam above and one below
+    assert!((r["length"].as_f64().unwrap() - 0.6 * std::f64::consts::PI).abs() < 0.03 && r["lines"] == 2, "{r}");
+    // along edges: the top of the plate
+    let r = go(&mut s, "mesh.along", json!({"kind": "weld", "object": "Plate", "select": {"and": [{"side": "top"}, {"facing": "top"}]}, "size": 0.02}));
+    assert!((r["length"].as_f64().unwrap() - 8.0).abs() < 0.05, "{r}");
+    // bolts stand on the surface
+    go(&mut s, "mesh.along", json!({"kind": "bolts", "points": [[-0.9, -0.9, 2], [0.9, -0.9, 2]], "on": "Plate", "spacing": 0.3, "size": 0.03, "name": "Row"}));
+    assert!((s.bounds("Row").unwrap().min.z - 0.1).abs() < 1e-3);
+    for (p, want) in [
+        (json!({"kind": "weld"}), "say where"),
+        (json!({"kind": "weld", "points": [[0, 0, 0], [1, 0, 0]], "curve": "X"}), "only one"),
+        (json!({"kind": "weld", "points": [[0, 0, 0]]}), "two different"),
+        (json!({"kind": "weld", "between": ["Post", "Pipe"]}), "do not touch"),
+        (json!({"kind": "rope", "points": [[0, 0, 0], [9000, 0, 0]], "size": 0.002}), "million"),
+        (json!({"kind": "track", "wheels": [[0, 0, 0, -1]]}), "radius"),
+    ] {
+        let e = fails(&mut s, "mesh.along", p.clone());
+        assert!(e.contains(want), "{p}: {e}");
+    }
+}
 /// The tools of the 3D view as operators.
 #[test]
 fn tools_of_the_view() {

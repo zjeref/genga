@@ -64,8 +64,15 @@ fn files_of_other_programs() {
     let n = s.doc.objects.len();
     call(&mut s, "file.import", json!({ "path": blend, "collection": "Second", "location": [9, 0, 0] }));
     assert_eq!(s.doc.objects.len(), 2 * n);
-    let e = err(&mut s, "file.export", json!({ "path": d.at("a.blend") }));
-    assert!(e.contains(".glb"), "{e}");
+    let e = err(&mut s, "file.export", json!({ "path": d.at("a.max") }));
+    assert!(e.contains("glb") && e.contains("blend,"), "{e}");
+    // and back: what is written is read again, object by object
+    let mut names: Vec<String> = s.doc.objects.keys().cloned().collect();
+    call(&mut s, "file.export", json!({ "path": d.at("a.blend") }));
+    call(&mut s, "file.open", json!({ "path": d.at("a.blend") }));
+    let mut again: Vec<String> = s.doc.objects.keys().cloned().collect();
+    (names.sort(), again.sort());
+    assert_eq!(names, again);
 
     std::fs::write(d.at("a.svg"), "<svg viewBox='0 0 20 10'><rect width='20' height='10' fill='red'/><circle cx='5' cy='5' r='2'/></svg>").unwrap();
     call(&mut s, "file.open", json!({ "path": d.at("a.svg") }));

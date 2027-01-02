@@ -60,6 +60,28 @@ pub struct Mesh {
     pub attributes: Vec<Attribute>,
     /// material per slot; an object can override single slots (`Object::materials`)
     pub materials: Vec<Option<String>>,
+    /// rougher and finer versions for sculpting; this mesh is the one at work. See `genga_geo::sculpt`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub levels: Option<std::sync::Arc<SculptLevels>>,
+}
+/// The other levels of a mesh that is sculpted from rough to fine.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SculptLevels {
+    /// rougher ones, the roughest first
+    pub below: Vec<SculptLevel>,
+    /// finer ones, the next one first
+    pub above: Vec<SculptLevel>,
+}
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SculptLevel {
+    pub mesh: std::sync::Arc<Mesh>,
+    /// what is between this level and its neighbour towards the one at work: for every point of the
+    /// finer of the two, how far it is from the divided rough one, in the axes of that surface
+    pub detail: Buf<Vec3>,
+    /// divided round, not flat
+    pub smooth: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

@@ -848,7 +848,7 @@ fn strips(h: &H) -> &Vec<Strip> {
     &doc(h).scene.strips
 }
 fn seq_text(name: &str, channel: u32, a: f32, b: f32, t: TextStrip) -> Strip {
-    Strip { name: name.into(), channel, frame_start: a, frame_end: b, mute: false, fade_in: 0.0, fade_out: 0.0, kind: StripKind::Text(t) }
+    Strip { name: name.into(), channel, frame_start: a, frame_end: b, mute: false, fade_in: 0.0, fade_out: 0.0, key: None, grade: None, kind: StripKind::Text(t) }
 }
 /// Middle of a channel, as world height: rows of 38 below the cameras row, `n` channels.
 fn row(n: u32, channel: u32) -> f32 {
@@ -963,7 +963,7 @@ fn film() -> Session {
     s.call("image.add", json!({ "path": png })).unwrap();
     let mut l = vec![];
     let sound = |name: &str, v: f32, speech: bool, offset: f32| StripKind::Sound { sound: name.into(), volume: v, pan: 0.0, offset, pitch: 1.0, repeat: false, duck: if speech { 0.0 } else { 0.6 }, speech };
-    l.push(Strip { fade_in: 30.0, fade_out: 60.0, kind: sound("Song", 0.7, false, 0.0), ..seq_text("Song", 1, 1.0, 961.0, Default::default()) });
+    l.push(Strip { fade_in: 30.0, fade_out: 60.0, key: None, grade: None, kind: sound("Song", 0.7, false, 0.0), ..seq_text("Song", 1, 1.0, 961.0, Default::default()) });
     for i in 0..5 {
         l.push(Strip { kind: sound("Voice", 1.2, true, i as f32 * 0.4), ..seq_text(&format!("Voice {i}"), 2, 60.0 + i as f32 * 170.0, 170.0 + i as f32 * 170.0, Default::default()) });
     }

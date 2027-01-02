@@ -2217,6 +2217,7 @@ dependencies = [
  "flate2",
  "genga-core",
  "genga-eval",
+ "genga-geo",
  "image",
  "meshopt-pure",
  "rayon",

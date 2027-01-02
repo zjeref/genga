@@ -32,6 +32,16 @@
 - `emission` with `emission_strength` 1 is a bright colour, 5 a lamp, 20 glaring.
 - Repeating patterns get their size from `scale`; larger = finer.
 
+## Several materials on one thing
+Real things are layered: metal, paint over it, worn edges, dirt in the corners. `material.layers` puts them on top of each other, and each mask finds its places by itself. `material.wear` does paint, chips, rust and dirt in one call.
+```json genga_run
+{"ops": [
+  {"op": "object.add", "type": "cube", "name": "Box", "size": [1, 0.6, 0.5], "location": [0, 1.4, 0.25]},
+  {"op": "material.add", "name": "Box Paint", "preset": "paint", "color": "#2f6f8e", "objects": "Box"},
+  {"op": "material.layers", "objects": "Box", "picture": false, "layers": [{"look": "iron", "mask": "edges", "height": -0.0005}, {"look": "dirt", "mask": ["corners", "ground"], "amount": 0.4}]}
+]}
+```
+
 ## Changing
 ```json genga_run
 {"ops": [

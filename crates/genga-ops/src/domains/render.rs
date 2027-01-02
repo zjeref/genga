@@ -127,7 +127,7 @@ fn image(s: &mut Session, p: Image) -> Result<Value> {
         _ => {}
     }
     if kind == Kind::Exr {
-        write_exr(&path, &f, pass)?;
+        write_exr(&path, &f, pass, &super::comp::cryptomatte(&f, &scene, &doc))?;
     } else {
         let img = if pass == "combined" { post::finish(f, &doc.scene, frame) } else { post::pass(&f, pass)? };
         let done = if kind == Kind::Jpeg {
@@ -239,8 +239,9 @@ fn visible(f: &Frame, scene: &EvalScene) -> Result<Value> {
     Ok(list.into_iter().take(200).map(line).collect())
 }
 
-/// Linear light as 32-bit floats: R G B A, and for "combined" also Z, normal.XYZ and albedo.RGB.
-fn write_exr(path: &Path, f: &Frame, pass: &str) -> Result<()> {
+/// Linear light as 32-bit floats: R G B A, and for "combined" also Z, normal.XYZ, albedo.RGB and
+/// Cryptomatte layers for objects and whole things.
+fn write_exr(path: &Path, f: &Frame, pass: &str, matte: &super::comp::Matte) -> Result<()> {
     use exr::prelude::{AnyChannel, AnyChannels, FlatSamples, Image, SmallVec, WritableImage};
     let (w, h, k) = (f.width as usize, f.height as usize, f.aux_scale.max(1) as usize);
     // of the finer samples of a pixel, the nearest one
@@ -264,9 +265,17 @@ fn write_exr(path: &Path, f: &Frame, pass: &str) -> Result<()> {
             add("Z", near.iter().map(|i| f.depth[*i]).collect());
             three(&mut add, ["normal.X", "normal.Y", "normal.Z"], &|i| f.normal[near[i]]);
             three(&mut add, ["albedo.R", "albedo.G", "albedo.B"], &|i| f.albedo[i]);
+            matte.channels.iter().for_each(|(n, v)| add(n, v.clone()));
         }
     }
-    Image::from_channels((w, h), AnyChannels::sort(channels)).write().to_file(path).map_err(|e| Error::io(path, e))
+    let mut image = Image::from_channels((w, h), AnyChannels::sort(channels));
+    if pass == "combined" {
+        for (k, v) in &matte.notes {
+            // names outside of Latin-1 have no place in the file
+            if let (Some(k), Some(v)) = (exr::meta::attribute::Text::new_or_none(k), exr::meta::attribute::Text::new_or_none(v)) { image.layer_data.attributes.other.insert(k, exr::meta::attribute::AttributeValue::Text(v)); }
+        }
+    }
+    image.write().to_file(path).map_err(|e| Error::io(path, e))
 }
 
 /// Change how this scene is rendered, for pictures and films. Without parameters: show the settings.

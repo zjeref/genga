@@ -569,6 +569,78 @@ fn sculpt_a_ball() {
     t.shot("weights");
 }
 
+/// Patterns, layers, levels and face groups in the sculpt panel.
+#[test]
+fn sculpt_with_patterns_and_layers() {
+    let mut s = Session::new();
+    s.call("object.delete", json!({"objects": ["Cube"]})).unwrap();
+    s.call("object.add", json!({"type": "uv_sphere", "name": "Ball", "params": {"segments": 256, "rings": 128}})).unwrap();
+    s.doc.selection.active = Some("Ball".into());
+    s.doc.selection.objects = ["Ball".to_string()].into_iter().collect();
+    let mut t = T::sized(s, 1100.0, 1200.0);
+    t.key(NONE, Key::Period);
+    t.op("object.mode", json!({"mode": "SCULPT"}));
+    t.vp().sidebar = true;
+    t.vp().tab = genga_gui::viewport::panels::Tab::Tool;
+    t.vp().brush.symmetry = [false; 3];
+    t.wait(40);
+    let c = t.at(Vec3::ZERO);
+    let plain = t.mesh("Ball").positions.to_vec();
+    let moved = |t: &T| t.mesh("Ball").positions.iter().zip(&plain).filter(|(a, b)| a.distance(**b) > 1e-4).count();
+    // a print goes along with the mouse and stays where it is let go: once, one step
+    let n = t.undos();
+    let Window { app, vp, .. } = t.0.state_mut();
+    vp.take_pattern(app, Some("bolt"));
+    t.drag(PointerButton::Primary, NONE, &[c - vec2(90.0, 0.0), c, c + vec2(70.0, 0.0)]);
+    let once = moved(&t);
+    assert!(once > 100 && t.undos() == n + 1, "{once}");
+    t.shot("sculpt_bolt");
+    t.key(CTRL, Key::Z);
+    t.wait(2);
+    assert_eq!(moved(&t), 0);
+    t.drag(PointerButton::Primary, NONE, &[c + vec2(70.0, 0.0), c + vec2(70.5, 0.0)]);
+    assert!((moved(&t) as i32 - once as i32).abs() < once as i32 / 5, "the way there left nothing behind");
+    // a new layer: the strokes go there, the mesh stays
+    let before = t.mesh("Ball").positions.clone();
+    t.op("mesh.shape_key", json!({"name": "Scales", "action": "add", "value": 1}));
+    t.vp().brush.layer = Some("Scales".into());
+    let Window { app, vp, .. } = t.0.state_mut();
+    vp.take_pattern(app, Some("scales"));
+    t.drag(PointerButton::Primary, NONE, &[c - vec2(90.0, 60.0), c, c + vec2(60.0, -60.0)]);
+    let full = t.mesh("Ball").shape_keys[1].positions.clone();
+    assert!(t.mesh("Ball").positions == before && full != before);
+    t.shot("sculpt_layer");
+    // turned down it is half as high, and a stroke on the mesh itself changes the mesh
+    t.op("mesh.shape_key", json!({"name": "Scales", "value": 0.5}));
+    t.vp().brush.layer = None;
+    t.drag(PointerButton::Primary, NONE, &[c + vec2(0.0, 80.0), c + vec2(60.0, 80.0)]);
+    let m = t.mesh("Ball");
+    assert!(m.positions != before && m.shape_keys[1].positions != full, "layers ride on the mesh");
+    let lift = |k: &[Vec3], b: &[Vec3]| k.iter().zip(b).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
+    assert!((lift(&m.shape_keys[1].positions, &m.positions) - lift(&full, &before)).abs() < 1e-3);
+    // groups in colours, levels
+    t.op("mesh.face_groups", json!({"select": {"side": "top"}}));
+    t.vp().brush.show_groups = true;
+    t.vp().brush.within = true;
+    t.shot("sculpt_groups");
+    assert!(t.vp().brush.show_groups);
+    t.op("mesh.levels", json!({"action": "add"}));
+    t.shot("sculpt_levels");
+    // a mask can be taken back
+    t.vp().brush.show_groups = false;
+    t.vp().brush.pattern = None;
+    t.vp().brush.kind = genga_geo::sculpt::Kind::Mask;
+    t.drag(PointerButton::Primary, NONE, &[c - vec2(60.0, 0.0), c + vec2(60.0, 0.0)]);
+    let masked = |t: &T| t.mesh("Ball").attributes.iter().any(|a| a.name == genga_geo::sculpt::MASK);
+    assert!(masked(&t));
+    t.key(CTRL, Key::Z);
+    t.wait(2);
+    assert!(!masked(&t));
+    t.vp().brush.kind = genga_geo::sculpt::Kind::Inflate;
+    t.drag(PointerButton::Primary, NONE, &[c, c + vec2(5.0, 0.0)]);
+    assert!(!masked(&t), "the mask does not come back with the next stroke");
+}
+
 /// A room full of things: every overlay and shading.
 fn busy() -> Session {
     let mut s = Session::new();

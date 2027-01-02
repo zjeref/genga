@@ -52,7 +52,7 @@ fn fill(v: &Value, color: [f32; 4], scale: f32, grain: Axis) -> Result<Value> {
 pub(crate) fn from_preset(name: &str, color: Option<[f32; 4]>, scale: f32) -> Result<Material> {
     from_preset_along(name, color, scale, Axis::X)
 }
-fn from_preset_along(name: &str, color: Option<[f32; 4]>, scale: f32, grain: Axis) -> Result<Material> {
+pub(super) fn from_preset_along(name: &str, color: Option<[f32; 4]>, scale: f32, grain: Axis) -> Result<Material> {
     let p = preset(name)?;
     let color = color.map_or_else(|| color::parse_color(&p["color"]), Ok)?;
     let mut m = Material::default();
@@ -175,13 +175,13 @@ impl Looks {
 /// An axis of the object.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-enum Axis {
+pub(super) enum Axis {
     X,
     Y,
     Z,
 }
 /// The longest side of an object, in its own axes and at its size in the scene. X when none is.
-fn longest(d: &Doc, object: &str) -> Axis {
+pub(super) fn longest(d: &Doc, object: &str) -> Axis {
     let Ok(o) = d.object(object) else { return Axis::X };
     let ObjectData::Mesh(m) = &o.data else { return Axis::X };
     let Ok(m) = d.mesh(m) else { return Axis::X };

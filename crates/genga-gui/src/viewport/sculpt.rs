@@ -5,7 +5,7 @@ use super::{frame::edited, *};
 use crate::theme;
 use app::MessageKind::Info;
 use egui::{Color32, Stroke as Pen};
-use genga_geo::{edit, sculpt::{self, Kind, Sculptor}};
+use genga_geo::{edit, sculpt::{self, Kind, Lay, Pattern, Pressed, Sculptor}};
 use rayon::prelude::*;
 
 /// What the brushes are set to.
@@ -27,6 +27,18 @@ pub struct Brush {
     pub weight: f32,
     /// vertex group that weight paint changes
     pub group: Option<String>,
+    /// what is pressed in: its name, the heights, how it lies and its usual size compared with the radius
+    pub pattern: Option<(String, Arc<Pattern>, Lay, f32)>,
+    /// times the usual size
+    pub pattern_size: f32,
+    /// turns the pattern, degrees
+    pub roll: f32,
+    /// stay inside the face group where the stroke begins
+    pub within: bool,
+    /// shape key that strokes go into; `None` = the mesh itself
+    pub layer: Option<String>,
+    /// face groups are shown in colours
+    pub show_groups: bool,
 }
 impl Default for Brush {
     fn default() -> Self {
@@ -44,6 +56,12 @@ impl Default for Brush {
             paint_strength: 1.0,
             weight: 1.0,
             group: None,
+            pattern: None,
+            pattern_size: 1.0,
+            roll: 0.0,
+            within: false,
+            layer: None,
+            show_groups: false,
         }
     }
 }
@@ -57,6 +75,17 @@ impl Brush {
     pub fn set_strength(&mut self, x: f32) {
         self.strengths[index(self.kind)] = x.clamp(0.0, 2.0);
     }
+}
+/// The mesh with its layers mixed in: what the eye sees and the brush works on.
+fn mixed(m: &Mesh, values: &[f32]) -> Vec<Vec3> {
+    let mut p = m.positions.to_vec();
+    for (k, v) in m.shape_keys.iter().zip(values).skip(1).filter(|(k, v)| **v != 0.0 && k.positions.len() == m.vert_count()) {
+        p.par_iter_mut().with_min_len(8192).zip(&k.positions[..]).zip(&m.positions[..]).for_each(|((p, k), b)| *p += (*k - *b) * *v);
+    }
+    p
+}
+fn mask_of(m: &Mesh) -> Option<&Attribute> {
+    m.attributes.iter().find(|a| a.name == sculpt::MASK)
 }
 pub fn is_paint(m: Mode) -> bool {
     matches!(m, Mode::VertexPaint | Mode::WeightPaint)
@@ -79,17 +108,29 @@ pub struct Table {
     /// colours or weights (in x) per vertex or corner while a stroke runs
     paint: Vec<[f32; 4]>,
     corners: bool,
+    /// how much of each shape key is mixed in
+    values: Vec<f32>,
+    /// with layers: the mixed shape before the stroke
+    start: Vec<Vec3>,
+    /// a colour per vertex that shows its face group
+    groups: Vec<[f32; 3]>,
 }
 impl Table {
-    fn new(name: &str, m: &Arc<Mesh>, mode: Mode, group: Option<String>, old: Option<Table>) -> Table {
-        let same = old.filter(|o| o.name == name && o.src.positions.ptr_eq(&m.positions) && o.src.corner_verts.ptr_eq(&m.corner_verts) && !(mode == Mode::Sculpt && o.mode != mode));
+    fn new(name: &str, m: &Arc<Mesh>, mode: Mode, group: Option<String>, values: Vec<f32>, old: Option<Table>) -> Table {
+        let keys = |a: &Mesh, b: &Mesh| a.shape_keys.len() == b.shape_keys.len() && a.shape_keys.iter().zip(&b.shape_keys).all(|(a, b)| a.positions.ptr_eq(&b.positions));
+        let same = old.filter(|o| o.name == name && o.src.positions.ptr_eq(&m.positions) && o.src.corner_verts.ptr_eq(&m.corner_verts) && keys(&o.src, m) && o.values == values && mask_of(&o.src) == mask_of(m) && !(mode == Mode::Sculpt && o.mode != mode));
+        let start = if m.shape_keys.is_empty() { vec![] } else { mixed(m, &values) };
+        let seen = if start.is_empty() { (**m).clone() } else { Mesh { positions: start.clone().into(), shape_keys: vec![], ..(**m).clone() } };
         let (sculptor, base) = match same {
-            Some(o) => (o.sculptor, Some(o.render)),
-            None => (Sculptor::new(m, None), None),
+            Some(mut o) => {
+                o.sculptor.regroup(m);
+                (o.sculptor, Some(o.render))
+            }
+            None => (Sculptor::new(&seen, None), None),
         };
-        let mut t = Table { name: name.into(), mode, group, src: m.clone(), sculptor, render: base.clone().unwrap_or_default(), paint: vec![], corners: false };
+        let mut t = Table { name: name.into(), mode, group, src: m.clone(), sculptor, render: base.clone().unwrap_or_default(), paint: vec![], corners: false, values, start, groups: vec![] };
         if base.is_none() || t.src.face_smooth.len() != m.face_smooth.len() || mode == Mode::VertexPaint {
-            t.render = Arc::new(RenderMesh::from_mesh(m));
+            t.render = Arc::new(RenderMesh::from_mesh(&seen));
         }
         t.load();
         t.colors();
@@ -126,7 +167,9 @@ impl Table {
             Mode::WeightPaint => src.par_iter().map(|s| heat(self.paint[*s as usize][0])).collect(),
             _ => {
                 let mask = self.sculptor.mask();
-                if mask.par_iter().all(|x| *x == 0.0) {
+                if !self.groups.is_empty() {
+                    src.par_iter().map(|s| { let k = 1.0 - 0.75 * mask[*s as usize]; let c = self.groups[*s as usize]; [c[0] * k, c[1] * k, c[2] * k, 1.0] }).collect()
+                } else if mask.par_iter().all(|x| *x == 0.0) {
                     if self.render.colors.is_empty() {
                         return;
                     }
@@ -140,6 +183,20 @@ impl Table {
         // colours are part of what `topology` promises to be equal
         r.topology = RenderMesh::new_topology_id();
         r.colors = colors.into();
+    }
+    /// Colours of the face groups, or none.
+    fn show_groups(&mut self, on: bool) {
+        let g = if on { sculpt::face_groups(&self.src) } else { vec![] };
+        let mut c = vec![([0f32; 3], 0f32); if g.is_empty() { 0 } else { self.src.vert_count() }];
+        for (f, g) in g.iter().enumerate() {
+            let col = group_color(*g);
+            for v in self.src.face_verts(f) {
+                let x = &mut c[*v as usize];
+                (0..3).for_each(|i| x.0[i] += col[i]);
+                x.1 += 1.0;
+            }
+        }
+        self.groups = c.into_iter().map(|(c, n)| if n > 0.0 { c.map(|x| x / n) } else { [0.6; 3] }).collect();
     }
     /// Show the shape as it is now.
     fn shape(&mut self) {
@@ -156,6 +213,11 @@ impl Table {
         };
         self.render = Arc::new(new);
     }
+}
+/// Light colours that neighbours in number do not share.
+fn group_color(g: i32) -> [f32; 3] {
+    let hue = (g as f32 * 0.618_034).rem_euclid(1.0) * 6.0;
+    [5.0, 3.0, 1.0].map(|n: f32| { let k = (n + hue).rem_euclid(6.0); 0.62 - 0.34 * k.min(4.0 - k).clamp(0.0, 1.0) })
 }
 /// Blue, green, yellow, red.
 fn heat(w: f32) -> [f32; 4] {
@@ -179,10 +241,19 @@ impl Viewport {
             return;
         };
         let group = (mode == Mode::WeightPaint).then(|| self.weight_group(doc, m)).flatten();
-        let fits = self.table.as_ref().is_some_and(|t| Arc::ptr_eq(&t.src, m) && t.name == name && t.mode == mode && t.group == group);
+        // layers are shown as far as they are turned up, as everywhere else
+        let on = doc.objects.get(name).map(|o| &o.shape_keys);
+        let values: Vec<f32> = if mode == Mode::Sculpt { m.shape_keys.iter().map(|k| on.and_then(|o| o.get(&k.name)).copied().unwrap_or(0.0)).collect() } else { vec![] };
+        let fits = self.table.as_ref().is_some_and(|t| Arc::ptr_eq(&t.src, m) && t.name == name && t.mode == mode && t.group == group && t.values == values);
+        let groups = mode == Mode::Sculpt && self.brush.show_groups && sculpt::has_groups(m);
         if !fits {
             let old = self.table.take();
-            self.table = Some(Table::new(name, m, mode, group, old));
+            self.table = Some(Table::new(name, m, mode, group, values, old));
+        }
+        let t = self.table.as_mut().unwrap();
+        if !fits && groups || groups == t.groups.is_empty() {
+            t.show_groups(groups);
+            t.colors();
         }
         let t = self.table.as_ref().unwrap();
         self.instead.insert(t.name.clone(), Some(t.render.clone()));
@@ -227,19 +298,31 @@ impl Viewport {
             self.lay_out(app);
         }
         let radius = self.brush_radius() * unit;
+        if let (Mode::Sculpt, Some(l), Some(t)) = (mode, &self.brush.layer, &self.table) {
+            match t.src.shape_keys.iter().position(|k| k.name == *l) {
+                None => self.brush.layer = None,
+                Some(k) if t.values[k].abs() < 0.05 => return app.say(Info, format!("The layer \"{l}\" is turned off. Turn it up to sculpt on it.")),
+                _ => {}
+            }
+        }
         let b = &self.brush;
         let pressure = i.pressure();
         let t = self.table.as_mut().unwrap();
         if mode == Mode::Sculpt {
             let kind = if i.mods.shift { Kind::Smooth } else { b.kind };
             let strength = if i.mods.shift { b.strengths[index(Kind::Smooth)] } else { b.strength() };
-            let brush = sculpt::Brush { kind, radius, strength, falloff: b.falloff, invert: i.mods.ctrl && !i.mods.shift, symmetry: b.symmetry, autosmooth: b.autosmooth, front_only: b.front_only, ..Default::default() };
+            let pattern = b.pattern.as_ref().filter(|_| kind.presses());
+            // a print has its own outline
+            let falloff = if pattern.is_some_and(|p| p.2 != Lay::Surface) { Falloff::Constant } else { b.falloff };
+            let brush = sculpt::Brush { kind, radius, strength, falloff, invert: i.mods.ctrl && !i.mods.shift, symmetry: b.symmetry, autosmooth: b.autosmooth, front_only: b.front_only, within: b.within, ..Default::default() };
+            let print = pattern.is_some_and(|p| p.2 == Lay::Stamp).then_some(brush);
+            t.sculptor.press(pattern.map(|(_, p, lay, k)| Pressed { pattern: p.clone(), lay: *lay, size: radius * k * b.pattern_size.max(0.01), roll: b.roll.to_radians() }));
             t.sculptor.begin(brush, at, pressure);
             let masks = kind == Kind::Mask;
             if masks { t.colors() } else { t.shape() }
-            self.start(Dab { sculpt: Some(kind), radius, last: at, blur: false, invert: false, to, changed: true });
+            self.start(Dab { sculpt: Some(kind), print, radius, last: at, blur: false, invert: false, to, changed: true });
         } else {
-            let mut d = Dab { sculpt: None, radius, last: at, blur: i.mods.shift, invert: i.mods.ctrl, to, changed: true };
+            let mut d = Dab { sculpt: None, print: None, radius, last: at, blur: i.mods.shift, invert: i.mods.ctrl, to, changed: true };
             Dab::paint(&mut d, t, &self.brush, at, self.views[self.hot].eye.to_viewer(to.transform_point3(at)), pressure);
             t.colors();
             self.start(d);
@@ -330,7 +413,18 @@ impl Viewport {
         let Some(t) = &mut self.table else { return };
         let mut m = (*t.src).clone();
         match t.mode {
-            Mode::Sculpt => t.sculptor.write(&mut m, None),
+            Mode::Sculpt if t.start.is_empty() => t.sculptor.write(&mut m, None),
+            // what changed goes into the layer, or into the mesh and with it into all layers
+            Mode::Sculpt => {
+                let k = self.brush.layer.as_ref().and_then(|l| m.shape_keys.iter().position(|k| k.name == *l)).filter(|k| *k > 0);
+                let by = k.map_or(1.0, |k| t.values[k]);
+                let now = t.sculptor.positions();
+                let mut p = edit::shape(&m, k);
+                p.par_iter_mut().with_min_len(8192).zip(now).zip(&t.start).for_each(|((p, n), s)| if n != s { *p += (*n - *s) / by });
+                t.start = now.to_vec();
+                edit::set_shape(&mut m, k, p);
+                sculpt::write_mask(&mut m, t.sculptor.mask());
+            }
             Mode::VertexPaint => {
                 if m.colors.is_empty() {
                     m.colors.push(ColorAttribute { name: "Color".into(), domain: Domain::Point, data: Buf::new() });
@@ -381,6 +475,8 @@ impl Input {
 /// A stroke while the button is down.
 struct Dab {
     sculpt: Option<Kind>,
+    /// one print, which goes where the mouse goes until the button is let go
+    print: Option<sculpt::Brush>,
     radius: f32,
     last: Vec3,
     blur: bool,
@@ -455,7 +551,14 @@ impl Modal for Dab {
         let at = if drags { Some(self.to.inverse().transform_point3(cx.eye.at_depth_of(cx.m, self.to.transform_point3(self.last)))) } else { v.brush_hit(cx.m).map(|h| h.0) };
         let brush = std::mem::take(&mut v.brush);
         if let (Some(at), Some(t)) = (at, &mut v.table) {
-            if self.sculpt.is_some() {
+            if let Some(b) = self.print {
+                if at != self.last {
+                    t.sculptor.cancel();
+                    t.sculptor.begin(b, at, i.pressure());
+                    if self.sculpt == Some(Kind::Mask) { t.colors() } else { t.shape() }
+                    self.last = at;
+                }
+            } else if self.sculpt.is_some() {
                 // building up goes on while the hand rests
                 let c = if at.distance(self.last) > self.radius * 1e-3 { t.sculptor.stroke_to(at, i.pressure()) } else { Default::default() };
                 if !c.verts.is_empty() {
@@ -555,5 +658,7 @@ mod tests {
         assert_eq!(title(Kind::ClayStrips), "Clay Strips");
         assert_eq!(heat(0.0), [0.0, 0.0, 0.8, 1.0]);
         assert!(heat(1.0)[0] > 0.8 && heat(1.0)[1] < 0.1);
+        let far = |a: [f32; 3], b: [f32; 3]| (0..3).map(|i| (a[i] - b[i]).abs()).sum::<f32>();
+        assert!((1..30).all(|g| far(group_color(g), group_color(g + 1)) > 0.2));
     }
 }

@@ -86,6 +86,7 @@ fn made_by(step: Step) -> Option<&'static str> {
         Step::Model => RAW,
         Step::Clean => "clean.genga",
         Step::Join => "joined.genga",
+        Step::Detail => "detailed.genga",
         Step::Rig => "rigged.genga",
         Step::Moves => "moving.genga",
         _ => return None,
@@ -190,7 +191,7 @@ fn is_asset(dir: &Path) -> bool {
 /// The newest document of an asset. One that is older than the step before it belongs to an earlier try.
 fn document(dir: &Path) -> Option<PathBuf> {
     let mut best: Option<(PathBuf, SystemTime)> = None;
-    for step in [Step::Clean, Step::Join, Step::Rig, Step::Moves] {
+    for step in [Step::Clean, Step::Join, Step::Detail, Step::Rig, Step::Moves] {
         let p = dir.join("steps").join(made_by(step)?);
         let Some(t) = std::fs::metadata(&p).and_then(|m| m.modified()).ok() else { continue };
         if best.as_ref().is_none_or(|b| b.1 <= t) {
@@ -242,7 +243,7 @@ fn one(dir: &Path, whole: bool) -> Value {
     let finished = runs.is_none() && failed.is_none() && r.is_object() && document(dir).is_some();
     let mut v = json!({
         "name": r["name"].as_str().or(call["name"].as_str()).unwrap_or(&folder), "path": dir, "finished": finished, "changed": changed,
-        "picture": there(&["moves.png", "rig.png", "join.png", "clean.png", "model.png", "subject.png", "front.png", "picture.png"]).or(Some(dir.join("preview.png")).filter(|p| p.is_file())),
+        "picture": there(&["moves.png", "rig.png", "detail.png", "join.png", "clean.png", "model.png", "subject.png", "front.png", "picture.png"]).or(Some(dir.join("preview.png")).filter(|p| p.is_file())),
     });
     let kind = Some(or("kind")).filter(|k| !k.is_null()).unwrap_or(call["kind"].clone());
     for (k, x) in [("kind", kind), ("triangles", or("triangles")), ("size", or("size"))] {

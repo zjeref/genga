@@ -1,0 +1,26 @@
+{
+ "recipe": "Bolt",
+ "about": "A steel bolt with a real thread, washer and nut; the head sits on the height 0",
+ "tags": ["machine", "screw", "nut", "washer", "fastener", "hardware", "steel"],
+ "inputs": {
+  "thread": {"value": 0.012, "min": 0.003, "max": 0.1, "unit": "m", "about": "diameter of the thread: 0.012 is M12"},
+  "length": {"value": 0.05, "min": 0.008, "max": 0.6, "unit": "m", "about": "below the head"},
+  "head": {"value": "hex", "options": ["hex", "socket", "round"]},
+  "nut": {"value": true},
+  "washer": {"value": true},
+  "clamped": {"value": 0.02, "min": 0.0, "max": 0.5, "unit": "m", "about": "thickness of what it holds: the nut sits below that"},
+  "color": {"value": "#9a9da1", "unit": "color"}
+ },
+ "vars": {"p": "max(thread*0.15, length/60)", "low": "min(length - thread*1.0, max(clamped, 0))", "w": "if(washer, thread*0.18, 0)"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Bolt Steel", "preset": "machined_steel", "color": "=color"}},
+  {"$if": "=head == 'hex'", "op": "mesh.loft", "params": {"name": "Head", "sections": [["=w", "=1.62*thread"], ["=w + 0.06*thread", "=1.732*thread"], ["=w + 0.64*thread - 0.08*thread", "=1.732*thread"], ["=w + 0.64*thread", "=1.52*thread"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Bolt Steel", "sides": 6, "hard": 35}},
+  {"$if": "=head == 'socket'", "op": "mesh.loft", "params": {"name": "Head", "sections": [["=w", "=thread*1.44"], ["=w + thread*0.06", "=thread*1.5"], ["=w + thread*0.92", "=thread*1.5"], ["=w + thread", "=thread*1.38"], ["=w + thread", "=thread*0.95"], ["=w + thread*0.96", "=thread*0.9"], ["=w + thread*0.45", "=thread*0.86"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Bolt Steel", "sides": 48, "hard": 35}},
+  {"$if": "=head == 'round'", "op": "mesh.loft", "params": {"name": "Head", "sections": [["=w", "=thread*1.85"], ["=w + thread*0.12", "=thread*1.85"], ["=w + thread*0.38", "=thread*1.55"], ["=w + thread*0.52", "=thread*1.05"], ["=w + thread*0.56", "=thread*0.5"], ["=w + thread*0.56", 0]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Bolt Steel", "sides": 48, "hard": 35}},
+  {"$if": "=washer", "op": "mesh.loft", "params": {"name": "Washer", "sections": [[0, "=thread*2.16"], ["=thread*0.03", "=thread*2.24"], ["=thread*0.15", "=thread*2.24"], ["=thread*0.18", "=thread*2.16"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Bolt Steel", "sides": 48, "hard": 35}},
+  {"op": "mesh.loft", "params": {"name": "Shank", "sections": [["=-length", "=thread*0.7"], ["=-length + thread*0.1", "=thread*0.86"], ["=w*0.5", "=thread*0.86"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Bolt Steel", "sides": 32, "hard": 35}},
+  {"op": "mesh.loft", "params": {"name": "Thread", "sections": [{"$repeat": {"k": "=floor((length - thread*0.15)/p*0.8*14) + 1"}, "$let": {"n": "=floor((length - thread*0.15)/p*0.8*14)", "e": "=min(1, k/10)*min(1, (n - k)/10)"}, "at": ["=thread*0.425*cos(k*360/14)", "=thread*0.425*sin(k*360/14)", "=-length + thread*0.1 + k*p/14"], "turn": "=k*360/14", "size": "=0.02 + 0.98*e"}], "outline": [["=-p*0.1", "=-p*0.46"], ["=p*0.43", "=-p*0.07"], ["=p*0.43", "=p*0.07"], ["=-p*0.1", "=p*0.46"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Bolt Steel", "hard": 20}},
+  {"$if": "=nut", "op": "mesh.loft", "params": {"name": "Nut", "sections": [["=-low - 0.84*thread - w", "=1.62*thread"], ["=-low - 0.84*thread - w + 0.06*thread", "=1.732*thread"], ["=-low - 0.84*thread - w + 0.84*thread - 0.08*thread", "=1.732*thread"], ["=-low - 0.84*thread - w + 0.84*thread", "=1.52*thread"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Bolt Steel", "sides": 6, "hard": 35}},
+  {"$if": "=nut and washer", "op": "mesh.loft", "params": {"name": "Lower Washer", "sections": [["=-low - w", "=thread*2.16"], ["=-low - w + thread*0.03", "=thread*2.24"], ["=-low - thread*0.03", "=thread*2.24"], ["=-low", "=thread*2.16"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Bolt Steel", "sides": 48, "hard": 35}}
+ ]
+}

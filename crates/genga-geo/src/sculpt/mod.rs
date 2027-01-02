@@ -3,15 +3,23 @@
 //! only touch what lies under the brush, so half a million vertices keep up with the hand.
 
 mod detail;
+mod groups;
+mod levels;
+mod pattern;
+mod surface;
 mod tree;
 
 pub use detail::*;
+pub use groups::*;
+pub use levels::*;
+pub use pattern::*;
+pub use surface::*;
 pub use tree::Hit;
 
 use crate::topo::Topo;
 use genga_core::*;
 use rayon::prelude::*;
-use std::ops::Range;
+use std::{ops::Range, sync::Arc};
 use tree::Tree;
 
 /// What a brush does.
@@ -82,6 +90,10 @@ impl Kind {
     pub fn drags(self) -> bool {
         matches!(self, Kind::Grab | Kind::SnakeHook | Kind::Nudge)
     }
+    /// Can it press a pattern into the surface?
+    pub fn presses(self) -> bool {
+        !self.drags() && self != Kind::Smooth
+    }
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Brush {
@@ -100,10 +112,12 @@ pub struct Brush {
     pub front_only: bool,
     /// distance between dabs, in radii
     pub spacing: f32,
+    /// stay inside the face group where the stroke begins
+    pub within: bool,
 }
 impl Default for Brush {
     fn default() -> Self {
-        Brush { kind: Kind::Draw, radius: 0.5, strength: 0.5, falloff: Falloff::Smooth, invert: false, symmetry: [false; 3], autosmooth: 0.0, front_only: true, spacing: 0.2 }
+        Brush { kind: Kind::Draw, radius: 0.5, strength: 0.5, falloff: Falloff::Smooth, invert: false, symmetry: [false; 3], autosmooth: 0.0, front_only: true, spacing: 0.2, within: false }
     }
 }
 /// What a stroke step changed.
@@ -148,7 +162,11 @@ pub struct Sculptor {
     neighbours: Table,
     /// on an open border
     border: Vec<bool>,
+    /// face group per face; empty when there are none
+    groups: Vec<i32>,
     tree: Tree,
+    /// what the brush presses in
+    pressed: Option<Pressed>,
     stroke: Option<Stroke>,
     // workspace, one entry per vertex, all zero between dabs
     sum: Vec<Vec3>,
@@ -199,6 +217,10 @@ struct Stroke {
     /// layer: how much of the height each vertex has
     height: Vec<f32>,
     before_mask: Vec<f32>,
+    /// length of the stroke up to the dab at work
+    run: f32,
+    /// per mirror image: the face group it stays in
+    inside: Vec<Option<i32>>,
 }
 
 impl Sculptor {
@@ -227,7 +249,9 @@ impl Sculptor {
             vert_faces,
             neighbours: Table::build(rows.iter().map(|r| &r[..])),
             border,
+            groups: face_groups(m),
             tree,
+            pressed: None,
             stroke: None,
             sum: vec![Vec3::ZERO; n],
             weight: vec![(0.0, 0.0); n],
@@ -248,6 +272,14 @@ impl Sculptor {
     }
     pub fn mask(&self) -> &[f32] {
         &self.mask
+    }
+    /// The pattern for the strokes that follow; `None` for a plain brush.
+    pub fn press(&mut self, p: Option<Pressed>) {
+        self.pressed = p;
+    }
+    /// Take over new face groups, which may have changed without the shape.
+    pub fn regroup(&mut self, m: &Mesh) {
+        self.groups = face_groups(m);
     }
     /// Put the shape and the mask into the mesh this was made from.
     pub fn write(&self, m: &mut Mesh, key: Option<usize>) {
@@ -287,6 +319,10 @@ impl Sculptor {
             Kind::Nudge => Brush { autosmooth: brush.autosmooth.max(0.4), ..brush },
             _ => brush,
         };
+        let runs = self.pressed.as_ref().is_some_and(|p| p.lay == Lay::Along);
+        // a print is done with one dab: the next one would find the surface changed and tilted
+        let brush = if self.prints() { Brush { spacing: 1.0, ..brush } } else { brush };
+        let inside = images(brush.symmetry).map(|i| if brush.within && at.is_finite() && !self.groups.is_empty() { self.nearest(at * i).map(|h| self.groups[h.face as usize]) } else { None }).collect();
         self.stroke = Some(Stroke {
             brush,
             before: self.positions.clone(),
@@ -294,21 +330,25 @@ impl Sculptor {
             first: at,
             last: at,
             normal: Vec3::ZERO,
-            left: brush.radius * brush.spacing,
+            // a seam starts where the hand starts, and needs to know first where it goes
+            left: if runs { 0.0 } else { brush.radius * brush.spacing },
             held: vec![],
             height: if brush.kind == Kind::Layer { vec![0.0; self.positions.len()] } else { vec![] },
             before_mask: if brush.kind == Kind::Mask { self.mask.clone() } else { vec![] },
+            run: 0.0,
+            inside,
         });
         if brush.kind == Kind::Grab {
-            let held = images(brush.symmetry).map(|i| self.under(at * i, brush.radius).into_iter().map(|(v, d)| (v, brush.falloff.at(d))).collect()).collect();
+            let held = images(brush.symmetry).enumerate().map(|(k, i)| self.under(at * i, brush.radius).into_iter().filter(|x| self.inside(k, x.0)).map(|(v, d)| (v, brush.falloff.at(d))).collect()).collect();
             self.stroke.as_mut().unwrap().held = held;
         }
-        if brush.kind.drags() || !at.is_finite() { Changed::default() } else { self.dab(at, Vec3::ZERO, pressure).tidy() }
+        if brush.kind.drags() || runs || !at.is_finite() { Changed::default() } else { self.dab(at, Vec3::ZERO, pressure).tidy() }
     }
     /// Go on to the next point. Dabs are set at even distances along the way.
     pub fn stroke_to(&mut self, at: Vec3, pressure: f32) -> Changed {
+        let prints = self.prints();
         let Some(s) = &mut self.stroke else { return Changed::default() };
-        if !at.is_finite() {
+        if !at.is_finite() || prints && !s.brush.kind.drags() {
             return Changed::default();
         }
         if s.brush.kind == Kind::Grab {
@@ -326,19 +366,25 @@ impl Sculptor {
         let mut gone = s.left;
         // a jump across the scene must not hang the window
         let step = step.max(len / 4096.0);
+        let run = s.run;
         while gone <= len {
+            self.stroke.as_mut().unwrap().run = run + gone;
             out.add(self.dab(from + dir * gone, dir * step, pressure));
             gone += step;
         }
         let s = self.stroke.as_mut().unwrap();
         s.left = gone - len;
+        s.run = run + len;
         s.last = at;
         out.tidy()
+    }
+    fn prints(&self) -> bool {
+        self.pressed.as_ref().is_some_and(|p| p.lay == Lay::Stamp) && self.stroke.as_ref().is_none_or(|s| s.brush.kind != Kind::Smooth)
     }
     /// One more dab in place, for brushes that keep working while the button is held.
     pub fn hold(&mut self, pressure: f32) -> Changed {
         match &self.stroke {
-            Some(s) if !s.brush.kind.drags() => { let at = s.last; self.dab(at, Vec3::ZERO, pressure).tidy() }
+            Some(s) if !s.brush.kind.drags() && !self.prints() => { let at = s.last; self.dab(at, Vec3::ZERO, pressure).tidy() }
             _ => Changed::default(),
         }
     }
@@ -374,6 +420,13 @@ impl Sculptor {
         out.tidy()
     }
 
+    /// May the stroke change this vertex? The rim of a face group stays where it is, so it stays sharp.
+    fn inside(&self, image: usize, v: u32) -> bool {
+        match self.stroke.as_ref().and_then(|s| s.inside.get(image).copied().flatten()) {
+            Some(g) => self.vert_faces.row(v).iter().all(|f| self.groups[*f as usize] == g),
+            None => true,
+        }
+    }
     /// Vertices within the radius and their distance as part of it.
     fn under(&self, at: Vec3, radius: f32) -> Vec<(u32, f32)> {
         let leaves = self.tree.within(at, radius);
@@ -414,35 +467,59 @@ impl Sculptor {
         self.stamp += 1;
         let mut lead = Vec3::ZERO;
         let smooth_once = |k: f32| 1.0 - (1.0 - k.clamp(0.0, 1.0)).powf(share);
-        for image in images(b.symmetry) {
+        for (nth, image) in images(b.symmetry).enumerate() {
             let way = way * image;
             // what is dragged lies where the hand comes from
             let at = at * image - if b.kind.drags() { way } else { Vec3::ZERO };
             // a square tip reaches into the corners of its box
             let strips = b.kind == Kind::ClayStrips;
-            let under = self.under(at, if strips { r * std::f32::consts::SQRT_2 } else { r });
-            if under.is_empty() {
+            // the other groups do not count for the direction either
+            let under = |at: Vec3| { let mut u = self.under(at, if strips { r * std::f32::consts::SQRT_2 } else { r }); if b.within { u.retain(|x| self.inside(nth, x.0)) } u };
+            let first = under(at);
+            if first.is_empty() {
                 continue;
             }
             let was = self.stroke.as_ref().unwrap().normal;
-            let (mut under, mut at) = (under, at);
+            let (mut near_by, mut at) = (first, at);
             if !b.kind.drags() {
                 // the surface has moved since the point was taken: follow it
-                let (n, _) = self.area(&under, at, was * image);
+                let (n, _) = self.area(&near_by, at, was * image);
                 let near = [n, -n].into_iter().filter_map(|d| self.pick(at, d)).filter(|h| h.distance < r && h.normal.dot(n) > 0.0).min_by(|a, b| a.distance.total_cmp(&b.distance));
                 if let Some(h) = near.filter(|h| h.distance > r * 0.01) {
                     at = h.position;
-                    under = self.under(at, if strips { r * std::f32::consts::SQRT_2 } else { r });
+                    near_by = under(at);
                 }
                 if image == Vec3::ONE {
                     lead = n;
                 }
             }
+            let under = near_by;
             let near: Vec<(u32, f32)> = if strips { under.iter().map(|(v, d)| (*v, d * std::f32::consts::SQRT_2)).collect() } else { vec![] };
             let (n, c) = self.area(if strips { &near } else { &under }, at, was * image);
             let along = way.reject_from_normalized(n).normalize_or_zero();
             let side = n.cross(along);
             let stroke = self.stroke.as_ref().unwrap();
+            // the print of a mirrored stroke is mirrored too
+            let hand = image.element_product();
+            let print = self.pressed.as_ref().filter(|_| b.kind != Kind::Smooth).map(|p| {
+                let x = if along != Vec3::ZERO && p.lay != Lay::Stamp { along } else {
+                    let up = (Vec3::Z * image).reject_from_normalized(n);
+                    let up = if up.length() > 0.3 { up.normalize() } else { (Vec3::Y * image).reject_from_normalized(n).normalize_or(n.any_orthonormal_vector()) };
+                    Quat::from_axis_angle(n, p.roll * hand) * (up.cross(n) * hand)
+                };
+                (p, x, n.cross(x) * hand)
+            });
+            let pressed = |i: usize, p: Vec3| match &print {
+                None => 1.0,
+                Some((t, x, y)) => {
+                    let q = p - at;
+                    match t.lay {
+                        Lay::Surface => t.on_surface(stroke.before[i] * image, stroke.before_normals[i] * image),
+                        Lay::Stamp => t.pattern.at(q.dot(*x) / r * 0.5 + 0.5, q.dot(*y) / r * 0.5 + 0.5),
+                        Lay::Along => { let v = q.dot(*y) / r; if v.abs() < 1.0 { t.pattern.at((stroke.run + q.dot(*x)) / t.size, v * 0.5 + 0.5) } else { 0.0 } }
+                    }
+                }
+            };
             let one = |(v, d): &(u32, f32)| -> Option<(u32, Vec3, f32)> {
                 let i = *v as usize;
                 let p = self.positions[i];
@@ -459,7 +536,14 @@ impl Sculptor {
                     f = smoothstep(1.0, 0.6, x.max(y) / r) * smoothstep(-0.1, 0.25, self.normals[i].dot(n)).max(if b.front_only { 0.0 } else { 1.0 });
                 }
                 let free = 1.0 - self.mask[i];
-                if f <= 0.0 || free <= 0.0 && b.kind != Kind::Mask {
+                if f <= 0.0 || free <= 0.0 && b.kind != Kind::Mask || !self.inside(nth, *v) {
+                    return None;
+                }
+                let weight = f;
+                let h = pressed(i, p);
+                // only brushes that lift can go the other way where the pattern is hollow
+                let f = f * if matches!(b.kind, Kind::Draw | Kind::Inflate | Kind::Layer) { h } else { h.max(0.0) };
+                if f == 0.0 {
                     return None;
                 }
                 let plane = |lift: f32| (p - c).dot(n) - lift;
@@ -490,7 +574,7 @@ impl Sculptor {
                     Kind::Mask => vec3(sign * k * f * (share * 2.0).min(1.0), 0.0, 0.0),
                     Kind::Grab | Kind::Smooth => Vec3::ZERO,
                 };
-                Some((*v, d, f))
+                Some((*v, d, weight))
             };
             let moves: Vec<_> = if under.len() > MANY { under.par_iter().filter_map(one).collect() } else { under.iter().filter_map(one).collect() };
             self.collect(moves, &mut touched);
@@ -508,8 +592,8 @@ impl Sculptor {
         for _ in 0..rounds {
             self.stamp += 1;
             let mut touched = vec![];
-            for list in &lists {
-                let moves = map(list, MANY, |(v, d)| { let f = b.falloff.at(*d) * (1.0 - self.mask[*v as usize]); (*v, (self.average(*v) - self.positions[*v as usize]) * f * share, f) });
+            for (nth, list) in lists.iter().enumerate() {
+                let moves = map(list, MANY, |(v, d)| { let f = if self.inside(nth, *v) { b.falloff.at(*d) * (1.0 - self.mask[*v as usize]) } else { 0.0 }; (*v, (self.average(*v) - self.positions[*v as usize]) * f * share, f) });
                 self.collect(moves, &mut touched);
             }
             for v in &touched {

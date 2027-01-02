@@ -21,6 +21,8 @@ Version 0.1.0, December 2026. What is listed here is known; the way around it is
 - Vehicles photographed from behind, glass and thin wires come out badly.
 
 **Ready-made things and nature**
+- `material.layers`: masks for edges and corners look at what is close by, so they are slow on the processor and need a graphics card or a bake for films.
+- `mesh.sculpt` is fast up to about a million faces; ZBrush handles many times that.
 - Glass stays see-through in finished things; car, rocket, spaceship and house have painted windows.
 - Very small pieces, such as the digits of a clock, can vanish when a thing is made light. → `asset.part` with `"painted": true` puts them into the texture, or more `faces`.
 - Snow is very white; patches of grass and flowers end in a line. Cliffs, reeds and whole landscapes are not in it.
@@ -28,6 +30,12 @@ Version 0.1.0, December 2026. What is listed here is known; the way around it is
 
 **Engines**
 - Godot 4 is tested with every kind of asset. Files for Unity and Unreal are written but have not been opened in those programs. Plants for them have no wind.
+
+**Blender files, web pages, picture layers**
+- `.blend` files need Blender 4.2 or newer. Particles, force fields and the strips of the film editor are left out, physics is written as it stands, and a few nodes that only Genga has become plain values. The answer names what was left out.
+- A web page shows movement of whole parts, skeletons and shape keys. Ropes, tracks and cloth that change their shape by modifiers stand still in it.
+- `comp.key` works on evenly lit screens; motion blur and see-through things against the screen need a compositing program.
+- `sim.shatter` needs closed shapes. Pieces do not break again.
 
 **The program**
 - It runs in Linux (on Windows inside WSL). There is no Windows program yet.

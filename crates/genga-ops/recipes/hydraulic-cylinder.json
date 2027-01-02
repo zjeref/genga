@@ -1,0 +1,36 @@
+{
+ "recipe": "Hydraulic Cylinder",
+ "about": "A hydraulic ram with eyes at both ends, ports and hoses; it starts at its lower pin and points up. `out` moves the rod",
+ "tags": ["machine", "ram", "piston", "excavator", "crane", "loader", "hydraulics"],
+ "inputs": {
+  "bore": {"value": 0.08, "min": 0.015, "max": 0.6, "unit": "m", "about": "inner diameter of the barrel"},
+  "stroke": {"value": 0.5, "min": 0.05, "max": 4, "unit": "m", "about": "how far the rod can go"},
+  "out": {"value": 0.5, "min": 0, "max": 1, "about": "0 = pulled in, 1 = all the way out"},
+  "hoses": {"value": true},
+  "color": {"value": "#e0a21b", "unit": "color"},
+  "age": {"value": 0, "min": 0, "max": 1, "about": "0 = new, 1 = ruined"}
+ },
+ "vars": {"o": "bore*1.26", "z0": "bore*0.72", "z1": "z0 + stroke + bore*1.5", "top": "z1 + bore*0.5", "tip": "top + bore*0.35 + stroke*out"},
+ "steps": [
+  {"op": "material.add", "params": {"name": "Cylinder Paint", "preset": "paint", "color": "=color"}},
+  {"op": "material.add", "params": {"name": "Piston Rod", "preset": "chrome", "color": "#dfe3e8"}},
+  {"op": "material.add", "params": {"name": "Bright Steel", "preset": "machined_steel", "color": "#b9bcc0"}},
+  {"op": "material.add", "params": {"name": "Bolt Steel", "preset": "machined_steel", "color": "#8a8d91"}},
+  {"op": "mesh.loft", "params": {"name": "Lower Eye", "sections": [["=-bore*0.36", "=bore*1.1"], ["=-bore*0.33", "=bore*1.16"], ["=bore*0.33", "=bore*1.16"], ["=bore*0.36", "=bore*1.1"]], "level": true, "location": [0, 0, 0], "rotation": [90, 0, 0], "material": "Cylinder Paint", "sides": 48, "hard": 35}},
+  {"op": "mesh.loft", "params": {"name": "Lower Bush", "sections": [["=-bore*0.385", "=bore*0.6"], ["=-bore*0.37", "=bore*0.64"], ["=bore*0.37", "=bore*0.64"], ["=bore*0.385", "=bore*0.6"]], "level": true, "location": [0, 0, 0], "rotation": [90, 0, 0], "material": "Bright Steel", "sides": 40, "hard": 35}},
+  {"op": "mesh.loft", "params": {"name": "Lower Neck", "sections": [{"at": ["=0", "=0", "=bore*0.3"], "size": ["=bore*0.95", "=bore*0.62"]}, {"at": ["=0", "=0", "=z0"], "size": ["=o*0.8", "=o*0.72"]}], "sides": 24, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Cylinder Paint"}},
+  {"op": "mesh.loft", "params": {"name": "Barrel", "sections": [["=z0 - bore*0.06", "=o*0.94"], ["=z0", "=o*1.06"], ["=z0 + bore*0.3", "=o*1.06"], ["=z0 + bore*0.34", "=o"], ["=z1", "=o"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Cylinder Paint", "sides": 56, "hard": 35}},
+  {"op": "mesh.along", "params": {"kind": "weld", "name": "Cap Weld", "points": [{"$repeat": {"k": 32}, "$value": ["=0 + (o*0.5)*cos(k*360/32)", "=0 + (o*0.5)*sin(k*360/32)", "=z0 + bore*0.35"]}], "closed": true, "size": "=bore*0.07"}},
+  {"op": "mesh.loft", "params": {"name": "Gland", "sections": [["=z1 - bore*0.02", "=o*1.02"], ["=z1", "=o*1.2"], ["=top - bore*0.05", "=o*1.2"], ["=top", "=o*1.14"], ["=top", "=bore*0.75"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Cylinder Paint", "sides": 56, "hard": 35}},
+  {"op": "mesh.along", "params": {"kind": "bolts", "name": "Gland Bolts", "points": [{"$repeat": {"k": 8}, "$value": ["=0 + (o*0.5)*cos(k*360/8)", "=0 + (o*0.5)*sin(k*360/8)", "=top"]}], "closed": true, "spacing": "=o*0.39", "size": "=bore*0.075"}},
+  {"op": "mesh.loft", "params": {"name": "Wiper", "sections": [["=top - bore*0.02", "=bore*0.78"], ["=top + bore*0.06", "=bore*0.76"], ["=top + bore*0.09", "=bore*0.68"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Cylinder Paint", "sides": 48, "hard": 35}},
+  {"op": "mesh.loft", "params": {"name": "Rod", "sections": [["=z0 + bore*0.4 + stroke*out", "=bore*0.6"], ["=tip", "=bore*0.6"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Piston Rod", "sides": 48, "hard": 35}},
+  {"op": "mesh.loft", "params": {"name": "Rod Head", "sections": [["=tip - bore*0.1", "=bore*0.78"], ["=tip - bore*0.06", "=bore*0.84"], ["=tip + bore*0.2", "=bore*0.84"]], "level": true, "location": [0, 0, 0], "rotation": [0, 0, 0], "material": "Cylinder Paint", "sides": 40, "hard": 35}},
+  {"op": "mesh.loft", "params": {"name": "Upper Eye", "sections": [["=-bore*0.34", "=bore*1.02"], ["=-bore*0.31", "=bore*1.08"], ["=bore*0.31", "=bore*1.08"], ["=bore*0.34", "=bore*1.02"]], "level": true, "location": [0, 0, "=tip + bore*0.6"], "rotation": [90, 0, 0], "material": "Cylinder Paint", "sides": 48, "hard": 35}},
+  {"op": "mesh.loft", "params": {"name": "Upper Bush", "sections": [["=-bore*0.365", "=bore*0.56"], ["=-bore*0.35", "=bore*0.6"], ["=bore*0.35", "=bore*0.6"], ["=bore*0.365", "=bore*0.56"]], "level": true, "location": [0, 0, "=tip + bore*0.6"], "rotation": [90, 0, 0], "material": "Bright Steel", "sides": 40, "hard": 35}},
+  {"$repeat": {"i": 2}, "op": "mesh.loft", "params": {"name": "Port {i}", "sections": [["=o*0.4", "=bore*0.46"], ["=o*0.5 + bore*0.16", "=bore*0.46"], ["=o*0.5 + bore*0.18", "=bore*0.42"]], "level": true, "location": [0, 0, "=if(i, z1 - bore*0.35, z0 + bore*0.75)"], "rotation": [0, 90, 0], "material": "Cylinder Paint", "sides": 28, "hard": 35}},
+  {"$repeat": {"i": 2}, "$let": {"z": "=if(i, z1 - bore*0.35, z0 + bore*0.75)", "q": "=o*0.5 + bore*0.16"}, "$if": "=hoses", "op": "mesh.along", "params": {"kind": "hose", "name": "Hose {i}", "size": "=bore*0.2", "points": [["=q", 0, "=z"], ["=q + bore*0.6", 0, "=z"], ["=q + bore*(1 + 0.35*i)", "=-bore*0.35*i", "=z - bore*0.5"], ["=q + bore*(0.95 + 0.4*i)", "=-bore*0.45*i", "=z*0.3"], ["=q + bore*(0.9 + 0.4*i)", "=-bore*0.45*i", "=-bore*0.55"]]}},
+  {"$repeat": {"i": 2}, "$let": {"z": "=if(i, z1 - bore*0.35, z0 + bore*0.75)", "q": "=o*0.5 + bore*0.16"}, "$if": "=not hoses", "op": "mesh.along", "params": {"kind": "pipe", "name": "Port Collar {i}", "size": "=bore*0.2", "ends": false, "material": "Bright Steel", "points": [["=q", 0, "=z"], ["=q + bore*0.3", 0, "=z"]]}},
+  {"$if": "=age > 0", "op": "material.wear", "params": {"material": "Cylinder Paint", "amount": "=age"}}
+ ]
+}

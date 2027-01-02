@@ -105,7 +105,7 @@ impl Thing {
     }
 }
 /// Lower-case words of a name, singular: "StreetLamps.002" -> street, lamp.
-fn words(name: &str) -> Vec<String> {
+pub(super) fn words(name: &str) -> Vec<String> {
     let mut out = vec![String::new()];
     let mut before = ' ';
     for c in name.chars() {
@@ -124,7 +124,7 @@ fn words(name: &str) -> Vec<String> {
 const FLYING: &[&str] = &["bird", "cloud", "balloon", "plane", "airplane", "aeroplane", "helicopter", "drone", "ufo", "spaceship", "ship", "rocket", "star", "moon", "sun", "planet", "lamp", "light", "lantern", "chandelier", "ghost", "butterfly", "bee", "insect", "bat", "dragon", "snow", "snowflake", "rain", "leaf", "petal", "feather", "particle", "spark", "smoke", "fire", "flame", "bubble", "kite", "sky", "backdrop", "background", "ceiling", "roof", "picture", "poster", "painting", "sign", "logo", "text", "title", "arrow", "bullet", "ball", "floating", "flying", "hanging", "island", "camera", "window", "curtain", "clock", "ring", "halo", "fish", "whale", "shark", "asteroid", "water", "fog", "glow", "orb", "magic"];
 /// These stand in the ground, or are the ground.
 const PLANTED: &[&str] = &["tree", "rock", "stone", "boulder", "post", "pole", "grass", "plant", "flower", "bush", "mountain", "hill", "building", "house", "tower", "castle", "fence", "wall", "pillar", "column", "root", "cactus", "mushroom", "grave", "tombstone", "bridge", "foundation", "boat", "ship", "island", "snow", "water", "sign", "stake", "sword", "flag"];
-const SURFACES: &[&str] = &["ground", "floor", "terrain", "wall", "room", "ceiling", "backdrop", "background", "sky", "water", "sea", "ocean", "lake", "river", "road", "street", "path", "landscape", "carpet", "rug", "fog", "volume", "domain", "stage", "platform", "base", "grass", "meadow", "lawn", "field", "land", "hill", "mountain", "dune", "pond", "pool", "island", "cliff", "beach", "sand"];
+pub(super) const SURFACES: &[&str] = &["ground", "floor", "terrain", "wall", "room", "ceiling", "backdrop", "background", "sky", "water", "sea", "ocean", "lake", "river", "road", "street", "path", "landscape", "carpet", "rug", "fog", "volume", "domain", "stage", "platform", "base", "grass", "meadow", "lawn", "field", "land", "hill", "mountain", "dune", "pond", "pool", "island", "cliff", "beach", "sand"];
 /// Largest side in metres that is still normal for things of this name.
 const SIZES: &[(&[&str], f32, f32)] = &[
     (&["chair", "stool", "armchair"], 0.4, 1.5), (&["table", "desk"], 0.4, 4.0), (&["bench", "sofa", "couch"], 0.8, 4.0), (&["bed"], 1.2, 2.8), (&["shelf", "bookshelf", "wardrobe", "cupboard", "cabinet"], 0.4, 4.0), (&["door"], 1.6, 4.0), (&["window"], 0.3, 4.0),
@@ -222,7 +222,7 @@ fn oklab([r, g, b]: [f32; 3]) -> [f32; 3] {
     let s = (0.0883025 * r + 0.2817188 * g + 0.6299787 * b).cbrt();
     [0.2104543 * l + 0.7936178 * m - 0.0040721 * s, 1.9779985 * l - 2.4285922 * m + 0.4505937 * s, 0.0259040 * l + 0.7827718 * m - 0.8086758 * s]
 }
-fn cm(x: f32) -> String {
+pub(super) fn cm(x: f32) -> String {
     if x < 0.01 { format!("{:.1} mm", x * 1000.0) } else if x < 1.0 { format!("{:.1} cm", x * 100.0) } else { format!("{x:.2} m") }
 }
 

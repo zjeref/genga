@@ -2,6 +2,7 @@
 
 use crate::*;
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -301,7 +302,15 @@ pub struct PostSettings {
     pub tint: f32,
     /// added to shadows / multiplied into highlights, linear RGB
     pub lift: [f32; 3],
+    /// middle tones, 1 = unchanged
+    pub mid: [f32; 3],
     pub gain: [f32; 3],
+    /// on the finished colours, after the view transform
+    #[serde(skip_serializing_if = "Curves::is_none")]
+    pub curves: Curves,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lut: Option<Arc<ColorTable>>,
+    pub lut_strength: f32,
     /// soft coloured light over the whole picture, like anime compositing
     pub diffusion: f32,
     pub film_grain: f32,
@@ -318,7 +327,7 @@ impl Default for PostSettings {
     fn default() -> Self {
         PostSettings {
             bloom: 0.0, bloom_threshold: 1.0, bloom_radius: 0.08, bloom_color: [1.0; 3], streaks: 0.0, chromatic_aberration: 0.0, lens_distortion: 0.0, vignette: 0.0, sharpen: 0.0,
-            contrast: 0.0, saturation: 0.0, temperature: 0.0, tint: 0.0, lift: [0.0; 3], gain: [1.0; 3], diffusion: 0.0, film_grain: 0.0, paper: 0.0, posterize: 0,
+            contrast: 0.0, saturation: 0.0, temperature: 0.0, tint: 0.0, lift: [0.0; 3], mid: [1.0; 3], gain: [1.0; 3], curves: Curves::default(), lut: None, lut_strength: 1.0, diffusion: 0.0, film_grain: 0.0, paper: 0.0, posterize: 0,
             halftone: 0.0, halftone_scale: 6.0, letterbox: 0.0,
         }
     }
@@ -341,6 +350,12 @@ pub struct Strip {
     pub fade_in: f32,
     #[serde(default)]
     pub fade_out: f32,
+    /// pictures and films: take the green screen away
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<ScreenKey>,
+    /// pictures, films and scenes: their own colours
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grade: Option<Arc<Grade>>,
     #[serde(flatten)]
     pub kind: StripKind,
 }

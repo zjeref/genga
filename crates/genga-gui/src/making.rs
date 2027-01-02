@@ -273,7 +273,7 @@ impl App {
 pub(crate) fn cause(e: &str) -> String {
     let e = e.split_once("failed: ").map_or(e, |x| x.1);
     let e = e.split(". What was finished before is kept in").next().unwrap_or(e);
-    let e = ["picture", "views", "model", "clean", "rig", "moves", "export"].iter().find_map(|s| e.strip_prefix(&format!("{s}: "))).unwrap_or(e);
+    let e = ["picture", "views", "model", "clean", "join", "detail", "rig", "moves", "export"].iter().find_map(|s| e.strip_prefix(&format!("{s}: "))).unwrap_or(e);
     if e.starts_with("it was interrupted") {
         return "It was interrupted: the program was closed. What is finished is kept, and it goes on from there.".into();
     }

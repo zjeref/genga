@@ -34,6 +34,7 @@ pub(super) fn concat(a: &Mesh, b: &Mesh) -> Mesh {
     offsets.extend(b.face_offsets.iter().skip(1).map(|o| o + ac as u32));
     let normals = |m: &Mesh| if m.corner_normals.is_empty() { corner_normals(m).into() } else { m.corner_normals.clone() };
     Mesh {
+        levels: None,
         primitive: None,
         positions: cat(&a.positions, av, &b.positions, bv),
         edges: a.edges.iter().copied().chain(b.edges.iter().map(|e| e.map(|v| v + av as u32))).collect(),
@@ -216,6 +217,7 @@ fn pick(m: &Mesh, faces: &[u32], edges: &[u32], verts: &[u32]) -> Mesh {
         Domain::Corner => &corners,
     };
     Mesh {
+        levels: None,
         primitive: None,
         positions: at(&m.positions, verts),
         edges: edges.iter().map(|e| m.edges[*e as usize].map(|v| find(verts, v))).collect(),

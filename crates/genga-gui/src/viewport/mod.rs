@@ -17,6 +17,7 @@ pub mod panels;
 pub mod parts;
 pub mod pick;
 pub mod sculpt;
+mod relief;
 pub mod select;
 pub mod tools;
 pub mod transform;
@@ -303,7 +304,7 @@ pub struct Viewport {
     pub overlays: Overlays,
     pub toolbar: bool,
     pub sidebar: bool,
-    tab: panels::Tab,
+    pub tab: panels::Tab,
     pub tool: Tool,
     pub(crate) modal: Option<Box<dyn Modal>>,
     /// only these objects are shown

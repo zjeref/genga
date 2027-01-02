@@ -386,6 +386,7 @@ const RENDER: &str = "
     post.temperature Temperature
     post.tint Tint
     post.lift Lift
+    post.mid Midtones
     post.gain Gain
   <
   >- Lens

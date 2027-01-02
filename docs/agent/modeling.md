@@ -71,5 +71,8 @@ A curve with `radius` is a pipe, cable, rail or branch; with `fill` a flat shape
 {"ops": [{"op": "mesh.create", "name": "Roof", "vertices": [[-2, -1.5, 0], [2, -1.5, 0], [2, 1.5, 0], [-2, 1.5, 0], [-2, 0, 1.2], [2, 0, 1.2]], "faces": [[0, 1, 5, 4], [2, 3, 4, 5], [0, 4, 3], [1, 2, 5], [0, 3, 2, 1]], "location": [0, 5, 2.6]}]}
 ```
 
+## Surface and machine parts
+`mesh.emboss` presses a pattern into a surface (cast, hammered, scratches, leather, knurl or a picture), `mesh.along` lays welds, hoses, chains, tracks and bolts along a line or a seam, `mesh.uv_parts` gives all parts clean UVs at the same scale. `recipe.list` has machine parts: diesel engine, hydraulic cylinder, gears, pulley, crawler track and more. To move a machine: `rig.mechanism`, then `scene.check_parts`. The guide `programs` has an example.
+
 ## Check
 `place.overlaps` finds things that run into each other, `place.measure` sizes and distances. In the sheet look for floating objects and gaps.
