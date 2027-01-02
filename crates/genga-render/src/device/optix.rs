@@ -758,6 +758,14 @@ impl Backend for Optix {
         let _c = self.buffers.gpu.enter();
         self.rt().program(&self.buffers.gpu, kernel).map(|_| ())
     }
+    fn can_double(&mut self, width: u32, height: u32) -> Result<()> {
+        let gpu = self.buffers.gpu.clone();
+        let _c = gpu.enter();
+        let mut keep = self.denoiser.take();
+        let r = denoise::load(&mut keep, self.most_denoised_at_once, self.rt(), &self.stream, &self.buffers, (width, height), true, 2);
+        self.denoiser = keep;
+        r
+    }
     fn denoise(&mut self, job: &DenoiseJob) -> Result<bool> {
         let gpu = self.buffers.gpu.clone();
         let _c = gpu.enter();

@@ -15,8 +15,12 @@ pub const WITH_SKIN: u32 = 1;
 pub const WITH_CLEAR: u32 = 2;
 /// fog and smoke
 pub const WITH_MEDIA: u32 = 4;
-/// shadow catchers, toon materials, the Ambient Occlusion node
+/// shadow catchers, toon materials, questions that are only known while a material runs
 pub const WITH_RARE: u32 = 8;
+/// materials that ask what is near them: the Ambient Occlusion node
+pub const WITH_NEARBY: u32 = 16;
+/// rays per question in mirrors
+const FEW: u32 = 3;
 
 /// The ray that is being followed, and its history.
 struct Path {
@@ -92,6 +96,8 @@ const OVER: u32 = 1 << 23;
 
 /// Bits of `InstanceData::sort` and the keys below [`SORT_FIRST`].
 pub const SORT_BITS: u32 = 5;
+/// one more: light that bounces off unseen runs other programs, see `MaterialData::far`
+const UNSEEN: u32 = 1 << SORT_BITS;
 pub const SORT_FIRST: u32 = 4;
 
 /// steps under the skin in one go: sorting the threads after each one costs more than those that wait
@@ -309,9 +315,9 @@ unsafe fn follow<T: Tracer, const F: u32>(p: &Params, tracer: &T, pixel: u32, r:
         } else if hit.instance >= p.lights.first_instance {
             3
         } else {
-            (*p.instances.add(hit.instance as usize)).sort
+            (*p.instances.add(hit.instance as usize)).sort | if r.ray() & RAY_DIFFUSE != 0 { UNSEEN } else { 0 }
         };
-        tracer.reorder(key, SORT_BITS);
+        tracer.reorder(key, SORT_BITS + 1);
         let set = &p.settings;
         let size = v2(p.width as f32, p.height as f32);
         let bounce = r.bounce();
@@ -424,12 +430,14 @@ unsafe fn follow<T: Tracer, const F: u32>(p: &Params, tracer: &T, pixel: u32, r:
             let alpha_rnd = r.rng.next();
             let width = r.width + r.spread * hit.t;
             let ray = r.ray();
+            let given = asked_ahead::<T, F>(p, tracer, inst, &hit, r, rnd);
             let (s, _) = locate(p, inst, &hit, r.d, r.travelled + hit.t, width, ray, bounce, rnd, false);
             let m = &*aligned(p.materials.add(s.material as usize));
-            let c = if m.flags & (MAT_CONSTANT | MAT_VOLUME_ONLY) != 0 {
+            let unseen = ray & RAY_DIFFUSE != 0;
+            let c = if m.flags & (if unseen { MAT_CONSTANT | MAT_VOLUME_ONLY | MAT_FAR_CONSTANT } else { MAT_CONSTANT | MAT_VOLUME_ONLY }) != 0 {
                 constant(p, &s, false)
             } else {
-                program::<T, F>(p, tracer, inst, &hit, r.d, r.travelled + hit.t, width, ray, bounce, rnd, m.start, false)
+                program::<T, F>(p, tracer, inst, &hit, r.d, r.travelled + hit.t, width, ray, bounce, rnd, if unseen { m.far } else { m.start }, false, given)
             };
             let i = &s.input;
 
@@ -646,16 +654,31 @@ unsafe fn step(p: &Params, r: &mut Path, hit: &Hit) -> bool {
     r.walk.steps <= p.settings.walk_steps
 }
 
-/// The answer of a surface program.
+/// The answer of a surface program. `given`: see [`asked_ahead`].
 #[inline(always)]
-unsafe fn program<T: Tracer, const F: u32>(p: &Params, tracer: &T, inst: &InstanceData, hit: &Hit, d: V3, travelled: f32, width: f32, ray: u32, depth: u32, rnd: V2, start: u32, through: bool) -> Closure {
+unsafe fn program<T: Tracer, const F: u32>(p: &Params, tracer: &T, inst: &InstanceData, hit: &Hit, d: V3, travelled: f32, width: f32, ray: u32, depth: u32, rnd: V2, start: u32, through: bool, given: V4) -> Closure {
     unsafe {
-        if F & WITH_RARE == 0 {
-            return surface_program::<T>(p, *hit, d, travelled, width, ray, depth, rnd, start, through);
+        if F & WITH_RARE != 0 {
+            let (mut s, corners) = locate(p, inst, hit, d, travelled, width, ray, depth, rnd, false);
+            detail(p, inst, hit, &mut s, &corners, v2(p.width as f32, p.height as f32));
+            return answered(tracer, s.off, rnd, |answers, known| input_program::<T>(p, s.input, start, through, given, answers, known));
         }
-        let (mut s, corners) = locate(p, inst, hit, d, travelled, width, ray, depth, rnd, false);
-        detail(p, inst, hit, &mut s, &corners, v2(p.width as f32, p.height as f32));
-        answered(tracer, s.off, rnd, |answers, known| input_program::<T>(p, s.input, start, through, answers, known))
+        if F & WITH_NEARBY != 0 {
+            return given_program::<T>(p, *hit, d, travelled, width, ray, depth, rnd, start, through, given);
+        }
+        surface_program::<T>(p, *hit, d, travelled, width, ray, depth, rnd, start, through)
+    }
+}
+/// What the material at `hit` asks about its surroundings. This comes first, while nothing of the surface has
+/// to be kept over the rays. Only what is seen, directly or in a mirror, gets answers.
+#[inline(always)]
+unsafe fn asked_ahead<T: Tracer, const F: u32>(p: &Params, tracer: &T, inst: &InstanceData, hit: &Hit, r: &Path, rnd: V2) -> V4 {
+    unsafe {
+        if F & WITH_NEARBY == 0 || inst.flags & INST_ASKS == 0 || r.ray() & RAY_DIFFUSE != 0 {
+            return V4::splat(1.0);
+        }
+        let (s, _) = locate(p, inst, hit, r.d, 0.0, 0.0, 0, 0, rnd, false);
+        ahead(p, tracer, (*p.materials.add(s.material as usize)).asks, &s, rnd, if r.ray() & RAY_CAMERA != 0 { Question::MANY } else { FEW })
     }
 }
 
@@ -703,7 +726,9 @@ unsafe fn see_through<T: Tracer, const F: u32>(p: &Params, tracer: &T, mut o: V3
                 let c = if m.flags & (MAT_CONSTANT | MAT_VOLUME_ONLY) != 0 {
                     constant(p, &s, !here)
                 } else {
-                    program::<T, F>(p, tracer, inst, &hit, g.dir, hit.t, 0.0, RAY_SHADOW, 0, rnd, if here { m.start } else { m.shadow }, !here)
+                    // where holes or light depend on what is near, the slow kernel is at work
+                    let given = if F & WITH_RARE != 0 { ahead(p, tracer, m.asks, &s, rnd, Question::MANY) } else { V4::splat(1.0) };
+                    program::<T, F>(p, tracer, inst, &hit, g.dir, hit.t, 0.0, RAY_SHADOW, 0, rnd, if here { m.start } else { m.shadow }, !here, given)
                 };
                 if here {
                     let l = &*p.lights.list.add(*p.lights.of_triangle.add((inst.lights + hit.prim) as usize) as usize);

@@ -324,3 +324,37 @@ fn two_hundred_materials_compile_quickly() {
     // a debug build on a busy machine: only a guard against something absurd
     assert!(first.as_millis() < 2000);
 }
+
+/// What the Ambient Occlusion node asks is known before the material runs, unless its inputs change from place
+/// to place; and light that bounces off a surface unseen gets a program without bumps and questions.
+#[test]
+fn questions_are_known_beforehand() {
+    let edges = [["AO", "AO", "P", "Roughness"], ["AO2", "AO", "P", "Metallic"], ["AO3", "AO", "P", "Coat Weight"], ["P", "BSDF", "Out", "Surface"]];
+    let nodes = [("P", "ShaderNodeBsdfPrincipled"), ("AO", "ShaderNodeAmbientOcclusion"), ("AO2", "ShaderNodeAmbientOcclusion"), ("AO3", "ShaderNodeAmbientOcclusion"), ("N", "ShaderNodeTexNoise"), ("B", "ShaderNodeBump"), ("C", "ShaderNodeTexChecker")];
+    let mut t = tree(&nodes, &edges);
+    for (n, d) in [("AO", 0.1), ("AO2", 0.1), ("AO3", 0.5)] {
+        set(&mut t, n, "Distance", d);
+    }
+    let asks = |t: &Tree| {
+        let (s, w) = build(t.clone());
+        assert!(w.is_empty(), "{w:?}");
+        let m = s.materials[0];
+        (m.asks.map_or(0, |at| s.code[at as usize]), m.asks_late, m.far != m.start, m.far_constant.is_some())
+    };
+    // two of them ask the same
+    assert_eq!(asks(&t), (2, false, true, true));
+    t.links.push(Link::from(LinkText(["N", "Fac", "AO3", "Distance"])));
+    assert_eq!(asks(&t), (1, true, true, true));
+    // a bump in front of a colour that changes: far away only the colour is left
+    let t = tree(&nodes, &[["N", "Fac", "B", "Height"], ["B", "Normal", "P", "Normal"], ["N", "Color", "P", "Base Color"], ["P", "BSDF", "Out", "Surface"]]);
+    assert_eq!(asks(&t), (0, false, true, false));
+    // noise leaves out its finest grain there
+    let t = tree(&nodes, &[["N", "Color", "P", "Base Color"], ["P", "BSDF", "Out", "Surface"]]);
+    assert_eq!(asks(&t), (0, false, true, false));
+    // nothing to leave out: one program for both
+    let t = tree(&nodes, &[["C", "Color", "P", "Base Color"], ["P", "BSDF", "Out", "Surface"]]);
+    assert_eq!(asks(&t), (0, false, false, false));
+    // holes that depend on what is near
+    let t = tree(&nodes, &[["AO", "AO", "P", "Alpha"], ["P", "BSDF", "Out", "Surface"]]);
+    assert!(asks(&t).1);
+}

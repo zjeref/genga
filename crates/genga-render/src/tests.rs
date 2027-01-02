@@ -549,9 +549,11 @@ fn smoke_on_the_graphics_card() {
 #[ignore = "needs the graphics card"]
 fn rare_things_on_the_graphics_card() {
     let open = json!({ "textures": { "Base Color": { "node": "ShaderNodeAmbientOcclusion", "output": "Color", "inputs": { "Distance": 1.0 } } } });
+    // the distance changes from place to place: this question is only known while the material runs
+    let late = json!({ "textures": { "Base Color": { "node": "ShaderNodeAmbientOcclusion", "output": "Color", "textures": { "Distance": { "node": "ShaderNodeTexNoise", "output": "Fac" } } } } });
     let drawn = json!({ "node": "GengaToon", "inputs": { "Color": [0.8, 0.2, 0.1, 1] } });
     let fog = json!({ "node": "ShaderNodeVolumeScatter", "inputs": { "Color": [0.8, 0.8, 0.8, 1], "Density": 0.05 } });
-    for (what, material, fog) in [("occlusion", &open, None), ("drawn", &drawn, None), ("occlusion in fog", &open, Some(&fog)), ("drawn in fog", &drawn, Some(&fog))] {
+    for (what, material, fog) in [("occlusion", &open, None), ("occlusion, asked late", &late, None), ("drawn", &drawn, None), ("occlusion in fog", &open, Some(&fog)), ("drawn in fog", &drawn, Some(&fog))] {
         let mut j = json!({ "size": [48, 32], "samples": 256, "bounces": 3, "world": [0.4, 0.5, 0.7], "camera": { "location": [0, -5, 3], "target": [0, 0, 0.4], "data": { "lens": 50 } },
             "lights": [{ "type": "POINT", "location": [2, -2, 3], "data": { "energy": 200, "shadow_soft_size": 0.2 } }],
             "objects": [{ "type": "cube", "scale": [0.5, 0.5, 0.5], "location": [0, 0, 0.5], "material": material }, { "type": "plane", "scale": [6, 6, 1], "material": open }] });
@@ -570,6 +572,38 @@ fn rare_things_on_the_graphics_card() {
                 assert!(of(&got).distance(of(&want)) < 0.02, "{what}, {d:?}, {block}: {} instead of {}", of(&got), of(&want));
             }
         }
+    }
+}
+
+/// Each kind of material has a kernel of its own; the processor must have them all.
+#[test]
+fn every_kernel_on_the_processor() {
+    let ao = |more: Value| { let mut n = json!({ "node": "ShaderNodeAmbientOcclusion", "output": "Color" }); n.as_object_mut().unwrap().extend(more.as_object().unwrap().clone()); json!({ "textures": { "Base Color": n } }) };
+    let plain = json!({ "inputs": { "Base Color": [1, 1, 1, 1] } });
+    let skin = json!({ "inputs": { "Base Color": [1, 1, 1, 1], "Subsurface Weight": 1.0 } });
+    let corners = ao(json!({ "inputs": { "Distance": 2.0 } }));
+    let late = ao(json!({ "textures": { "Distance": { "node": "ShaderNodeTexNoise", "output": "Fac" } } }));
+    let fog = json!({ "node": "ShaderNodeVolumeScatter", "inputs": { "Density": 0.02 } });
+    // how bright the floor is right beside a wall
+    let of = |material: &Value, fog: Option<&Value>| {
+        let mut j = json!({ "size": [16, 16], "samples": 64, "bounces": 1, "world": [1, 1, 1], "camera": { "location": [0, -0.6, 3], "target": [0, -0.6, 0], "data": { "lens": 120 } },
+            // endless fog swallows the light of the sky
+            "lights": [{ "type": "POINT", "location": [0, -1.5, 2], "data": { "energy": 100, "shadow_soft_size": 0.2 } }],
+            "objects": [{ "type": "plane", "scale": [6, 6, 1], "material": material }, { "type": "plane", "scale": [6, 1, 1], "location": [0, 0, 1], "rotation": [90, 0, 0], "material": plain }] });
+        if let Some(f) = fog { j["world_volume"] = f.clone() }
+        let s = scene(j);
+        let mut r = Renderer::new(Device::Cpu).unwrap();
+        r.sync(&s).unwrap();
+        let c = r.render(&View { width: 16, height: 16, ..View::of(&s).unwrap() }, &s.scene.render, &mut |_| true).unwrap().color;
+        c.iter().map(|c| c[0]).sum::<f32>() / c.len() as f32
+    };
+    let white = of(&plain, None);
+    assert!(white > 0.3, "{white}");
+    for (what, material, fog) in [("skin", &skin, None), ("corners", &corners, None), ("asked late", &late, None), ("fog", &plain, Some(&fog)), ("corners in fog", &corners, Some(&fog))] {
+        let v = of(material, fog);
+        assert!(v.is_finite() && v > 0.05, "{what}: {v}");
+        // dirt in corners: darker beside the wall
+        assert!(!what.starts_with("corners") || v < white * 0.9, "{what}: {v} beside a wall, {white} without the question");
     }
 }
 

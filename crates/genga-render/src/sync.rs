@@ -190,15 +190,17 @@ impl Synced {
                     volume: m.volume.unwrap_or(!0),
                     shadow: m.shadow.unwrap_or(0),
                     // a brushed one needs its tangent: the shader brings it
-                    flags: flag(m.constant.is_some_and(|c| c.anisotropic == 0.0), MAT_CONSTANT) | flag(m.shadow.is_some(), MAT_CLEAR) | flag(m.is_toon, MAT_TOON) | flag(m.backface_culling, MAT_CULL) | flag(m.emission > 0.0, MAT_EMITS) | flag(empty, MAT_VOLUME_ONLY) | flag(m.volume.is_some() && m.medium.is_none(), MAT_THICK_STEPS) | style(i) | flag(over(i), MAT_OVER),
+                    flags: flag(m.constant.is_some_and(|c| c.anisotropic == 0.0), MAT_CONSTANT) | flag(m.shadow.is_some(), MAT_CLEAR) | flag(m.is_toon, MAT_TOON) | flag(m.backface_culling, MAT_CULL) | flag(m.emission > 0.0, MAT_EMITS) | flag(empty, MAT_VOLUME_ONLY) | flag(m.volume.is_some() && m.medium.is_none(), MAT_THICK_STEPS) | style(i) | flag(over(i), MAT_OVER) | flag(m.far_constant.is_some_and(|c| c.anisotropic == 0.0), MAT_FAR_CONSTANT),
                     solid: km::v4(s[0], s[1], s[2], s[3]),
                     index: index(i),
                     medium: m.medium.unwrap_or_default(),
-                    pad: 0,
+                    far: m.far,
+                    asks: m.asks.unwrap_or(!0),
+                    pad: [0; 3],
                 }
             })
             .collect();
-        let closures: Vec<Closure> = infos.iter().map(|m| m.constant.unwrap_or(Closure::DEFAULT)).collect();
+        let closures: Vec<Closure> = infos.iter().map(|m| m.constant.or(m.far_constant).unwrap_or(Closure::DEFAULT)).collect();
         let materials = self.put(d, MATERIALS, &table)?;
         let closures = self.put(d, CLOSURES, &closures)?;
         let clear: Vec<bool> = infos.iter().map(|m| m.may_be_transparent || m.volume.is_some() || (m.emission > 0.0 && m.constant.is_none_or(|c| is_covered(&c)))).collect();
@@ -227,7 +229,7 @@ impl Synced {
         let mut place = Vec::with_capacity(scene.instances.len() + scene.lights.len());
         let mut glowing = vec![];
         let sort = sort_keys(infos);
-        let (mut any_clear, mut any_catcher, mut any_volume, mut any_skin, mut any_rare, mut any_over) = (false, false, false, false, false, false);
+        let (mut any_clear, mut any_catcher, mut any_volume, mut any_skin, mut any_rare, mut any_nearby, mut any_over) = (false, false, false, false, false, false, false);
         self.traced = false;
         for (k, i) in scene.instances.iter().enumerate() {
             let slot = mesh_of[k];
@@ -245,7 +247,8 @@ impl Synced {
             let mine = &slot_table[first as usize..(first + count) as usize];
             any_volume |= mine.iter().any(|m| infos[*m as usize].volume.is_some());
             any_skin |= mine.iter().any(|m| infos[*m as usize].has_subsurface);
-            any_rare |= mine.iter().any(|m| infos[*m as usize].is_toon || infos[*m as usize].traces_rays);
+            any_rare |= mine.iter().any(|m| infos[*m as usize].is_toon || infos[*m as usize].asks_late);
+            any_nearby |= mine.iter().any(|m| infos[*m as usize].traces_rays);
             let mut mask = i.visibility.0 & 15;
             if i.visibility.has(Visibility::SHADOW) {
                 mask |= if is_clear { SEE_SHADOW_CLEAR } else { SEE_SHADOW } as u8;
@@ -280,7 +283,7 @@ impl Synced {
                 mesh: slot,
                 slots: first,
                 slot_count: count,
-                flags: if catcher { INST_CATCHER } else { 0 } | if i.visibility.has(Visibility::HOLDOUT) { INST_HOLDOUT } else { 0 },
+                flags: if catcher { INST_CATCHER } else { 0 } | if i.visibility.has(Visibility::HOLDOUT) { INST_HOLDOUT } else { 0 } | if mine.iter().any(|m| infos[*m as usize].asks.is_some()) { INST_ASKS } else { 0 },
                 lights: !0,
                 random: i.random,
                 pass_index: i.pass_index as f32,
@@ -352,7 +355,7 @@ impl Synced {
         let textured_light = self.lit_by.glowing.iter().any(|g| g.3.iter().any(|g| g.textured && g.radiance.x > 0.0));
         let clear_shadows = any_clear || any_volume || textured_light;
         let flag = |b: bool, f: u32| if b { f } else { 0 };
-        p.settings.flags = flag(clear_shadows, SET_CLEAR_SHADOWS) | flag(any_volume, SET_VOLUMES) | flag(thick_sky, SET_THICK_STEPS) | flag(any_catcher, SET_CATCHERS) | flag(clear_shadows || any_skin, SET_RICH) | flag(any_catcher || any_rare, SET_RARE) | flag(any_over, SET_OVER);
+        p.settings.flags = flag(clear_shadows, SET_CLEAR_SHADOWS) | flag(any_volume, SET_VOLUMES) | flag(thick_sky, SET_THICK_STEPS) | flag(any_catcher, SET_CATCHERS) | flag(clear_shadows || any_skin, SET_RICH) | flag(any_catcher || any_rare, SET_RARE) | flag(any_nearby, SET_NEARBY) | flag(any_over, SET_OVER);
         p.settings.time = scene.time;
         p.settings.frame = scene.frame;
         Ok(p)

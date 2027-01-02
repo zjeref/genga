@@ -58,3 +58,5 @@ Is the subject the brightest or most coloured thing? Does something grow out of 
 {"ops": [{"op": "render.settings", "engine": "PATH", "samples": 256, "denoise": true}]}
 ```
 64 samples are a draft, 128 to 512 good, more only for glass and dark rooms. `genga_render` takes the same values for one picture.
+
+`"upscale": true` for one picture, or `"upscale": "ON"` in `render.settings`, is 10 to 20 times faster in PATH on an NVIDIA RTX card (FAST: about twice): a quarter of the pixels is traced, in PATH with an eighth of the samples, and the AI draws the full size. Films do that by themselves. Thin ropes, small print and fine grain get a little softer, so leave it off (`AUTO`) for the one picture that counts.

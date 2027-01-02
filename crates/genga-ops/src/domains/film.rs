@@ -55,12 +55,22 @@ pub struct Look {
     pub engine: Option<Engine>,
     pub samples: Option<u32>,
     pub motion_blur: Option<bool>,
+    /// see [`RenderSettings::upscale`]
+    pub upscale: Option<bool>,
+    /// these are the pictures of a film: upscale unless somebody says no. [`render`] sets it
+    pub(super) moving: bool,
 }
 impl Look {
     fn of(&self, r: &RenderSettings) -> RenderSettings {
         let mut r = r.clone();
         r.engine = self.engine.unwrap_or(r.engine);
         r.samples = self.samples.unwrap_or(r.samples).max(1);
+        r.upscale = match (self.upscale, r.upscale) {
+            (Some(true), _) => Upscale::On,
+            (Some(false), _) => Upscale::Off,
+            (None, Upscale::Auto) if self.moving => Upscale::On,
+            (None, u) => u,
+        };
         r.use_motion_blur = self.motion_blur.unwrap_or(r.use_motion_blur) && r.engine != Engine::Solid && r.motion_blur_steps > 1 && r.motion_blur_shutter > 0.0;
         r
     }
@@ -774,7 +784,7 @@ fn attempt(doc: &Doc, o: &Film, renderer: &mut Renderer, watch: &Arc<Watch>, pro
         let speed = if p.fps > 0.0 { format!(", {:.1} fps", p.fps) } else { String::new() };
         !watch.cancel.load(Relaxed) && progress((part / total as f32).min(0.999), &format!("frame {} of {total}{speed}{left}", (p.done + 1).min(total)))
     };
-    report.held = run(&doc, &frames, (w, h), &o.look, clear, renderer, &sh, &mut ask, sink)?;
+    report.held = run(&doc, &frames, (w, h), &Look { moving: true, ..o.look.clone() }, clear, renderer, &sh, &mut ask, sink)?;
     (report.encoder, report.sound) = encoded.into_inner().unwrap();
     report.took_seconds = start.elapsed().as_secs_f32();
     report.average_fps = total as f32 / report.took_seconds.max(1e-3);
@@ -810,4 +820,14 @@ pub fn pictures(doc: &Doc, frames: &[f32], size: (u32, u32), look: &Look, render
         Ok(())
     })?;
     Ok((out.into_inner().unwrap(), sh.notes.take()))
+}
+
+#[cfg(test)]
+#[test]
+fn films_are_upscaled_unless_somebody_says_no() {
+    let of = |asked: Option<bool>, scene: Upscale, moving: bool| Look { upscale: asked, moving, ..Default::default() }.of(&RenderSettings { upscale: scene, ..Default::default() }).upscale;
+    use Upscale::*;
+    assert_eq!((of(None, Auto, true), of(None, Auto, false)), (On, Auto));
+    assert_eq!((of(None, Off, true), of(None, On, false)), (Off, On));
+    assert_eq!((of(Some(false), On, true), of(Some(true), Off, true)), (Off, On));
 }

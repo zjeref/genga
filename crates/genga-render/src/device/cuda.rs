@@ -565,6 +565,12 @@ impl Backend for Cuda {
         })
     }
     /// OptiX does this; it works on the same buffers.
+    fn can_double(&mut self, width: u32, height: u32) -> Result<()> {
+        let gpu = self.buffers.gpu.clone();
+        let _c = gpu.enter();
+        let rt = optix::Rt::of(&gpu).map_err(|why| Error::unsupported(format!("the AI denoiser needs OptiX: {why}")))?;
+        denoise::load(&mut self.denoiser, denoise::MOST_PIXELS, rt, &self.stream, &self.buffers, (width, height), true, 2)
+    }
     fn denoise(&mut self, job: &DenoiseJob) -> Result<bool> {
         let gpu = self.buffers.gpu.clone();
         let _c = gpu.enter();

@@ -19,12 +19,12 @@ impl Camera {
     pub fn ray(&self, pixel: V2, size: V2, lens: Option<V2>) -> CameraRay {
         let ndc = v2(pixel.x / size.x * 2.0 - 1.0, 1.0 - pixel.y / size.y * 2.0);
         let c = v2(ndc.x * self.half.x + self.shift.x, ndc.y * self.half.y + self.shift.y);
-        let across = 2.0 * self.half.y / size.y;
+        let across = 2.0 * self.half.y / size.y * self.detail;
         if self.kind == CAMERA_PANO {
             // the whole picture is 360 by 180 degrees; the middle looks along -Z
             let (lon, lat) = (ndc.x * PI, ndc.y * PI * 0.5);
             let d = v3(sin(lon) * cos(lat), sin(lat), -cos(lon) * cos(lat));
-            return CameraRay { o: self.to_world.point(V3::ZERO), d: self.to_world.vector(d).normalize(), near: self.clip_start, far: self.clip_end, width: 0.0, spread: PI / size.y };
+            return CameraRay { o: self.to_world.point(V3::ZERO), d: self.to_world.vector(d).normalize(), near: self.clip_start, far: self.clip_end, width: 0.0, spread: PI / size.y * self.detail };
         }
         let ortho = self.kind == CAMERA_ORTHO;
         let (mut o, mut d) = if ortho { (v3(c.x, c.y, 0.0), v3(0.0, 0.0, -1.0)) } else { (V3::ZERO, v3(c.x, c.y, -1.0)) };

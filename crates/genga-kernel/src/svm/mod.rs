@@ -273,7 +273,7 @@ impl Vm {
                     op::NOISE => {
                         let v = self.v(0);
                         let k = self.f(2);
-                        let f = noise::Fractal { kind: p & 7, dims: (p >> 3 & 3) + 1, normalize: p & 32 != 0, detail: self.f(3), roughness: self.f(4), lacunarity: self.f(5), offset: self.f(6), gain: self.f(7) };
+                        let f = noise::Fractal { kind: p & 7, dims: (p >> 3 & 3) + 1, normalize: p & 32 != 0, seen: if p & 0x80 != 0 { noise::SEEN_FAR } else { !0 }, detail: self.f(3), roughness: self.f(4), lacunarity: self.f(5), offset: self.f(6), gain: self.f(7) };
                         // 1D noise runs along W
                         let q = if f.dims == 1 { v4(self.f(1), 0.0, 0.0, 0.0) } else { v.extend(self.f(1)) } * k;
                         let color = p & 64 != 0;
@@ -515,7 +515,7 @@ impl Vm {
                     op::OPENNESS => {
                         let (n, d) = (self.dir(0, s.normal), self.f(1));
                         self.next(2, 0);
-                        let r = probe.openness(s.position, if p & 0x8000 != 0 { -n } else { n }, d, p & 0x7fff, s.rnd);
+                        let r = probe.openness(s.position, if p & 0x8000 != 0 { -n } else { n }, d, p & 0xff, s.rnd, p >> 8 & 7);
                         self.set(out, r);
                     }
                     op::LIGHT => {
@@ -746,7 +746,7 @@ pub unsafe fn world(p: &Programs, start: u32, dir: V3, input: &ShadeInput) -> V3
     let s = ShadeInput { position: dir, normal: -dir, geo_normal: -dir, incoming: -dir, object_position: dir, object_normal: -dir, generated: dir, ..*input };
     unsafe {
         let mut vm = Vm::new(p, start, input.rnd.x);
-        vm.run_apart(&s, &Questions::new(V4::splat(1.0), Questions::MOST));
+        vm.run_apart(&s, &Questions::new(V4::splat(1.0), V4::splat(1.0), Questions::MOST));
         vm.v(0)
     }
 }
@@ -755,7 +755,7 @@ pub unsafe fn world(p: &Programs, start: u32, dir: V3, input: &ShadeInput) -> V3
 pub unsafe fn medium(p: &Programs, start: u32, input: &ShadeInput) -> Medium {
     unsafe {
         let mut vm = Vm::new(p, start, input.rnd.x);
-        vm.run_apart(input, &Questions::new(V4::splat(1.0), Questions::MOST));
+        vm.run_apart(input, &Questions::new(V4::splat(1.0), V4::splat(1.0), Questions::MOST));
         let sane = |v: V3| v.map(|x| clamp(x, 0.0, 1e9));
         Medium { absorption: sane(vm.v(0)), scattering: sane(vm.v(1)), anisotropy: clamp(vm.f(2), -0.99, 0.99), emission: sane(vm.v(3)) }
     }

@@ -234,7 +234,7 @@ fn plain(s: &Session) -> Doc {
 /// The moving shot as Genga draws it, without sound and words.
 fn moving(s: &mut Session, c: &Clip, way: &Way) -> Result<()> {
     let part = c.file.replace(".mp4", ".part.mp4");
-    let o = film::Film { path: Some(part.clone()), frame_start: Some(c.take.frames[0] as i32), frame_end: Some(c.take.frames[1] as i32), frame_step: way.step, width: Some(way.size.0), height: Some(way.size.1), look: film::Look { engine: way.engine, samples: Some(way.samples), motion_blur: (way.quality != Quality::Final).then_some(false) }, sound: false, quality: Some(14), ..Default::default() };
+    let o = film::Film { path: Some(part.clone()), frame_start: Some(c.take.frames[0] as i32), frame_end: Some(c.take.frames[1] as i32), frame_step: way.step, width: Some(way.size.0), height: Some(way.size.1), look: film::Look { engine: way.engine, samples: Some(way.samples), motion_blur: (way.quality != Quality::Final).then_some(false), ..Default::default() }, sound: false, quality: Some(14), ..Default::default() };
     let d = plain(s);
     let r = with_renderer(s, |_, r, tell| film::render(&d, &o, r, &Default::default(), tell))?;
     // said once, when the shots are put together
@@ -253,7 +253,7 @@ fn rename(s: &Session, from: &str, to: &str) -> Result<()> {
 /// The drawing that stands for a shot; painted when somebody can.
 fn key(s: &mut Session, t: &Story, c: &Clip, way: &Way) -> Result<()> {
     let d = plain(s);
-    let img = with_renderer(s, |_, r, tell| film::pictures(&d, &[c.take.frame], way.size, &film::Look { engine: way.engine, samples: Some(way.samples), motion_blur: Some(false) }, r, &mut |x| tell(x * 0.3, "")))?.0.remove(0);
+    let img = with_renderer(s, |_, r, tell| film::pictures(&d, &[c.take.frame], way.size, &film::Look { engine: way.engine, samples: Some(way.samples), motion_blur: Some(false), ..Default::default() }, r, &mut |x| tell(x * 0.3, "")))?.0.remove(0);
     let img = image::DynamicImage::ImageRgba8(img).into_rgb8();
     if !way.painted { save(s, &img, &c.file)?; return Ok(()) }
     let raw = c.file.replace(".png", "_drawn.png");

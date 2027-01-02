@@ -90,6 +90,13 @@ pub struct MaterialInfo {
     pub has_subsurface: bool,
     /// asks the scene while shading: Ambient Occlusion
     pub traces_rays: bool,
+    /// and some of it is only known while the program runs, or its holes or its light depend on it
+    pub asks_late: bool,
+    /// what it always asks, index into `code`, see `genga_kernel::integrator::ahead`
+    pub asks: Option<u32>,
+    /// the program for light that bounces off it unseen, and its result if that is the same everywhere
+    pub far: u32,
+    pub far_constant: Option<Closure>,
     pub backface_culling: bool,
     /// looks different at another time without anybody changing it
     pub moves: bool,
@@ -157,6 +164,9 @@ struct Compiled {
     images: Vec<u32>,
     /// surface, transparency for shadow rays, medium
     surface: Vec<u32>,
+    /// `surface` without bumps and questions, if that differs
+    far: Option<Vec<u32>>,
+    asks: Option<Vec<u32>>,
     shadow: Option<Vec<u32>>,
     volume: Option<Vec<u32>>,
     /// emitted light, while its average is not known
@@ -170,17 +180,22 @@ impl Compiled {
         Arc::ptr_eq(&self.material, m) && self.warnings.is_empty() && self.groups.iter().all(|(n, g)| scene.node_groups.get(n).is_some_and(|h| Arc::ptr_eq(g, h)))
     }
 }
-const NO_INFO: MaterialInfo = MaterialInfo { start: 0, constant: None, volume: None, medium: None, may_be_transparent: false, shadow: None, emission: 0.0, is_toon: false, has_subsurface: false, traces_rays: false, backface_culling: false, moves: false, bounds: false, cut: None };
+const NO_INFO: MaterialInfo = MaterialInfo { start: 0, constant: None, volume: None, medium: None, may_be_transparent: false, shadow: None, emission: 0.0, is_toon: false, has_subsurface: false, traces_rays: false, asks_late: false, asks: None, far: 0, far_constant: None, backface_culling: false, moves: false, bounds: false, cut: None };
 
 /// The medium of a volume program that depends on nothing but its own numbers.
 fn steady(f: &Flow, code: Option<&[u32]>) -> Option<Medium> {
     let p = Programs { code: code?.as_ptr(), images: std::ptr::null() };
     matches!(f, Flow::End { args, .. } if args.iter().all(|a| a.is_constant())).then(|| unsafe { svm::medium(&p, 0, &ShadeInput::NEUTRAL) })
 }
+/// The result of a surface program that depends on nothing.
+fn unchanging(f: &Flow, code: Option<&[u32]>) -> Option<Closure> {
+    let p = Programs { code: code?.as_ptr(), images: std::ptr::null() };
+    matches!(f, Flow::End { args, .. } if args.iter().all(|a| a.is_constant())).then(|| unsafe { svm::surface(&p, 0, &ShadeInput::NEUTRAL, &NoProbe) })
+}
 fn compile(material: &Arc<Material>, groups: &IndexMap<String, Arc<NodeGroup>>, slot: &dyn Fn(&ImageKey) -> Option<u32>) -> Compiled {
     let mut l = Lower::new(&material.node_tree, groups, slot);
     let mut info = MaterialInfo { backface_culling: material.use_backface_culling, ..NO_INFO };
-    let (mut surface, mut shadow, mut volume, mut shine) = (None, None, None, None);
+    let (mut surface, mut shadow, mut volume, mut shine, mut asks) = (None, None, None, None, None);
     if let Some(out) = l.output_node(0, "ShaderNodeOutputMaterial") {
         let (flow, light, passing, traits) = l.surface(out);
         let medium = l.volume(out);
@@ -188,11 +203,10 @@ fn compile(material: &Arc<Material>, groups: &IndexMap<String, Arc<NodeGroup>>, 
         info.moves = l.b.reads(svm::input::SECONDS) || l.b.reads(svm::input::FRAME);
         surface = l.b.finish(&flow);
         info.traces_rays = l.b.traces_rays;
-        if let (Some(code), Flow::End { args, .. }) = (&surface, &flow) {
-            if args.iter().all(|a| a.is_constant()) {
-                let p = Programs { code: code.as_ptr(), images: std::ptr::null() };
-                info.constant = Some(unsafe { svm::surface(&p, 0, &ShadeInput::NEUTRAL, &NoProbe) });
-            }
+        info.constant = unchanging(&flow, surface.as_deref());
+        info.asks_late = l.asks_late || passing.into_iter().chain([light]).any(|v| l.b.made_of(&[v]).1 & 1 << svm::op::OPENNESS != 0);
+        if !l.asks.is_empty() {
+            asks = Some(std::iter::once(l.asks.len() as u32).chain(l.asks.iter().flatten().copied()).collect());
         }
         let value = |v| Flow::End { op: svm::op::END_VALUE, p: 0, args: vec![v] };
         info.cut = passing.filter(|_| !traits.adds_clear).and_then(|v| {
@@ -231,11 +245,22 @@ fn compile(material: &Arc<Material>, groups: &IndexMap<String, Arc<NodeGroup>>, 
     if l.broken || surface.is_none() {
         return Compiled { material: material.clone(), groups: used_groups, images: vec![], warnings, ..magenta(material) };
     }
+    let mut far = None;
+    if info.constant.is_none() && !info.is_toon {
+        let mut l = Lower::new_far(&material.node_tree, groups, slot);
+        if let Some(out) = l.output_node(0, "ShaderNodeOutputMaterial") {
+            let flow = l.surface(out).0;
+            far = l.b.finish(&flow).filter(|c| !l.broken && Some(c) != surface.as_ref());
+            info.far_constant = unchanging(&flow, far.as_deref());
+        }
+    }
     Compiled {
         material: material.clone(),
         groups: used_groups,
         images,
         surface: surface.unwrap(),
+        far,
+        asks,
         shadow: shadow.flatten(),
         volume: volume.flatten(),
         shine: shine.flatten(),
@@ -252,7 +277,7 @@ fn magenta(material: &Arc<Material>) -> Compiled {
     let flow = Flow::End { op: svm::op::END_SIMPLE, p: CLOSURE_EMISSION, args: vec![none, zero, one, pink, zero, none, zero, one, zero, zero, zero, zero, zero, zero, zero] };
     // too weak to matter as a lamp: a mistake must not light the room
     let info = MaterialInfo { constant: Some(c), backface_culling: material.use_backface_culling, ..NO_INFO };
-    Compiled { material: material.clone(), groups: vec![], images: vec![], surface: b.finish(&flow).unwrap(), shadow: None, volume: None, shine: None, info, warnings: vec![] }
+    Compiled { material: material.clone(), groups: vec![], images: vec![], surface: b.finish(&flow).unwrap(), far: None, asks: None, shadow: None, volume: None, shine: None, info, warnings: vec![] }
 }
 /// Average light a program gives off, over a patch of picture and space.
 fn average_shine(code: &[u32], images: &[ImageDesc]) -> f32 {
@@ -345,6 +370,8 @@ impl ShaderSet {
             for c in self.compiled.values().chain(&self.plain) {
                 let mut info = c.info;
                 info.start = put(&c.surface);
+                info.far = c.far.as_ref().map_or(info.start, |c| put(c));
+                info.asks = c.asks.as_ref().map(|c| put(c));
                 info.volume = c.volume.as_ref().map(|c| put(c));
                 info.shadow = c.shadow.as_ref().map(|c| put(c));
                 info.may_be_transparent = info.shadow.is_some();

@@ -225,8 +225,9 @@ pub struct Medium {
 
 /// Rays a node may need (Ambient Occlusion). The integrator implements it with the real scene.
 pub trait Probe {
-    /// 1 = nothing near, 0 = fully covered, for `samples` rays over the hemisphere around `n`
-    unsafe fn openness(&self, p: V3, n: V3, distance: f32, samples: u32, rnd: V2) -> f32;
+    /// 1 = nothing near, 0 = fully covered, for `samples` rays over the hemisphere around `n`.
+    /// `slot`: number of the question, from 1, if it is one of those that were known in advance; else 0
+    unsafe fn openness(&self, p: V3, n: V3, distance: f32, samples: u32, rnd: V2, slot: u32) -> f32;
     /// Light that arrives at a surface facing `n`, for "Shader to RGB": what a white diffuse surface and
     /// a white glossy one of this `roughness` would show towards `v`. Best answered with the real
     /// lights and shadows but without noise; the default is a soft lamp from the upper left.
@@ -239,10 +240,12 @@ pub trait Probe {
         (V3::splat(max(n.dot(l), 0.0)), V3::splat(shine))
     }
 }
-/// A program on a graphics card cannot trace rays itself, see `integrator::surface_program`: it gets the
-/// answers that are known already, notes the first question without one and goes on as if all was open. The
-/// caller traces the rays and runs it again.
+/// A program on a graphics card cannot trace rays itself, see `integrator::surface_program`. Nearly all its
+/// questions are known before it runs (`given`, see `integrator::ahead`). For others it gets the answers that
+/// are known already, notes the first question without one and goes on as if all was open. The caller traces
+/// the rays and runs it again.
 pub struct Questions {
+    pub given: V4,
     pub answers: V4,
     /// how many answers there are; further questions than `MOST` are not noted
     pub known: u32,
@@ -258,23 +261,34 @@ pub struct Question {
     pub distance: f32,
     pub samples: u32,
 }
+impl Question {
+    pub const MANY: u32 = 16;
+    #[inline(always)]
+    pub fn at_most(self, rays: u32) -> Question {
+        Question { samples: if self.samples > rays { rays } else { self.samples }, ..self }
+    }
+}
 impl Questions {
     pub const MOST: u32 = 4;
     #[inline(always)]
-    pub fn new(answers: V4, known: u32) -> Questions {
-        Questions { answers, known, asked: Cell::new(0), next: Cell::new(Question { p: V3::ZERO, n: V3::ZERO, distance: 0.0, samples: 0 }) }
+    pub fn new(given: V4, answers: V4, known: u32) -> Questions {
+        Questions { given, answers, known, asked: Cell::new(0), next: Cell::new(Question { p: V3::ZERO, n: V3::ZERO, distance: 0.0, samples: 0 }) }
     }
 }
 impl Probe for Questions {
     #[inline(always)]
-    unsafe fn openness(&self, p: V3, n: V3, distance: f32, samples: u32, _: V2) -> f32 {
+    unsafe fn openness(&self, p: V3, n: V3, distance: f32, samples: u32, _: V2, slot: u32) -> f32 {
+        let one = |v: &V4, k: u32| match k { 0 => v.x, 1 => v.y, 2 => v.z, _ => v.w };
+        if slot > 0 {
+            return one(&self.given, slot - 1);
+        }
         let k = self.asked.get();
         self.asked.set(k + 1);
         if k < self.known {
-            return match k { 0 => self.answers.x, 1 => self.answers.y, 2 => self.answers.z, _ => self.answers.w };
+            return one(&self.answers, k);
         }
         if k == self.known && k < Self::MOST {
-            self.next.set(Question { p, n, distance, samples: if samples < 1 { 1 } else if samples > 16 { 16 } else { samples } });
+            self.next.set(Question { p, n, distance, samples: if samples < 1 { 1 } else if samples > Question::MANY { Question::MANY } else { samples } });
         }
         1.0
     }
@@ -283,7 +297,7 @@ impl Probe for Questions {
 pub struct NoProbe;
 impl Probe for NoProbe {
     #[inline(always)]
-    unsafe fn openness(&self, _: V3, _: V3, _: f32, _: u32, _: V2) -> f32 {
+    unsafe fn openness(&self, _: V3, _: V3, _: f32, _: u32, _: V2, _: u32) -> f32 {
         1.0
     }
 }

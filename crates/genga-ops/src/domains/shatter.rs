@@ -88,6 +88,7 @@ fn shatter(s: &mut Session, p: Shatter) -> Result<Value> {
     let (first, last) = (s.doc.scene.frame_start as f32, s.doc.scene.frame_end as f32);
     let mut out = vec![];
     let mut shown: Vec<String> = vec![];
+    let mut centres = std::collections::HashMap::new();
     let mut moment = first;
     for (k, name) in list.iter().enumerate() {
         s.progress(k as f32 / list.len() as f32 * 0.7, "breaking")?;
@@ -150,6 +151,11 @@ fn shatter(s: &mut Session, p: Shatter) -> Result<Value> {
         // ---- new objects
         let (speed, spin) = match before { Some(m) => carried(&m, &to_world, s.doc.scene.fps), None => (Vec3::ZERO, Vec3::ZERO) };
         let middle = to_world.transform_point3(mesh.bounds().center());
+        // the pieces keep the coordinates of the whole thing, or the patterns in its material (bricks, wood)
+        // would jump in the moment it breaks
+        let (size, turned, origin) = to_world.to_scale_rotation_translation();
+        let (size, turned, origin) = if to_world.matrix3.determinant() > 0.0 && Affine3A::from_scale_rotation_translation(size, turned, origin).abs_diff_eq(to_world, 1e-4) { (size, turned.normalize(), origin) } else { (Vec3::ONE, Quat::IDENTITY, middle) };
+        let to_own = Affine3A::from_scale_rotation_translation(size, turned, origin).inverse();
         let from = at.unwrap_or(middle);
         let push = p.force.unwrap_or(0.0);
         let reach = b.size().length().max(1e-6) * 0.35;
@@ -163,7 +169,7 @@ fn shatter(s: &mut Session, p: Shatter) -> Result<Value> {
         for (i, mut m) in pieces.into_iter().enumerate() {
             let v = self::volume(&m).abs();
             let c = centre(&m);
-            m.positions = m.positions.iter().map(|q| *q - c).collect();
+            m.positions = m.positions.iter().map(|q| to_own.transform_point3(*q)).collect();
             // broken edges are sharp, whatever the outside is like
             let broken: Vec<u32> = m.materials.iter().enumerate().filter(|(_, x)| x.as_deref() == Some(INSIDE)).map(|(i, _)| i as u32).collect();
             let new: Vec<bool> = (0..m.face_count()).map(|f| broken.contains(&m.material_of(f))).collect();
@@ -174,7 +180,8 @@ fn shatter(s: &mut Session, p: Shatter) -> Result<Value> {
             for x in &mut m.materials { if x.as_deref() == Some(INSIDE) { *x = inside.clone().or_else(|| outside.clone()) } }
             let n = unique_name(&format!("{name} Piece {:03}", i + 1), |n| s.doc.objects.contains_key(n));
             let data = s.doc.add_mesh(&n, m);
-            let mut o = Object { data: ObjectData::Mesh(data), location: c, ..Default::default() };
+            let mut o = Object { data: ObjectData::Mesh(data), location: origin, scale: size, ..Default::default() };
+            o.set_rotation(turned);
             if p.physics {
                 let away = c - from;
                 let d = away.length();
@@ -187,6 +194,7 @@ fn shatter(s: &mut Session, p: Shatter) -> Result<Value> {
             }
             let n = s.doc.add_object(&n, o);
             s.doc.collection_mut(&group)?.objects.push(n.clone());
+            centres.insert(n.clone(), c);
             names.push(n);
         }
         // ---- the whole thing goes when the pieces come
@@ -235,7 +243,7 @@ fn shatter(s: &mut Session, p: Shatter) -> Result<Value> {
             if !p.physics {
                 // pulled apart a little, or nobody sees the cuts
                 let (names, c) = (&shown[1..], s.bounds(&shown[0]).map(|b| b.center()).unwrap_or_default());
-                for n in names { if let Ok(o) = d.object_mut(n) { let away = o.location - c; o.location += away * 0.25; } }
+                for n in names { if let Ok(o) = d.object_mut(n) { o.location += (centres[n] - c) * 0.25; } }
             }
             pics.push((format!("FRAME {f}"), pictures::shot(s, &d, &pictures::Shot { focus: focus.clone(), width: 400, height: 400, samples: 16, ..Default::default() })));
         }
@@ -427,6 +435,24 @@ mod tests {
             assert!((sum / whole - 1.0).abs() < 0.01, "{pattern}: {sum} of {whole}");
         }
     }
+    /// Bricks and wood grain follow the coordinates of an object: they must not jump when it breaks.
+    #[test]
+    fn pieces_keep_the_coordinates_of_the_whole() {
+        let mut s = scene();
+        s.call("object.add", json!({"type": "cube", "name": "Wall", "size": [4, 0.3, 3], "location": [1, 2, 1.5], "rotation": [0, 0, 30]})).unwrap();
+        s.call("object.transform", json!({"objects": "Wall", "scale": [1, 1, 1.5]})).unwrap();
+        let wall = s.eval_at(1.0).objects["Wall"].matrix_world;
+        let room = s.doc.mesh_of("Wall").unwrap().bounds();
+        s.call("sim.shatter", json!({"objects": "Wall", "pieces": 12, "physics": false, "picture": false})).unwrap();
+        let e = s.eval_at(1.0);
+        let pieces: Vec<_> = e.objects.iter().filter(|(n, _)| n.contains("Piece")).collect();
+        assert!(pieces.len() >= 10);
+        for (n, o) in pieces {
+            assert!(o.matrix_world.abs_diff_eq(wall, 1e-4), "{n}: {:?}", o.matrix_world);
+            let b = s.doc.mesh_of(n).unwrap().bounds();
+            assert!(b.min.cmpge(room.min - 1e-3).all() && b.max.cmple(room.max + 1e-3).all(), "{n}: {b:?}");
+        }
+    }
     #[test]
     fn a_falling_vase_breaks_when_it_lands() {
         let mut s = scene();
@@ -442,7 +468,7 @@ mod tests {
         assert!(at < 0.7, "{at}");
         let e = s.eval_at(60.0);
         assert!(!e.objects["Vase"].visible && e.objects["Vase Piece 001"].visible);
-        let places: Vec<Vec3> = e.objects.iter().filter(|(n, _)| n.contains("Piece")).map(|(_, o)| o.matrix_world.translation.into()).collect();
+        let places: Vec<Vec3> = e.objects.iter().filter(|(n, _)| n.contains("Piece")).map(|(_, o)| o.matrix_world.transform_point3(o.mesh.as_ref().unwrap().bounds().center())).collect();
         assert!(places.iter().all(|p| p.z > 0.0 && p.z < 0.5), "{places:?}");
         assert!(places.iter().map(|p| p.truncate().length()).fold(0.0, f32::max) > 0.35, "they lie around: {places:?}");
     }

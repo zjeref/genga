@@ -184,7 +184,13 @@ pub struct Fractal {
     pub lacunarity: f32,
     pub offset: f32,
     pub gain: f32,
+    /// octaves after this one count as their average, 0: nobody will see them. (Not for `RIDGED`, whose
+    /// average is somewhere else.)
+    pub seen: u32,
 }
+
+/// [`Fractal::seen`] for light that bounces off a surface unseen.
+pub const SEEN_FAR: u32 = 2;
 
 /// Several octaves of noise; the last one fades in with the fraction of `detail`.
 #[cfg_attr(target_arch = "nvptx64", inline(never))]
@@ -201,7 +207,7 @@ pub fn fractal(mut p: V4, f: &Fractal) -> f32 {
     let mut i = 0;
     // all kinds share one loop: the noise is by far the largest piece of code
     loop {
-        let n = perlin(p, f.dims);
+        let n = if i < f.seen || f.kind == RIDGED { perlin(p, f.dims) } else { 0.0 };
         let share = if i > whole as u32 { part } else { 1.0 };
         match f.kind {
             FBM => {

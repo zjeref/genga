@@ -580,6 +580,9 @@ struct RenderFilm {
     scale: Option<f32>,
     /// default: as the scene says
     motion_blur: Option<bool>,
+    /// false traces every pixel: PATH is 10 to 20 times slower, and very fine patterns are a little sharper. Default:
+    /// as the scene's render.upscale says, which is true for films. Only matters for PATH and FAST
+    upscale: Option<bool>,
     /// default true
     sound: Option<bool>,
     /// bring the sound to this loudness in LUFS: -14 for YouTube and Instagram
@@ -610,7 +613,7 @@ fn render_film(s: &mut Session, p: RenderFilm) -> Result<Value> {
         width: p.width,
         height: p.height,
         scale: p.scale.unwrap_or(1.0),
-        look: film::Look { engine: engine(p.engine.as_deref())?, samples: p.samples, motion_blur: p.motion_blur },
+        look: film::Look { engine: engine(p.engine.as_deref())?, samples: p.samples, motion_blur: p.motion_blur, upscale: p.upscale, ..Default::default() },
         sound: p.sound.unwrap_or(true),
         loudness: p.loudness,
         codec,
@@ -702,7 +705,7 @@ fn contact_sheet(s: &mut Session, p: ContactSheet) -> Result<Value> {
     if size.1 > 16384 {
         return Err(Error::invalid(format!("the sheet would be {} pixels high; use more columns or fewer frames", size.1)));
     }
-    let look = film::Look { engine: engine(p.engine.as_deref())?, samples: Some(p.samples.unwrap_or(sc.render.samples.min(32))), motion_blur: None };
+    let look = film::Look { engine: engine(p.engine.as_deref())?, samples: Some(p.samples.unwrap_or(sc.render.samples.min(32))), ..Default::default() };
     let mut notes = vec![];
     let pictures = match movie {
         Some(mut m) => frames.iter().map(|f| Ok(image::imageops::resize(&*m.at(((f - zero + 0.5) / fps).max(0.0) as f64)?, cw, ch, image::imageops::FilterType::Triangle))).collect::<Result<Vec<_>>>()?,

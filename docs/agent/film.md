@@ -50,3 +50,5 @@ Two lines at most, 15 letters a second. `subtitle.load` reads .srt.
 {"path": "film.mp4", "samples": 64}
 ```
 Try `"width": 640` first and watch the contact sheet that comes back. A long film goes on in the background: `genga_job` waits for it. Render parts with `frame_start`, `frame_end`; a sequence `"shot_####.png"` can be continued after a break.
+
+On an NVIDIA RTX card a PATH or FAST film is upscaled: a quarter of the pixels is traced and the AI draws the full size, which is 10 to 20 times faster in PATH and about twice as fast in FAST. `film.render` with `"upscale": false` traces every pixel; take it for the last version when thin lines or small print look soft.

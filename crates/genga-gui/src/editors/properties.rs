@@ -322,6 +322,7 @@ const RENDER: &str = "
   render.adaptive_threshold Threshold ?render.use_adaptive_sampling
   render.use_denoising Denoise
   render.denoiser Denoiser ?render.use_denoising
+  render.upscale Upscale ?render.use_denoising
   >- Advanced
     render.seed Seed
     render.use_animated_seed New Noise Every Frame

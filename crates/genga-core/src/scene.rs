@@ -121,6 +121,9 @@ pub struct RenderSettings {
     pub adaptive_threshold: f32,
     pub use_denoising: bool,
     pub denoiser: Denoiser,
+    /// trace a quarter of the pixels, in PATH with an eighth of the samples; the AI denoiser draws the picture in
+    /// full size. For finished pictures of PATH and FAST on a card with OptiX, elsewhere it changes nothing
+    pub upscale: Upscale,
     pub max_bounces: u32,
     pub diffuse_bounces: u32,
     pub glossy_bounces: u32,
@@ -154,7 +157,7 @@ impl Default for RenderSettings {
     fn default() -> Self {
         RenderSettings {
             engine: Engine::Path, device: Device::Auto, resolution_x: 1920, resolution_y: 1080, resolution_percentage: 100, samples: 128, preview_samples: 64,
-            use_adaptive_sampling: true, adaptive_threshold: 0.01, use_denoising: true, denoiser: Denoiser::Auto, max_bounces: 12, diffuse_bounces: 4, glossy_bounces: 4,
+            use_adaptive_sampling: true, adaptive_threshold: 0.01, use_denoising: true, denoiser: Denoiser::Auto, upscale: Upscale::Auto, max_bounces: 12, diffuse_bounces: 4, glossy_bounces: 4,
             transmission_bounces: 12, transparent_max_bounces: 8, volume_bounces: 0, sample_clamp_direct: 0.0, sample_clamp_indirect: 10.0, blur_glossy: 1.0,
             use_caustics: true, seed: 0, use_animated_seed: true, filter_width: 1.5, film_transparent: false, use_motion_blur: false, motion_blur_shutter: 0.5,
             motion_blur_steps: 8, filepath: "renders/".into(), video_quality: 18,
@@ -178,6 +181,16 @@ pub enum Device {
     Optix,
     Cuda,
     Cpu,
+}
+/// See [`RenderSettings::upscale`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum Upscale {
+    /// films yes, single pictures no
+    #[default]
+    Auto,
+    On,
+    Off,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]

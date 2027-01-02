@@ -36,7 +36,7 @@ fn sheet(s: &mut Session, p: SheetParams) -> Result<Value> {
     let fw = if manga { cell * 0.6 } else { cell };
     let (fw, fh) = ((fw / 2.0) as u32 * 2, (fw * shape / 2.0) as u32 * 2);
     let engine = p.engine.as_deref().unwrap_or("TOON").to_uppercase();
-    let look = film::Look { engine: Some(serde_json::from_value(json!(engine)).map_err(|_| Error::not_found("engine", &engine, ["TOON", "FAST", "PATH", "SOLID"]))?), samples: Some(8), motion_blur: Some(false) };
+    let look = film::Look { engine: Some(serde_json::from_value(json!(engine)).map_err(|_| Error::not_found("engine", &engine, ["TOON", "FAST", "PATH", "SOLID"]))?), samples: Some(8), motion_blur: Some(false), ..Default::default() };
     let mut at: Vec<f32> = shown.iter().map(|x| x.frame).collect();
     // a wide look at every place, from the shot that shows most of it
     let homes: Vec<(String, Option<f32>)> = t.places.keys().map(|n| (n.clone(), shots.iter().filter(|x| x.place.eq_ignore_ascii_case(n)).min_by_key(|x| x.far).map(|x| x.frame))).collect();

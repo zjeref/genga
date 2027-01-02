@@ -27,7 +27,7 @@ pub fn wave(p: V3, rings: bool, direction: u32, profile: u32, distortion: f32, d
         }
     } + phase;
     if distortion != 0.0 {
-        let f = Fractal { kind: noise::FBM, dims: 3, normalize: true, detail, roughness: detail_roughness, lacunarity: 2.0, offset: 0.0, gain: 0.0 };
+        let f = Fractal { kind: noise::FBM, dims: 3, normalize: true, detail, roughness: detail_roughness, lacunarity: 2.0, offset: 0.0, gain: 0.0, seen: !0 };
         n += distortion * (noise::noise_texture((p * detail_scale).extend(0.0), &f, 0.0, false).x * 2.0 - 1.0);
     }
     match profile {

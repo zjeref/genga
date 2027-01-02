@@ -101,7 +101,7 @@ macro_rules! programs {
     )*};
 }
 // one per entry of `integrator::KERNELS`
-programs!(__raygen__path = PATH, __raygen__skin = SKIN, __raygen__fog = FOG, __raygen__full = FULL, __raygen__toon = TOON, __raygen__solid = SOLID, __raygen__film = FILM);
+programs!(__raygen__path = PATH, __raygen__skin = SKIN, __raygen__nearby = NEARBY, __raygen__fog = FOG, __raygen__full = FULL, __raygen__toon = TOON, __raygen__solid = SOLID, __raygen__film = FILM);
 #[unsafe(no_mangle)]
 pub unsafe extern "ptx-kernel" fn __raygen__rays() {
     unsafe {

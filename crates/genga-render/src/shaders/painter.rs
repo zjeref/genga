@@ -51,7 +51,7 @@ pub struct Skin {
 pub type Openness<'a> = &'a dyn Fn(Vec3, Vec3, f32, u32) -> f32;
 struct Eyes<'a>(Openness<'a>);
 impl Probe for Eyes<'_> {
-    unsafe fn openness(&self, p: V3, n: V3, distance: f32, samples: u32, _: V2) -> f32 {
+    unsafe fn openness(&self, p: V3, n: V3, distance: f32, samples: u32, _: V2, _: u32) -> f32 {
         (self.0)(vec3(p.x, p.y, p.z), vec3(n.x, n.y, n.z), distance, samples)
     }
 }
